@@ -20,19 +20,15 @@ export const guides: Record<Kind, Guide> = {
     photo: 'wallpaper',
     box: [44, 29, 43, 36],
     question: '벽지와 주변 벽은 어떤 상태인가요?',
-    options: [
-      '마르고 표면만 손상됐어요',
-      '축축하거나 얼룩이 있어요',
-      '바탕까지 손상됐거나 잘 모르겠어요',
-    ],
+    options: ['물기 없이 겉만 손상됐어요', '축축하거나 얼룩이 있어요', '안쪽 벽도 상했거나 잘 모르겠어요'],
     first: [
-      '떨어진 조각과 남은 벽지를 보관하세요.',
-      '덧붙이기 전에 물이 스며든 원인을 확인하세요.',
-      '뜯어내지 말고 벽 안쪽과 바탕면 점검을 요청하세요.',
+      '떨어진 벽지 조각을 보관하세요.',
+      '벽지를 붙이기 전에 관리실에 누수 원인 점검을 요청하세요.',
+      '벽지를 뜯지 말고 안쪽 벽의 점검을 요청하세요.',
     ],
     after: [
-      '손상 길이를 재고 같은 벽지의 여분이나 시공 품번을 확인하세요.',
-      '작은 손상은 남은 조각을 맞춰 보세요. 색 차이가 크면 한 면 시공도 비교하세요.',
+      '찢어진 길이를 재고, 같은 벽지가 남아 있는지 확인하세요.',
+      '찢어진 곳만 고칠 때와 한 면을 새로 바를 때의 비용을 비교하세요.',
     ],
   },
   leak: {
@@ -49,8 +45,8 @@ export const guides: Record<Kind, Guide> = {
       '젖은 스위치나 전등은 만지지 마세요. 처진 천장 아래를 벗어나 안전한 곳에서 긴급 점검을 요청하세요.',
     ],
     after: [
-      '윗집 배관, 공용 배관, 외벽 등 여러 원인이 있어요. 관리실과 함께 확인하기 전에는 특정 세대가 원인이라고 단정할 수 없어요.',
-      '원인을 수리한 뒤 건조와 재발 여부를 확인하세요. 그다음 손상된 벽지의 복구 범위를 정하세요.',
+      '윗집 배관 외에도 공용 배관이나 외벽에서 물이 샐 수 있어요.',
+      '수리 후 벽이 마르고 물이 다시 새지 않을 때 도배 범위를 정하세요.',
     ],
   },
   drain: {
@@ -62,13 +58,13 @@ export const guides: Record<Kind, Guide> = {
     question: '물이 안 내려가는 곳이 어디인가요?',
     options: ['한 곳만 느려요', '여러 곳이 동시에 막혔어요', '오수가 올라오거나 넘쳐요'],
     first: [
-      '해당 설비 사용을 멈추고 거름망 위에 눈에 보이는 이물질이 있는지 확인하세요.',
+      '물 사용을 멈추고 거름망 위가 막혀 있는지 살펴보세요.',
       '추가로 물을 흘려보내지 말고 관리실에 공용 배관 점검을 요청하세요.',
       '물 사용을 멈추고 오수에 닿지 않는 곳으로 이동하세요. 아이와 반려동물 접근을 막고 긴급 출동을 요청하세요.',
     ],
     after: [
-      '약품을 섞거나 고인 물에 새 약품을 붓지 마세요. 이미 쓴 제품이 있다면 기사에게 알려 주세요.',
-      '막힌 곳의 수와 역류 시점, 냄새가 나는 위치를 기록해 배관 기사에게 전달하세요.',
+      '약품을 섞거나 고인 물에 붓지 마세요. 이미 쓴 약품은 기사에게 알려 주세요.',
+      '어디가 언제부터 막혔는지, 냄새가 나는지 기사에게 알려 주세요.',
     ],
   },
   moisture: {
@@ -133,7 +129,7 @@ export const guides: Record<Kind, Guide> = {
     question: '어떤 문제가 있나요?',
     options: ['온수만 안 나와요', '난방도 멈췄어요', '가스 냄새가 나거나 경보가 울려요'],
     first: [
-      '다른 수전에서도 같은 증상이 있는지 기억나는 범위에서 확인하세요.',
+      '다른 수도꼭지에서도 온수가 안 나왔는지 떠올려 보세요.',
       '보일러 외부 화면에 표시된 오류 코드와 모델명을 기록하세요.',
       '스위치나 불을 사용하지 말고 즉시 밖으로 대피하세요. 안전한 장소에서 119에 신고하세요.',
     ],
@@ -187,7 +183,7 @@ export const guides: Record<Kind, Guide> = {
       '가구를 직접 받치지 말고 안전한 거리로 이동해 관리 담당자에게 알려 주세요.',
     ],
     after: [
-      '기본 옵션인지와 구입 기록, 제조사 보증기간을 확인하세요.',
+      '집에 원래 있던 제품인지, 보증기간이 남았는지 확인하세요.',
       '모델명 또는 부속 규격과 함께 수리 가능 여부와 교체 비용을 문의하세요.',
     ],
   },
@@ -245,8 +241,7 @@ export const emergency = (kind: Kind, answer: number) =>
   answer === 2 &&
   ['heating', 'electric', 'tile', 'window', 'fixture', 'leak', 'drain', 'unknown'].includes(kind)
 export const checkWater = (kind: Kind, answer: number) =>
-  (['wallpaper', 'silicone', 'moisture'].includes(kind) && answer === 1) ||
-  (kind === 'floor' && answer === 2)
+  (['wallpaper', 'silicone', 'moisture'].includes(kind) && answer === 1) || (kind === 'floor' && answer === 2)
 export const getTrade = (kind: Kind, answer: number) => (checkWater(kind, answer) ? 'leak' : kind)
 export function plan(kind: Kind, answer: number): string[] {
   const g = guides[kind]
@@ -269,8 +264,7 @@ export function plan(kind: Kind, answer: number): string[] {
 export function inferKind(note: string): Kind {
   if (/가스\s*(냄새|누출)|일산화탄소/.test(note)) return 'heating'
   if (/전기|감전|콘센트|전등|정전|형광등|조명|전구|불꽃|스파크|탄\s*냄새/.test(note)) return 'electric'
-  if (/누수|윗집.*(물|새|젖)|물[이 ]*새|물[이 ]*떨어|천장.*(번|물|젖)|젖어|물샘/.test(note))
-    return 'leak'
+  if (/누수|윗집.*(물|새|젖)|물[이 ]*새|물[이 ]*떨어|천장.*(번|물|젖)|젖어|물샘/.test(note)) return 'leak'
   if (/배수|싱크대|세면대|하수|역류|막혔|막힘|변기|안\s*내려/.test(note)) return 'drain'
   if (/곰팡|결로|습기|반점/.test(note)) return 'moisture'
   if (/벽지|도배/.test(note)) return 'wallpaper'

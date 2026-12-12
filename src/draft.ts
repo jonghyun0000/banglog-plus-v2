@@ -9,7 +9,14 @@ import { copyFor } from './marketText'
 import { wallpapers } from './pricing'
 
 // Only confirmed fields enter outgoing drafts. Free text, contact data and photos stay out by default.
-export function draft(e: Entry, lang: Lang, country: string, tailored: boolean, contactOnly: boolean) {
+export function draft(
+  e: Entry,
+  lang: Lang,
+  country: string,
+  tailored: boolean,
+  contactOnly: boolean,
+  toManager = false,
+) {
   const t = translator(lang),
     guide = guideFor(e.kind, lang)
   const issue = e.advice
@@ -18,6 +25,44 @@ export function draft(e: Entry, lang: Lang, country: string, tailored: boolean, 
       ? localizeDiagnosis(e.diagnosis, lang).observation
       : guide.name
   const water = getTrade(e.kind, e.answer) === 'leak'
+  const symptoms = [
+    issue,
+    e.answer >= 0 && !tailored ? guide.options[e.answer] : '',
+    !tailored && e.follow !== undefined ? followQuestion(e, lang)?.selected : '',
+  ]
+  if (toManager && !contactOnly) {
+    return [
+      t(
+        '안녕하세요. 집에 문제가 생겨 연락드립니다.',
+        'Hello, I’m reporting a problem in my home.',
+        'お世話になっております。住まいの不具合についてご連絡します。',
+        '您好，家中出现以下问题。',
+        'Hola, les escribo para avisar de un problema en mi vivienda.',
+        'Xin chào, tôi muốn báo sự cố trong nhà.',
+      ),
+      ...symptoms,
+      water
+        ? t(
+            '어디서 물이 새는지 먼저 확인해 주실 수 있을까요?',
+            'Could you arrange a check for the source of the water first?',
+            'まず水がどこから来ているか調べていただけますか。',
+            '可以先安排检查水是从哪里渗进来的吗？',
+            '¿Podrían revisar primero de dónde viene el agua?',
+            'Anh chị có thể cho kiểm tra nguồn nước rò rỉ trước được không?',
+          )
+        : '',
+      t(
+        '점검 가능한 시간과 수리 절차를 알려 주세요. 비용이 들 경우 미리 상의 부탁드립니다.',
+        'Please let me know when an inspection is possible and how repairs are arranged. Please discuss any costs with me in advance.',
+        '点検可能な日時と修理の流れを教えてください。費用が発生する場合は事前にご相談ください。',
+        '请告知可上门检查的时间和维修流程。如涉及费用，请事先与我沟通。',
+        '¿Cuándo pueden hacer una revisión y cómo se tramita la reparación? Por favor, consulten conmigo cualquier gasto por adelantado.',
+        'Xin cho biết thời gian kiểm tra và quy trình sửa chữa. Nếu có chi phí, xin trao đổi trước với tôi.',
+      ),
+    ]
+      .filter(Boolean)
+      .join('\n')
+  }
   const paper =
     e.kind === 'wallpaper' && e.answer === 0 && (!e.diagnosis || e.diagnosis.condition === 'clear')
   const code = country === 'KR' && paper ? wallpapers.find((w) => w.id === e.selected)?.code : undefined
@@ -35,9 +80,7 @@ export function draft(e: Entry, lang: Lang, country: string, tailored: boolean, 
       'Hola, ¿podrían revisar el siguiente problema en mi vivienda?',
       'Xin chào, anh chị có thể kiểm tra vấn đề sau tại nhà tôi được không?',
     ),
-    issue,
-    e.answer >= 0 && !tailored ? guide.options[e.answer] : '',
-    !tailored && e.follow !== undefined ? followQuestion(e, lang)?.selected : '',
+    ...symptoms,
     water
       ? t(
           '물의 유입 원인을 먼저 확인하고, 원인 수리와 마감 복구를 구분해 주세요.',

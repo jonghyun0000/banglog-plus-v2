@@ -14,7 +14,7 @@ type Edit = { e: Entry; change: (data: Partial<Entry>) => void }
 type WithPaper = Edit & { paper: Wallpaper }
 export function Material({ e, change, paper, history }: WithPaper & { history: Entry[] }) {
   const [all, setAll] = useState(false)
-  const { lang, country } = useLocale()
+  const { lang, country, exampleLabel } = useLocale()
   const tr = copyFor(lang),
     kr = koreanMarket(country)
   const tone = e.tone ?? e.diagnosis?.tone ?? '아이보리'
@@ -40,45 +40,63 @@ export function Material({ e, change, paper, history }: WithPaper & { history: E
   const hasMatch =
     e.hex || ((e.tone || e.diagnosis?.tone) && !['판단 어려움', '기타', '브라운'].includes(tone))
   const controls = (
-    <div className="row">
-      {!kr && <span className="swatch" style={{ backgroundColor: sampleColor(tone, e.hex) }} />}
-      <select
-        aria-label={tr('color')}
-        value={tone}
-        onChange={(ev) => change({ tone: ev.target.value, hex: undefined, selected: undefined })}
-      >
-        {[...new Set([tone, ...toneKeys])].map((t) => (
-          <option key={t} value={t}>
-            {finishLabel(t, lang)}
-          </option>
-        ))}
-      </select>
-      <select
-        aria-label={tr('texture')}
-        value={texture}
-        onChange={(ev) => change({ texture: ev.target.value, selected: undefined })}
-      >
-        {[...new Set([texture, ...textureKeys])].map((t) => (
-          <option key={t} value={t}>
-            {finishLabel(t, lang)}
-          </option>
-        ))}
-      </select>
+    <div className="finishControls">
+      <label>
+        {tr('color')}
+        <select
+          aria-label={tr('color')}
+          value={tone}
+          onChange={(ev) => change({ tone: ev.target.value, hex: undefined, selected: undefined })}
+        >
+          {[...new Set([tone, ...toneKeys])].map((t) => (
+            <option key={t} value={t}>
+              {finishLabel(t, lang)}
+            </option>
+          ))}
+        </select>
+      </label>
+      <label>
+        {tr('texture')}
+        <select
+          aria-label={tr('texture')}
+          value={texture}
+          onChange={(ev) => change({ texture: ev.target.value, selected: undefined })}
+        >
+          {[...new Set([texture, ...textureKeys])].map((t) => (
+            <option key={t} value={t}>
+              {finishLabel(t, lang)}
+            </option>
+          ))}
+        </select>
+      </label>
     </div>
   )
   if (!kr)
     return (
-      <section className="panel">
-        <h2>{tr('localMaterial')}</h2>
+      <details className="panel costEase paperChoices">
+        <summary>
+          {tr('localMaterial')}
+          <span className="currentFinish">
+            <span className="swatch" style={{ backgroundColor: sampleColor(tone, e.hex) }} />
+            {!hasMatch && exampleLabel + ' · '}
+            {finishLabel(tone, lang)} · {finishLabel(texture, lang)}
+          </span>
+        </summary>
         <p>{tr('store')}</p>
         {controls}
         {!hasMatch && <small>{tr('sample')}</small>}
-      </section>
+      </details>
     )
   const roll = koreanRoll(paper)
   return (
-    <section className="panel">
-      <h2>{tr('materials')}</h2>
+    <details className="panel costEase paperChoices">
+      <summary>
+        {tr('materials')}
+        <span className="currentFinish">
+          <span className="swatch" style={{ backgroundColor: paper.hex }} />
+          {exampleLabel} · {localizedProduct(paper, lang).name} · {paper.code}
+        </span>
+      </summary>
       <p>{tr(hasMatch ? 'note' : 'sample')}</p>
       {codes.map((code) => (
         <p key={code}>
@@ -91,7 +109,8 @@ export function Material({ e, change, paper, history }: WithPaper & { history: E
         </p>
       ))}
       {controls}
-      <div className="products">
+      <p>{tr('rollNote')}</p>
+      <div className="products" role="group" aria-label={tr('materials')}>
         {list
           .filter((w, i) => all || i < 3 || w.id === paper.id)
           .map((w) => {
@@ -115,18 +134,17 @@ export function Material({ e, change, paper, history }: WithPaper & { history: E
             )
           })}
       </div>
-      <button className="link blue" onClick={() => setAll(!all)}>
+      <button className="link blue" aria-expanded={all} onClick={() => setAll(!all)}>
         {tr(all ? 'close' : 'show')} <ChevronRight size={16} />
       </button>
       <p>
-        {finishLabel(paper.material, lang)} · {roll.widthCm} cm × {roll.lengthM.toLocaleString(lang)} m ·{' '}
-        {tr('rollNote')}
+        {finishLabel(paper.material, lang)} · {roll.widthCm} cm × {roll.lengthM.toLocaleString(lang)} m
       </p>
       <a href={paper.url} target="_blank" rel="noreferrer">
         {tr('real')} <ArrowUpRight size={15} />
       </a>
       <small>{tr('swatch')}</small>
-    </section>
+    </details>
   )
 }
 
@@ -207,7 +225,8 @@ function PricePreview({
                 <>
                   <p>
                     {tr('supplies')} ·{' '}
-                    {field === 'roll' && format(Number(value.replace(',', '.'))) + ' × ' + quantity + ' = '}
+                    {field === 'roll' &&
+                      format(Number(value.replace(',', '.'))) + ' × ' + quantity + ' = '}
                     <b>{format(cost.materials)}</b>
                   </p>
                   {cost.total === null ? (
@@ -237,7 +256,7 @@ function PricePreview({
 }
 
 function Comparison({ e, change, paper }: WithPaper) {
-  const { lang, country } = useLocale()
+  const { lang, country, t } = useLocale()
   const tr = copyFor(lang),
     kr = koreanMarket(country)
   const imperial = country === 'US' && e.units !== 'metric'
@@ -253,10 +272,42 @@ function Comparison({ e, change, paper }: WithPaper) {
       ? selected.low - qty.rolls * paper.price
       : undefined
   const tone = e.tone ?? e.diagnosis?.tone
+  function scopeValue(scope: Entry['scope']) {
+    const estimate = estimates.find((m) => m.id === scope)
+    if (estimate && !estimate.quoteOnly)
+      return money(lang, estimate.low) + ' – ' + money(lang, estimate.high)
+    const quantity = needed(e.size, scope, roll)
+    return !kr && quantity ? areaString(quantity.area, lang, imperial) : tr('onsite')
+  }
+  const dimensions =
+    e.scope === 'patch'
+      ? tr('damageCm') +
+        ' ' +
+        number(displayLength(e.size.damageCm, 'cm', imperial)) +
+        ' ' +
+        lengthUnit('cm', imperial)
+      : [e.size.width, ...(e.scope === 'room' ? [e.size.depth] : []), e.size.height]
+          .map((n) => number(displayLength(n, 'm', imperial)))
+          .join(' × ') +
+        ' ' +
+        lengthUnit('m', imperial)
   return (
-    <section className="panel compare">
+    <section className="panel compare costEase">
       <h2>{tr(kr ? 'compare' : 'wallpaperArea')}</h2>
-      <p>{tr('measure')}</p>
+      <p>
+        {t(
+          '수리할 범위를 하나 고르세요.',
+          'Choose how much you want to repair.',
+          '補修する範囲を一つ選んでください。',
+          '请选择一个维修范围。',
+          'Elige qué parte quieres reparar.',
+          'Chọn một phạm vi sửa chữa.',
+        )}
+      </p>
+      <p className="measureStatus">
+        {tr(e.measured ? 'verified' : 'unverified')}
+        {kr && ' · ' + finishLabel(paper.material, lang) + ' ' + paper.code}
+      </p>
       {country === 'US' && (
         <div className="unitSwitch">
           <button aria-pressed={imperial} onClick={() => change({ units: 'imperial' })}>
@@ -267,69 +318,8 @@ function Comparison({ e, change, paper }: WithPaper) {
           </button>
         </div>
       )}
-      <div className="measures">
-        {dims.map(([key, unit, min, max, step]) => (
-          <label key={key}>
-            {tr(key)}
-            <span>
-              <input
-                type="number"
-                inputMode="decimal"
-                aria-label={tr(key)}
-                value={displayLength(e.size[key], unit, imperial) || ''}
-                min={displayLength(min, unit, imperial)}
-                max={displayLength(max, unit, imperial)}
-                step={imperial ? 'any' : step}
-                onChange={(ev) =>
-                  change({
-                    measured: false,
-                    size: {
-                      ...e.size,
-                      [key]: Math.min(
-                        max,
-                        Math.max(0, metricLength(Number(ev.target.value), unit, imperial)),
-                      ),
-                    },
-                  })
-                }
-                onBlur={() => {
-                  if (e.size[key] < min) change({ measured: false, size: { ...e.size, [key]: min } })
-                }}
-              />
-              {lengthUnit(unit, imperial)}
-            </span>
-          </label>
-        ))}
-      </div>
-      <label className="consent dimensions">
-        <input
-          type="checkbox"
-          checked={!!e.measured}
-          onChange={(ev) => change({ measured: ev.target.checked })}
-        />
-        {tr('measured')}
-      </label>
-      <div className="drawing">
-        <Schematic
-          lang={lang}
-          kind="wallpaper"
-          imperial={imperial}
-          answer={e.answer}
-          {...e.size}
-          scope={e.scope}
-          color={kr ? paper.hex : sampleColor(tone, e.hex)}
-        />
-      </div>
-      {scopes.map((scope) => {
-        const estimate = estimates.find((m) => m.id === scope)
-        const quantity = needed(e.size, scope, roll)
-        const value =
-          estimate && !estimate.quoteOnly
-            ? money(lang, estimate.low) + ' – ' + money(lang, estimate.high)
-            : !kr && quantity
-              ? areaString(quantity.area, lang, imperial)
-              : tr('onsite')
-        return (
+      <div role="group" aria-label={tr(kr ? 'compare' : 'wallpaperArea')}>
+        {scopes.map((scope) => (
           <button
             className="estimate"
             key={scope}
@@ -337,47 +327,18 @@ function Comparison({ e, change, paper }: WithPaper) {
             onClick={() => change({ scope })}
           >
             <span>
-              <i />
+              <i aria-hidden="true" />
               {tr(scope)}
             </span>
-            <b>{value}</b>
+            <b>{scopeValue(scope)}</b>
           </button>
-        )
-      })}
-      {!kr && e.scope !== 'patch' && (
-        <>
-          <small>{tr('rollConfig')}</small>
-          <div className="measures">
-            {rollDims.map(([key, label, unit, max]) => (
-              <label key={key}>
-                {tr(label)}
-                <span>
-                  <input
-                    type="number"
-                    inputMode="decimal"
-                    aria-label={tr(label)}
-                    value={displayLength(roll[key], unit, imperial) || ''}
-                    min={displayLength(1, unit, imperial)}
-                    max={displayLength(max, unit, imperial)}
-                    step="any"
-                    onChange={(ev) =>
-                      setRoll({
-                        ...localRoll,
-                        [key]: Math.min(
-                          max,
-                          Math.max(0, metricLength(Number(ev.target.value), unit, imperial)),
-                        ),
-                      })
-                    }
-                  />
-                  {lengthUnit(unit, imperial)}
-                </span>
-              </label>
-            ))}
-          </div>
-        </>
-      )}
+        ))}
+      </div>
+      {kr && <small>{tr('priceDate')}</small>}
       <div className="detail" aria-live="polite">
+        <p className="scopeSize">
+          <b>{tr(e.scope)}</b> · {dimensions}
+        </p>
         {!qty ? (
           <p>{tr(e.scope === 'patch' ? (imperial ? 'limitInches' : 'maxPatch') : 'rollCheck')}</p>
         ) : e.scope === 'patch' ? (
@@ -414,12 +375,116 @@ function Comparison({ e, change, paper }: WithPaper) {
         )}
         {selected && !selected.quoteOnly ? (
           <a href={selected.url} target="_blank" rel="noreferrer">
-            {tr(e.scope === 'patch' ? 'glue' : 'work')} <ArrowUpRight size={14} />
+            {tr(e.scope === 'patch' ? 'glue' : 'work')} ↗
           </a>
         ) : (
           <p>{tr('localQuote')}</p>
         )}
       </div>
+      <details className="detail">
+        <summary>
+          {t(
+            '우리 집 치수 입력하고 그림 보기',
+            'Enter measurements and see the diagram',
+            '寸法を入力して図を見る',
+            '输入尺寸并查看示意图',
+            'Introducir medidas y ver el dibujo',
+            'Nhập số đo và xem sơ đồ',
+          )}
+        </summary>
+        <p>{tr('measure')}</p>
+        <div className="measures">
+          {dims.map(([key, unit, min, max, step]) => (
+            <label key={key}>
+              {tr(key)}
+              <span>
+                <input
+                  type="number"
+                  inputMode="decimal"
+                  aria-label={tr(key) + ' (' + lengthUnit(unit, imperial) + ')'}
+                  value={displayLength(e.size[key], unit, imperial) || ''}
+                  min={displayLength(min, unit, imperial)}
+                  max={displayLength(max, unit, imperial)}
+                  step={imperial ? 'any' : step}
+                  onChange={(ev) =>
+                    change({
+                      measured: false,
+                      size: {
+                        ...e.size,
+                        [key]: Math.min(
+                          max,
+                          Math.max(0, metricLength(Number(ev.target.value), unit, imperial)),
+                        ),
+                      },
+                    })
+                  }
+                  onBlur={() => {
+                    if (e.size[key] < min) change({ measured: false, size: { ...e.size, [key]: min } })
+                  }}
+                />
+                {lengthUnit(unit, imperial)}
+              </span>
+            </label>
+          ))}
+        </div>
+        <label className="consent dimensions">
+          <input
+            type="checkbox"
+            checked={!!e.measured}
+            onChange={(ev) => change({ measured: ev.target.checked })}
+          />
+          {tr('measured')}
+        </label>
+        <output className="scopeRecalculated">
+          {tr(e.scope)} · {tr(e.measured ? 'verified' : 'unverified')}
+          <b>{scopeValue(e.scope)}</b>
+        </output>
+        <div className="drawing">
+          <Schematic
+            lang={lang}
+            kind="wallpaper"
+            imperial={imperial}
+            answer={e.answer}
+            {...e.size}
+            scope={e.scope}
+            color={kr ? paper.hex : sampleColor(tone, e.hex)}
+          />
+        </div>
+        <small>{tr('scale')}</small>
+      </details>
+      {!kr && e.scope !== 'patch' && (
+        <>
+          <small>{tr('rollConfig')}</small>
+          <div className="measures">
+            {rollDims.map(([key, label, unit, max]) => (
+              <label key={key}>
+                {tr(label)}
+                <span>
+                  <input
+                    type="number"
+                    inputMode="decimal"
+                    aria-label={tr(label) + ' (' + lengthUnit(unit, imperial) + ')'}
+                    value={displayLength(roll[key], unit, imperial) || ''}
+                    min={displayLength(1, unit, imperial)}
+                    max={displayLength(max, unit, imperial)}
+                    step="any"
+                    onChange={(ev) =>
+                      setRoll({
+                        ...localRoll,
+                        [key]: Math.min(
+                          max,
+                          Math.max(0, metricLength(Number(ev.target.value), unit, imperial)),
+                        ),
+                      })
+                    }
+                  />
+                  {lengthUnit(unit, imperial)}
+                </span>
+              </label>
+            ))}
+          </div>
+        </>
+      )}
       {currency && (
         <PricePreview
           imperial={imperial}
@@ -429,9 +494,6 @@ function Comparison({ e, change, paper }: WithPaper) {
           quantity={qty ? (e.scope === 'patch' ? 1 : qty.rolls) : 0}
         />
       )}
-      <small>
-        {tr('scale')} {kr && tr('priceDate')}
-      </small>
     </section>
   )
 }

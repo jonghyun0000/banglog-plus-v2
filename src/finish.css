@@ -205,27 +205,8 @@ footer.wrap {
   border-radius: 12px;
   padding: 12px;
 }
-.reportGrid[data-danger='true'] {
-  display: flex;
-  flex-direction: column;
-}
-.steps .link {
-  min-height: 36px;
-  margin: 6px 0 0;
-}
-.steps .link svg:last-child {
-  margin-left: auto;
-}
-.panel.steps .link {
-  width: 100%;
-  gap: 9px;
-}
 .steps ol {
   margin-bottom: 15px;
-}
-.steps ol + button {
-  border-top: 1px solid #d2e2f7;
-  padding-top: 14px;
 }
 @media screen and (min-width: 850px) {
   :root {
@@ -417,11 +398,6 @@ footer.wrap {
   .view-report {
     max-width: 1060px;
   }
-  .reportGrid[data-danger='false'] {
-    grid-template-columns: minmax(0, 0.91fr) minmax(0, 1.09fr);
-    gap: 40px;
-  }
-  .reportGrid[data-danger='true'],
   .report:has(.urgentFirst) {
     max-width: 620px;
     margin: auto;
@@ -456,9 +432,6 @@ footer.wrap {
   .report .choice {
     font-size: 16px;
   }
-  .reportGrid .column {
-    gap: 20px;
-  }
   .report .runInfo {
     margin-bottom: 26px;
   }
@@ -487,9 +460,6 @@ footer.wrap {
   }
   .photoRow button svg {
     display: none;
-  }
-  .reportGrid[data-danger='false'] {
-    gap: 24px;
   }
 }
 @media screen and (max-width: 380px) {
@@ -543,52 +513,6 @@ footer.wrap {
 .resultGroup[hidden] {
   display: none;
 }
-.resultNav {
-  display: flex;
-  padding: 5px;
-  border-radius: 14px;
-  background: #eaf0f8;
-  align-items: stretch;
-  scroll-margin-top: 16px;
-}
-.resultNav button {
-  flex: 1;
-  min-width: 0;
-  padding: 10px 4px;
-  line-height: 1.28;
-  color: #52627a;
-  font-size: 14px;
-  font-weight: 600;
-  border-radius: 10px;
-}
-.resultNav button[aria-pressed='true'] {
-  background: white;
-  color: var(--dark);
-  box-shadow: 0 2px 5px #1e3f6a13;
-  font-weight: 700;
-}
-.nextLinks {
-  display: flex;
-  border-top: 1px solid #d2e2f7;
-  margin-top: 14px;
-  padding-top: 9px;
-  gap: 9px;
-  flex-wrap: wrap;
-}
-.nextLinks .link {
-  flex: 1;
-  gap: 6px;
-  min-height: 35px;
-  font-weight: 640;
-  font-size: 14px;
-  justify-content: flex-start;
-}
-.steps .nextLinks .link svg:last-child {
-  margin-left: 0;
-}
-.panel.steps .nextLinks .link {
-  width: auto;
-}
 .summary:has(> .link:only-child) {
   display: none;
 }
@@ -607,35 +531,11 @@ footer.wrap {
   margin-left: 0;
 }
 @media screen and (min-width: 850px) {
-  .reportGrid .column {
-    gap: 16px;
-  }
-  .reportGrid .leftReport {
-    gap: 16px;
-  }
   .report .photoEdit img {
     max-height: 290px;
   }
   .view-report > .back {
     margin: 16px 0 12px;
-  }
-  .reportGrid .panel {
-    padding: 21px 23px;
-  }
-  .reportGrid .panel.questions {
-    padding: 0;
-  }
-  .reportGrid .panel.steps {
-    padding-bottom: 14px;
-  }
-  .resultNav button {
-    font-size: 15px;
-  }
-  .resultNav {
-    position: sticky;
-    top: 8px;
-    z-index: 2;
-    box-shadow: 0 0 0 8px #f8fafd;
   }
   .report h1 {
     margin-bottom: 20px;
@@ -644,19 +544,10 @@ footer.wrap {
   .report .runInfo {
     margin-bottom: 21px;
   }
-  .report .column.leftReport {
-    align-self: start;
-  }
 }
 @media screen and (max-width: 849px) {
   .start .startActions .link {
     background: transparent;
-  }
-  .resultNav {
-    position: sticky;
-    top: 5px;
-    z-index: 3;
-    box-shadow: 0 0 0 5px #f8fafc;
   }
   .report .photoEdit img {
     max-height: 245px;
@@ -664,22 +555,12 @@ footer.wrap {
   .report .details {
     padding: 12px;
   }
-  .resultNav button {
-    font-size: 13px;
-  }
   .report h1 {
     font-size: 26px;
   }
   .report .summary p {
     font-size: 15px;
     line-height: 1.4;
-  }
-  .reportGrid .leftReport {
-    gap: 14px;
-  }
-  .reportGrid .questions .choice {
-    margin-top: 7px;
-    font-size: 14px;
   }
   .report .summary {
     gap: 5px;
@@ -712,12 +593,4 @@ footer.wrap {
   margin: 0 0 20px;
   text-align: center;
   font-size: 13px;
-}
-.resultCol {
-  scroll-margin-top: 14px;
-}
-@media screen and (min-width: 850px) {
-  .view-report .column.resultCol {
-    min-height: 0;
-  }
 }

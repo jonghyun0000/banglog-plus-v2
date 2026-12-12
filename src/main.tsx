@@ -53,6 +53,9 @@ import './Capture.css'
 import './EstimateTools.css'
 import './follow.css'
 import './work.css'
+import './result.css'
+import './costEase.css'
+import './quoteEase.css'
 import { HouseView } from './HouseView'
 import { CaptureInput, MaskPhoto } from './CaptureTools'
 import { labels } from './workText'
@@ -482,7 +485,7 @@ function App() {
             const url = new URL(location.href)
             if (url.searchParams.has('lang')) {
               url.searchParams.set('lang', id)
-              window.history.replaceState(null, '', url)
+              window.history.replaceState(window.history.state, '', url)
             }
             close()
           }}
@@ -524,7 +527,7 @@ function App() {
           if (page === 'home' && file) void selectPhoto(file)
         }}
       >
-        {page !== 'home' && page !== 'house' && (
+        {page !== 'home' && page !== 'house' && !(page === 'report' && report) && (
           <button className="link back" onClick={() => navigate(back)}>
             <ChevronLeft size={18} />
             {pages[back as keyof typeof pages] || pages.home}
@@ -636,6 +639,13 @@ function App() {
             {report ? (
               <Report
                 key={report.id}
+                leave={() => navigate(back)}
+                leaveLabel={pages[back as keyof typeof pages] || pages.home}
+                chooseKorea={() => {
+                  setCountry('KR')
+                  updateRegion('', 'KR')
+                  if (!setSetting('country', 'KR')) setToast(recordError)
+                }}
                 e={report}
                 change={(patch) => setReport((s) => (s ? { ...s, ...patch } : s))}
                 history={saved}

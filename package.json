@@ -1,7 +1,7 @@
 {
   "name": "banglog-plus-v2",
   "private": true,
-  "version": "2.2.0",
+  "version": "2.3.0",
   "type": "module",
   "engines": {
     "node": ">=22.18.0"

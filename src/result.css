@@ -1,0 +1,647 @@
+/* One question or one plan. Keep the result legible with a larger browser font. */
+main.view-report {
+  width: 100%;
+  max-width: 1072px;
+  padding-inline: clamp(16px, 4.6vw, 32px);
+}
+.report.easyResult {
+  --result-size: max(18px, 1.125rem);
+  --sub-size: calc(var(--result-size) - 2px);
+  --strong-blue: #1854c8;
+  --muted: #445672;
+  max-width: 720px;
+  margin: auto;
+  font-size: var(--result-size);
+  line-height: 1.55;
+  color: #13223a;
+  overflow-wrap: anywhere;
+}
+.easyResult[data-large='true'] {
+  --result-size: max(22px, 1.375rem);
+}
+.easyResult [hidden] {
+  display: none !important;
+}
+.easyResult :is(button, summary, a, select) {
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.easyResult :is(button, summary, a):focus-visible {
+  outline: 3px solid #1246b1;
+  outline-offset: 3px;
+}
+.easyResult h1:focus,
+.easyResult #places:focus {
+  outline: none;
+}
+.easyResult :is(button, summary) > svg {
+  flex-shrink: 0;
+}
+.easyResult
+  :is(
+    .btn,
+    .link,
+    .tiny,
+    .iconButton,
+    .toolbarBtn,
+    .speakSteps,
+    .emergencyContact a,
+    .blFollow button,
+    .placeBox a
+  ) {
+  min-height: 48px;
+  font-size: var(--sub-size);
+  line-height: 1.4;
+}
+.easyResult
+  :is(
+    .summary,
+    .noteBox,
+    .blFollow,
+    .savedSummary,
+    .retryPanel,
+    .chooseCountry,
+    .moreContent,
+    .emergencyContact,
+    .photoEdit
+  )
+  :is(p, button, dd, dt, legend, blockquote),
+.easyResult .moreContent .btn {
+  font-size: var(--result-size);
+  line-height: 1.55;
+}
+.easyResult
+  :is(
+    .summary,
+    .noteBox,
+    .blFollow,
+    .savedSummary,
+    .retryPanel,
+    .chooseCountry,
+    .moreContent,
+    .emergencyContact,
+    .photoEdit
+  )
+  :is(.blue, button.link) {
+  color: var(--strong-blue);
+}
+.easyResult :is(small, .runInfo, .warning, .moreContent small) {
+  font-size: var(--sub-size);
+  line-height: 1.55;
+}
+.easyResult small:not(.warning),
+.easyResult .runInfo {
+  color: #41536c;
+}
+.resultBar,
+.easyResult .toolbarBtn,
+.stepHeading,
+.speakSteps,
+.jumpToPros,
+.answerPicker > summary,
+.answerPicker strong,
+.moreHelp > summary {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.resultBar {
+  flex-wrap: wrap;
+  margin: 10px 0 14px;
+  gap: 4px 10px;
+}
+.easyResult .toolbarBtn {
+  font-weight: 640;
+  color: #334764;
+  gap: 5px;
+}
+.resultBar .toolbarBtn:first-child {
+  margin-right: auto;
+}
+.resultBar .sizeSwitch {
+  padding: 5px 12px;
+  background: white;
+  border: 1px solid #c5d1e2;
+  border-radius: 12px;
+}
+.resultBar .sizeSwitch[aria-pressed='true'] {
+  color: var(--strong-blue);
+  border-color: var(--strong-blue);
+}
+.resultBar .toolbarBtn:last-child {
+  color: var(--strong-blue);
+}
+.resultLayout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 14px 10px;
+}
+.resultHeading {
+  grid-column: 1/-1;
+  min-width: 0;
+}
+.resultLayout:has(.photoThumb) .resultHeading {
+  grid-column: 1;
+}
+.resultLabel {
+  display: block;
+  color: var(--strong-blue);
+  font-size: var(--sub-size);
+  font-weight: 700;
+}
+.report.easyResult h1 {
+  font-size: calc(var(--result-size) + 9px);
+  letter-spacing: -0.04em;
+  line-height: 1.3;
+  margin: 4px 0 0;
+  color: #0c1930;
+}
+.easyResult .resultHeading p {
+  font-size: var(--result-size);
+  margin: 5px 0 0;
+  color: #435777;
+}
+.photoThumb {
+  position: relative;
+  overflow: hidden;
+  display: block;
+  background: #eaf1f8;
+  border-radius: 16px;
+  width: clamp(70px, 22vw, 100px);
+  aspect-ratio: 1;
+}
+.photoThumb img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.photoThumb > span {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  position: absolute;
+  bottom: 5px;
+  right: 5px;
+  border-radius: 22px;
+  background: #0d1c38d9;
+  color: white;
+  padding: 6px;
+}
+.photoThumb > span > span {
+  display: none;
+}
+.easyResult dialog {
+  max-width: min(600px, 95%);
+  font-size: var(--result-size);
+}
+.easyResult .photoEdit img {
+  max-height: 55svh;
+}
+.easyResult .photoEdit button.tiny {
+  padding: 9px 12px;
+}
+.easyResult .photoDone {
+  margin-top: 14px;
+  width: 100%;
+}
+.resultCore {
+  grid-column: 1/-1;
+  min-width: 0;
+  display: grid;
+  gap: 14px;
+}
+.easyResult[data-overview='false'] .resultCore,
+.resultCore:empty {
+  display: none;
+}
+.easyResult .questions {
+  padding-block: 6px;
+}
+.easyResult .questions h2,
+.easyResult .panel h2,
+.easyResult .blFollow h3 {
+  font-size: calc(var(--result-size) + 4px);
+  line-height: 1.35;
+}
+.easyResult .questions > p {
+  font-size: var(--result-size);
+  margin: 8px 0 16px;
+  color: #425471;
+  line-height: 1.5;
+}
+.easyResult .questions > p.warning {
+  color: #8a3315;
+  margin: 14px 0 0;
+}
+.easyResult .questions .choice {
+  font-size: var(--result-size);
+  line-height: 1.45;
+  min-height: 60px;
+  font-weight: 640;
+  border-color: #bbcbe0;
+  padding: 14px 16px;
+}
+.easyResult .choice svg {
+  color: var(--strong-blue);
+}
+.easyResult .questions .choice:is(:hover, [aria-pressed='true']) {
+  border-color: #2760d8;
+  background: #edf4ff;
+}
+.answerPicker,
+.moreHelp {
+  padding: 0;
+  border: none;
+}
+.answerPicker > summary,
+.moreHelp > summary {
+  font-size: var(--result-size);
+  color: #223553;
+  line-height: 1.45;
+  list-style: none;
+  min-height: 56px;
+  font-weight: 600;
+  gap: 10px;
+}
+.easyResult :is(.answerPicker, .moreHelp) > summary::-webkit-details-marker {
+  display: none;
+}
+.answerPicker > summary {
+  padding: 10px 14px;
+  background: white;
+  border: 1px solid #c9d5e4;
+  border-radius: 14px;
+}
+.answerPicker > summary > svg {
+  color: #197659;
+}
+.answerPicker strong {
+  margin-left: auto;
+  font-weight: 650;
+  color: var(--strong-blue);
+  font-size: var(--sub-size);
+  gap: 3px;
+}
+.answerPicker strong {
+  min-width: max-content;
+}
+.easyResult .answerPicker[open] > summary {
+  border-color: #426fc7;
+}
+.easyResult .answerPicker[open] .questions {
+  padding: 18px 0 4px;
+}
+.answerPicker[open] strong svg,
+.moreHelp[open] > summary svg:last-child {
+  transform: rotate(180deg);
+}
+.report.easyResult .panel.steps {
+  padding: clamp(16px, 4vw, 24px);
+  border-radius: 18px;
+  margin: 0;
+}
+.report.easyResult .panel.steps:not(.danger) {
+  background: #eaf2ff;
+  border: 1px solid #d6e5ff;
+}
+.stepHeading {
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0 7px;
+}
+.stepHeading h2 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.stepHeading:has(.speakSteps) {
+  margin-block: -8px;
+}
+.stepHeading .speakSteps {
+  color: var(--strong-blue);
+  font-weight: 650;
+}
+.report.easyResult .steps ol {
+  display: grid;
+  list-style: none;
+  padding: 0;
+  margin: 16px 0 0;
+  gap: 14px;
+}
+.report.easyResult .steps li {
+  color: #223553;
+  font-weight: 500;
+  font-size: var(--result-size);
+  line-height: 1.55;
+  gap: 11px;
+}
+.report.easyResult .steps li:first-child {
+  font-weight: 710;
+  color: #0d1c35;
+}
+.report.easyResult .steps li b {
+  width: 1.6em;
+  height: 1.6em;
+  border-radius: 50%;
+  font-size: calc(var(--result-size) - 1px);
+  font-weight: 700;
+  background: #fff;
+  color: var(--strong-blue);
+}
+.report.easyResult .steps li:first-child b {
+  background: var(--strong-blue);
+  color: white;
+}
+.report.easyResult .steps.danger li b {
+  background: #ffdfcf;
+  color: #942c0e;
+}
+.report.easyResult .steps.danger li:first-child b {
+  color: white;
+  background: #a83610;
+}
+.report.easyResult .steps.danger li:first-child {
+  color: #821e06;
+}
+.easyResult .urgentFirst {
+  margin: 0;
+}
+.easyResult .emergencyContact a {
+  padding: 10px 14px;
+  font-size: var(--result-size);
+}
+.easyResult :is(.takeAction, .retryPanel, .chooseCountry) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+}
+.easyResult :is(.takeAction, .retryPanel, .chooseCountry, .moreContent) > .btn,
+.easyResult .photoDone {
+  min-height: 58px;
+  font-size: var(--result-size);
+  font-weight: 690;
+  border-radius: 14px;
+  padding: 12px 18px;
+}
+.easyResult .takeAction .btn,
+.easyResult .moreContent > .btn {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  width: 100%;
+  text-align: start;
+}
+.easyResult .takeAction .btn svg:last-child,
+.easyResult .moreContent > .btn svg:last-child {
+  margin-left: auto;
+}
+.easyResult .takeAction .btn:first-child,
+.easyResult .moreContent > .btn {
+  color: white;
+  background: #1c59de;
+}
+.easyResult .takeAction .btn + .btn {
+  color: #164eb8;
+  border-color: #b8cbed;
+  background: white;
+}
+.easyResult .takeAction .btn:hover,
+.easyResult .moreContent > .btn:hover {
+  background: #164abc;
+  color: white;
+}
+.easyResult .resultExtras {
+  margin-top: 18px;
+}
+.easyResult .moreHelp {
+  border-bottom: 1px solid #dce4ee;
+}
+.moreHelp > summary {
+  min-height: 62px;
+  padding: 10px 3px;
+}
+.moreHelp > summary svg:first-child {
+  color: var(--strong-blue);
+}
+.moreHelp > summary svg:last-child {
+  margin-left: auto;
+  color: #465b76;
+}
+.moreContent {
+  padding: 4px 0 18px;
+}
+.moreContent :is(small, .runInfo) {
+  display: block;
+  margin-top: 9px;
+}
+.easyResult .moreContent .recheck {
+  font-size: var(--result-size);
+  margin-top: 14px;
+  color: var(--strong-blue);
+  min-height: 48px;
+}
+.easyResult .blFollow dl {
+  font-size: var(--result-size);
+}
+.easyResult .costStage,
+.easyResult .requestStage {
+  margin-top: 18px;
+  min-width: 0;
+}
+.easyResult .jumpToPros {
+  min-height: 52px;
+  padding: 10px 16px;
+  border: 1px solid #afc6ee;
+  color: #184ea8;
+  border-radius: 13px;
+  background: white;
+  font-size: var(--result-size);
+  font-weight: 660;
+  justify-content: center;
+}
+.easyResult #places {
+  scroll-margin-top: 16px;
+}
+.easyResult .atEnd {
+  margin: 18px 0 8px;
+}
+.easyResult .atEnd button {
+  justify-content: center;
+  width: 100%;
+  font-size: var(--result-size);
+  min-height: 54px;
+  background: white;
+  border: 1px solid #bdcde0;
+  border-radius: 14px;
+}
+@media screen and (min-width: 850px) {
+  .easyResult[data-photo='true'] {
+    max-width: 1008px;
+  }
+  .resultBar {
+    margin-block: 18px 24px;
+    gap: 10px 22px;
+  }
+  .resultBar .toolbarBtn {
+    font-size: var(--result-size);
+  }
+  .easyResult[data-photo='true'] .resultLayout {
+    grid-template-columns: minmax(0, 36fr) minmax(0, 64fr);
+    gap: 18px 32px;
+    align-items: start;
+  }
+  .easyResult[data-photo='true'] .resultHeading {
+    grid-column: 2;
+  }
+  .easyResult[data-photo='true'] .photoThumb {
+    width: 100%;
+    grid-row: 1/3;
+    grid-column: 1;
+    aspect-ratio: 4/5;
+    border-radius: 22px;
+  }
+  .easyResult[data-photo='true'] .photoThumb > span {
+    padding: 9px 16px;
+    right: 14px;
+    bottom: 14px;
+    font-weight: 600;
+    font-size: var(--sub-size);
+  }
+  .easyResult[data-photo='true'] .photoThumb > span > span {
+    display: block;
+  }
+  .easyResult[data-photo='true'] .resultCore {
+    grid-column: 2;
+  }
+  .easyResult[data-photo='true'] .resultExtras {
+    width: calc((100% - 32px) * 0.64);
+    margin-left: auto;
+  }
+  .report.easyResult h1 {
+    font-size: calc(var(--result-size) + 14px);
+  }
+}
+@media screen and (max-width: 480px) {
+  .resultBar {
+    margin: 6px 0 12px;
+    gap: 4px 9px;
+  }
+  .easyResult .toolbarBtn {
+    gap: 3px;
+  }
+  .resultBar .sizeSwitch {
+    padding-inline: 9px;
+  }
+  .easyResult .panel:not(.steps) {
+    padding: 16px;
+  }
+  .easyResult .answerPicker summary {
+    padding: 10px;
+    gap: 6px;
+  }
+}
+@media screen and (max-width: 360px) {
+  .resultBar .sizeSwitch {
+    padding-inline: 6px;
+  }
+  .answerPicker > summary > svg {
+    display: none;
+  }
+}
+@media print {
+  .easyResult .photoThumb > span,
+  .resultBar,
+  .takeAction,
+  .atEnd,
+  .speakSteps {
+    display: none !important;
+  }
+  .easyResult .resultLayout {
+    display: block;
+  }
+}
+
+.easyResult[data-danger='true'] .resultHeading h1 {
+  color: #8a2c10;
+}
+.easyResult[data-danger='true'] .answerPicker {
+  margin-top: 10px;
+}
+.easyResult .resultBar .toolbarBtn:focus-visible,
+.easyResult summary:focus-visible {
+  outline-offset: 1px;
+}
+.easyResult .costStage .panel:not(.costEase) > p {
+  font-size: var(--result-size);
+  line-height: 1.5;
+}
+.easyResult .costStage .panel > h3,
+.easyResult :is(.costStage, .requestStage) summary {
+  font-size: var(--result-size);
+  min-height: 48px;
+}
+.easyResult .costStage .panel > h3 {
+  min-height: 0;
+}
+.easyResult .retryPanel .btn:not(.secondary),
+.easyResult .chooseCountry .btn:not(.secondary) {
+  color: white;
+}
+.easyResult .questions > p.warning {
+  font-size: var(--sub-size);
+}
+.easyResult .moreContent .btn {
+  color: white;
+}
+.easyResult .questions .choice {
+  height: auto;
+}
+.easyResult .speakSteps,
+.easyResult .toolbarBtn {
+  justify-content: center;
+}
+.easyResult .stepHeading h2 svg {
+  flex-shrink: 0;
+}
+.easyResult .resultBar:has(.returnBtn) {
+  justify-content: space-between;
+}
+.easyResult .resultBar:has(.returnBtn) .returnBtn {
+  margin-right: auto;
+}
+.easyResult :is(.costStage, .requestStage) .btn {
+  height: auto;
+}
+.easyResult[data-large='true'] .blFollow dl > div {
+  grid-template-columns: 1fr;
+  gap: 3px;
+}
+.easyResult .blFollow legend {
+  font-size: var(--result-size);
+}
+/* The save dialog is a sibling of the main content. */
+#root:has(.easyResult) > dialog:has(.saveReport) {
+  --form-size: max(18px, 1.125rem);
+}
+#root:has(.easyResult[data-large='true']) > dialog:has(.saveReport) {
+  --form-size: max(22px, 1.375rem);
+}
+.saveReport :is(label, input, textarea, button, select, small) {
+  font-size: var(--form-size);
+  line-height: 1.45;
+}
+.saveReport :is(input:not([type='checkbox']), select, button, .consent) {
+  min-height: 48px;
+  height: auto;
+}
+.saveReport input[type='checkbox'] {
+  height: 24px;
+  width: 24px;
+}
+.saveReport button {
+  white-space: normal;
+}
