@@ -84,21 +84,28 @@ function Dots({ points }: { points: XY[] }) {
     </>
   )
 }
-function redact(image: HTMLImageElement, a: XY, b: XY) {
+type FaceDetectorAPI = new () => {
+  detect(source: HTMLImageElement): Promise<{ boundingBox: DOMRectReadOnly }[]>
+}
+const detector = (globalThis as typeof globalThis & { FaceDetector?: FaceDetectorAPI }).FaceDetector
+function redact(image: HTMLImageElement, a: XY, b: XY, extras: [XY, XY][] = []) {
   const canvas = document.createElement('canvas')
   const w = (canvas.width = image.naturalWidth),
     h = (canvas.height = image.naturalHeight)
   const ctx = canvas.getContext('2d')
   if (!ctx || !w || !h) return
-  const r = rectangle(a, b)
   ctx.drawImage(image, 0, 0)
   ctx.fillStyle = '#142236'
-  ctx.fillRect(
-    Math.floor(r.x * w) - 1,
-    Math.floor(r.y * h) - 1,
-    Math.ceil(r.w * w) + 3,
-    Math.ceil(r.h * h) + 3,
-  )
+  const boxes: [XY, XY][] = [[a, b], ...extras]
+  for (const [first, last] of boxes) {
+    const r = rectangle(first, last)
+    ctx.fillRect(
+      Math.floor(r.x * w) - 1,
+      Math.floor(r.y * h) - 1,
+      Math.ceil(r.w * w) + 3,
+      Math.ceil(r.h * h) + 3,
+    )
+  }
   for (const quality of [0.91, 0.8, 0.65, 0.5, 0.4]) {
     const url = canvas.toDataURL('image/jpeg', quality)
     if (url.startsWith('data:image/jpeg;base64,') && url.length <= 2_150_000) return url
@@ -117,6 +124,8 @@ export function MaskPhoto({
   const { t, imageError } = useLocale()
   const [points, set] = useState<XY[]>([])
   const [error, fail] = useState(false)
+  const [detecting, detect] = useState(false)
+  const [manual, checkManually] = useState(false)
   const ref = useRef<HTMLImageElement | null>(null)
   const valid =
     points.length === 2 &&
@@ -157,6 +166,63 @@ export function MaskPhoto({
             'Chọn hai góc đối diện rồi áp dụng. Không thể hoàn tác trên bản sao này.',
           )}
         </small>
+        {detector && (
+          <button
+            type="button"
+            className="link blue"
+            disabled={detecting}
+            onClick={async () => {
+              const img = ref.current
+              if (!img) return
+              detect(true)
+              try {
+                const faces = await new detector().detect(img)
+                if (img.src !== src || img !== ref.current) return
+                const boxes = faces.map(({ boundingBox: b }): [XY, XY] => [
+                  {
+                    x: clamp((b.x - b.width * 0.18) / img.naturalWidth),
+                    y: clamp((b.y - b.height * 0.18) / img.naturalHeight),
+                  },
+                  {
+                    x: clamp((b.x + b.width * 1.18) / img.naturalWidth),
+                    y: clamp((b.y + b.height * 1.18) / img.naturalHeight),
+                  },
+                ])
+                if (boxes.length) {
+                  const [[a, b], ...more] = boxes
+                  const masked = redact(img, a, b, more)
+                  if (masked) onChange(masked)
+                }
+              } catch {
+                fail(true)
+              } finally {
+                detect(false)
+                checkManually(true)
+              }
+            }}
+          >
+            {t(
+              '기기에서 감지한 얼굴 가리기',
+              'Mask detected faces on device',
+              '端末で検出した顔を隠す',
+              '遮挡设备检测到的人脸',
+              'Ocultar rostros detectados en el dispositivo',
+              'Che khuôn mặt phát hiện trên thiết bị',
+            )}
+          </button>
+        )}
+        {manual && (
+          <small role="status">
+            {t(
+              '얼굴이 누락될 수 있어요. 전송 전 직접 확인하세요.',
+              'Some faces may be missed. Check before sending.',
+              '検出漏れがあります。送信前に確認してください。',
+              '可能遗漏人脸，请在发送前检查。',
+              'Puede haber caras sin detectar. Revisa antes de enviar.',
+              'Có thể bỏ sót khuôn mặt. Kiểm tra trước khi gửi.',
+            )}
+          </small>
+        )}
         <PointCanvas
           src={src}
           label={title}

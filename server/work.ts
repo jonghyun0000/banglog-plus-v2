@@ -1,3 +1,4 @@
+import { translationSource } from '../src/workModel.js'
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import { randomUUID, randomBytes } from 'node:crypto'
 import OpenAI from 'openai'
@@ -152,7 +153,7 @@ export async function processWork(input: unknown) {
     const { index, lang } = z
       .object({
         lang: z.enum(['ko', 'en', 'es', 'ja', 'zh', 'vi']),
-        index: z.number().int().min(-1),
+        index: z.number().int().min(-14).max(59),
         consent: z.literal(true),
       })
       .parse(payload)
@@ -162,7 +163,8 @@ export async function processWork(input: unknown) {
       verify(w, a)
       return view(w, a).ticket
     })
-    const text = index === -1 ? room.brief : room.messages[index]?.text
+    if (body.rev !== room.rev) throw new Limit(409)
+    const text = translationSource(room, index)
     if (!text || !process.env.OPENAI_API_KEY) throw new Limit(400)
     if (!(await reserve('translation'))) throw new Limit(429)
     const response = await new OpenAI({ maxRetries: 0, timeout: 25000, logLevel: 'off' }).responses.create({

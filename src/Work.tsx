@@ -298,7 +298,16 @@ function RoomText({ room, text, index }: { room: Room; text: string; index: numb
         onClick={() => {
           if (!confirm(l.consentAI)) return
           void run(async () =>
-            set((await api<{ text: string }>('translate', room.access, { index, lang, consent: true })).text),
+            set(
+              (
+                await api<{ text: string }>(
+                  'translate',
+                  room.access,
+                  { index, lang, consent: true },
+                  room.ticket.rev,
+                )
+              ).text,
+            ),
           )
         }}
         className="link blue"
@@ -317,6 +326,7 @@ function visitForm(ev: FormEvent<HTMLFormElement>) {
 export function WorkRoom({ admin, exit }: { admin?: Access; exit?: () => void }) {
   const l = useWords(),
     { lang, t } = useLocale()
+  const [loading, setLoading] = useState(true)
   const [room, setRoom] = useState<Room>(),
     { run, busy, notice } = useTask()
   const [copied, setCopied] = useState(''),
@@ -337,9 +347,13 @@ export function WorkRoom({ admin, exit }: { admin?: Access; exit?: () => void })
   }
   useEffect(() => {
     let done = false
-    void refresh().catch(() => {
-      if (!done) setRoom(undefined)
-    })
+    void refresh()
+      .catch(() => {
+        if (!done) setRoom(undefined)
+      })
+      .finally(() => {
+        if (!done) setLoading(false)
+      })
     const timer = setInterval(() => {
       if (document.visibilityState === 'visible' && !done) void refresh().catch(() => setRoom(undefined))
     }, 30000)
@@ -395,7 +409,14 @@ export function WorkRoom({ admin, exit }: { admin?: Access; exit?: () => void })
     return (
       <section className="desk">
         {bar}
-        {notice || <p>{l.private}</p>}
+        {notice ||
+          (loading ? (
+            <span className="wActivity" role="status">
+              •••
+            </span>
+          ) : (
+            <p>{l.private}</p>
+          ))}
       </section>
     )
   const w = room.ticket,
@@ -464,13 +485,13 @@ export function WorkRoom({ admin, exit }: { admin?: Access; exit?: () => void })
               <h2>
                 {l.bids} · {w.bids.length}
               </h2>
-              {w.bids.map((b) => (
+              {w.bids.map((b, i) => (
                 <div className="wBid" key={b.id}>
                   <div className="wRow">
                     <b>{b.name}</b>
                     <strong>{amount(b.price, w.currency, lang)}</strong>
                   </div>
-                  <p>{b.scope}</p>
+                  <RoomText room={room} index={-3 - i} key={lang + b.scope} text={b.scope} />
                   <small>
                     {b.date} {b.id === w.selected ? ' · ' + l.picked : ''}
                   </small>
@@ -577,8 +598,12 @@ export function WorkRoom({ admin, exit }: { admin?: Access; exit?: () => void })
               <b>
                 {guideFor(w.visit.trade, lang).name} · {amount(w.visit.total, w.currency, lang)}
               </b>
-              <p>{w.visit.cause}</p>
-              <p>{w.visit.fix}</p>
+              <RoomText
+                room={room}
+                index={-2}
+                key={lang + w.visit.cause + w.visit.fix}
+                text={[w.visit.cause, w.visit.fix].join('\n')}
+              />
               {role === 'owner' && w.status === 'finished' && (
                 <>
                   <button disabled={busy} className="btn" onClick={() => save('confirm', true)}>

@@ -17,6 +17,7 @@ export function CameraCapture({ close, onFile, pick, alignPhoto }: CameraProps) 
   const [phase, setPhase] = useState<'starting' | 'ready' | 'saving'>('starting')
   const { t, photoLabel, uploadLabel } = useLocale()
   const [quality, setQuality] = useState<ReturnType<typeof inspectPreview>>()
+  const [automatic, setAutomatic] = useState(false)
   const [overlay, setOverlay] = useState(35)
   const guide = {
     dark: t(
@@ -162,20 +163,31 @@ export function CameraCapture({ close, onFile, pick, alignPhoto }: CameraProps) 
     const ctx = canvas.getContext('2d', { willReadFrequently: true })
     if (!ctx) return
     let prev: Uint8Array | undefined
+    let steady = 0
     const timer = setInterval(() => {
       const player = video.current
-      if (!player || player.readyState < 2 || document.hidden) return
+      if (!player || player.readyState < 2 || document.hidden) {
+        steady = 0
+        prev = undefined
+        return
+      }
       try {
         ctx.drawImage(player, 0, 0, 144, 108)
         const gray = luminance(ctx.getImageData(0, 0, 144, 108).data)
-        setQuality(inspectPreview(gray, 144, prev))
+        const next = inspectPreview(gray, 144, prev)
+        setQuality(next)
+        steady = next === 'stable' && prev ? steady + 1 : 0
+        if (automatic && steady >= 4) {
+          clearInterval(timer)
+          capture()
+        }
         prev = gray
       } catch {
         clearInterval(timer)
       }
     }, 500)
     return () => clearInterval(timer)
-  }, [phase, error])
+  }, [phase, error, automatic])
   function capture() {
     const player = video.current
     const current = session.current
@@ -296,6 +308,23 @@ export function CameraCapture({ close, onFile, pick, alignPhoto }: CameraProps) 
                       'Chụp cả chỗ có vấn đề và khu vực xung quanh. Tránh để lộ khuôn mặt và địa chỉ.',
                     )}
             </p>
+            {phase === 'ready' && (
+              <label className="consent">
+                <input
+                  type="checkbox"
+                  checked={automatic}
+                  onChange={(ev) => setAutomatic(ev.target.checked)}
+                />
+                {t(
+                  '2초간 화면이 안정되면 자동 촬영 · 전송 전 확인',
+                  'Auto-capture after 2 steady seconds · review before sending',
+                  '2秒間静止で自動撮影・送信前に確認',
+                  '稳定2秒后自动拍摄，发送前确认',
+                  'Captura automática tras 2 s sin movimiento. Revisa antes de enviar.',
+                  'Tự chụp khi giữ yên 2 giây · kiểm tra trước khi gửi',
+                )}
+              </label>
+            )}
             <button type="button" className="btn" disabled={phase !== 'ready'} onClick={capture}>
               <Camera size={20} />
               {t('촬영하기', 'Capture', '撮影する', '拍摄', 'Capturar', 'Chụp')}

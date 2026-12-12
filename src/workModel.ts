@@ -72,3 +72,11 @@ export function rates(
   }
   return { n, low: quantile(0.25), mid: quantile(0.5), high: quantile(0.75) }
 }
+
+// The server resolves translation source text from a role-filtered view of the case.
+export function translationSource(w: Ticket, index: number) {
+  if (index === -1) return w.brief
+  if (index === -2) return w.visit ? [w.visit.cause, w.visit.fix].join('\n') : undefined
+  if (index <= -3) return w.bids[-index - 3]?.scope
+  return w.messages[index]?.text
+}

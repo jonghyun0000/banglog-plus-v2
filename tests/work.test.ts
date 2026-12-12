@@ -1,3 +1,4 @@
+import { translationSource } from '../src/workModel'
 import assert from 'node:assert/strict'
 import { randomBytes } from 'node:crypto'
 import test from 'node:test'
@@ -55,6 +56,10 @@ test('authorized room lifecycle, limited role grants, private bids, stale change
   await call('message', t1, 'private bid', 3)
   const other = await call('bid', t2, { ...price, price: 55 }, 4)
   assert.equal(other.ticket.bids.length, 1)
+  assert.equal(translationSource(other.ticket, -3), price.scope)
+  assert.equal(translationSource(other.ticket, -4), undefined)
+  assert.equal(translationSource(other.ticket, 0), undefined)
+  await assert.rejects(call('translate', t2, { index: -3, lang: 'es', consent: true }, 4), blocked(409))
   assert.equal(other.ticket.messages.length, 0)
   assert.equal(other.ticket.building, undefined)
   assert.equal(other.ticket.predicted, undefined)
@@ -71,6 +76,7 @@ test('authorized room lifecycle, limited role grants, private bids, stale change
   await assert.rejects(call('review', owner, true, 10), blocked(403))
   const reviewed = await call('review', admin, true, 10)
   assert.equal(reviewed.ticket.reviewed, true)
+  assert.equal(translationSource(reviewed.ticket, -2), 'Moisture\nInspection')
   await call('delete', owner, undefined, 11)
   await assert.rejects(call('read', owner), blocked(403))
 })
@@ -89,7 +95,11 @@ test('invite rotation and partner revocation, no administrative account shared w
 test('price aggregation requires five matching, non-demo, reviewed and opted-in completions', () => {
   const base: Ticket = {
     ...create,
-    id: "test",rev:1,epoch:0,messages:[],bids:[],
+    id: 'test',
+    rev: 1,
+    epoch: 0,
+    messages: [],
+    bids: [],
     updated: Date.now(),
     created: Date.now(),
     building: 'A',
