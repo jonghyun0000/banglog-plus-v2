@@ -7,14 +7,15 @@ import { EstimateTools } from './EstimateTools'
 import { asset } from './standalone'
 import { Modal } from './Home'
 import { More, ReadSteps, useResultNavigation } from './ReportControls'
-import { getSetting, setSetting } from './locale'
+import { PatchGuide } from './PatchGuide'
+import { QuickCost } from './QuickCost'
+import { ChangeIssue } from './ChangeIssue'
 import {
   ChevronLeft,
   ChevronDown,
   ZoomIn,
   MessageSquareText,
-  Type,
-  CircleCheck,
+  Camera,
   Pencil,
   BookOpen,
   Calculator,
@@ -31,7 +32,7 @@ import { guideFor, planFor } from './guideLocale'
 import { localizeDiagnosis, localizeAdvice } from './triageLocale'
 import { Material, Compare } from './LocalCosts'
 import { EmergencyContacts } from './Settings'
-import { Quotes } from './Records'
+import { QuoteComparison, Quotes } from './Records'
 export { SaveDialog } from './Records'
 import { hasSewageBackflow, analyzeTextSignals } from './triageSignals'
 import { instantWarning } from './triageSafety'
@@ -161,6 +162,7 @@ export function Report({
   leave,
   leaveLabel,
   chooseKorea,
+  onNew,
 }: {
   leave?: () => void
   leaveLabel?: string
@@ -174,7 +176,8 @@ export function Report({
   manual: () => void
   onNew?: (e: Entry) => void
 } & Edit) {
-  const { t, lang, country, openSettings, doneLabel, saveLabel, retryLabel, textLabel } = useLocale()
+  const { t, lang, country, countryLabel, openSettings, doneLabel, saveLabel, retryLabel, textLabel } =
+    useLocale()
   const { kind, answer } = e,
     g = guideFor(kind, lang)
   const d = e.diagnosis ? localizeDiagnosis(e.diagnosis, lang) : undefined
@@ -229,30 +232,24 @@ export function Report({
   const contactOnly = e.advice?.trade === '관리사무소' || e.advice?.trade === '통신사 고객센터'
 
   const [restoring, setRestoring] = useState(false)
-  const [large, setLarge] = useState(() => getSetting('largeResults') === 'true')
+
   const [photo, setPhoto] = useState(false)
-  const answerBox = useRef<HTMLDetailsElement>(null)
-  const { screen, go, titleRef, top } = useResultNavigation(e.id)
+  const [diagram, setDiagram] = useState(false)
+  const [changing, setChanging] = useState(false)
   const canChoose = !waiting && !sewage && !override && !advice?.urgent && !d?.urgent && !tailored
   const actionable = !danger && !waiting && (ready || tailored)
-  const overview = !actionable || screen === 'overview'
   const hasPhoto = !!e.image && !danger
-  const request = t(
-    '수리 요청 문자 보기',
-    'See repair message',
-    '修理の依頼文を見る',
-    '查看维修申请文案',
-    'Ver mensaje de reparación',
-    'Xem tin nhắn yêu cầu sửa',
-  )
-  const costs = t(
-    '수리비와 주변 업체 보기',
-    'See costs and nearby pros',
-    '費用と近くの業者を見る',
-    '查看费用和附近商家',
-    'Ver precios y profesionales',
-    'Xem chi phí và tìm thợ',
-  )
+  const messageFirst = contactOnly || trade === 'leak' || (trade === 'drain' && answer === 1)
+  const initial = messageFirst || tailored ? 'request' : 'costs'
+  const { screen, go, titleRef, actionRef, top, reset } = useResultNavigation(e.id, answer, initial)
+  const request = t('보낼 문자', 'Message', '依頼文', '发消息', 'Mensaje', 'Tin nhắn')
+  const costs = t('수리비', 'Costs', '修理費', '费用', 'Costes', 'Chi phí')
+  const concise = actionable && !tailored && (fullWall || trade === 'leak')
+  const drawingTitle = concise
+    ? t('그림과 순서', 'All steps', '図と手順', '图解步骤', 'Ver pasos', 'Các bước')
+    : t('그림 보기', 'See diagram', '図を見る', '查看示意图', 'Ver esquema', 'Xem sơ đồ')
+  const correct = !danger && onNew && !illustrative && !e.run?.sample && <ChangeIssue e={e} onNew={onNew} />
+  const trial = illustrative || !!e.run?.sample
   const back = t(
     '결과로 돌아가기',
     'Back to results',
@@ -261,14 +258,8 @@ export function Report({
     'Volver al resultado',
     'Quay lại kết quả',
   )
-  const providers = t(
-    '주변 업체 찾기',
-    'Find nearby pros',
-    '近くの業者を探す',
-    '查找附近商家',
-    'Buscar profesionales',
-    'Tìm thợ gần đây',
-  )
+  const providers = t('주변 업체', 'Nearby pros', '近くの業者', '附近商家', 'Profesionales', 'Tìm thợ')
+
   const picture = t(
     '사진 크게 보기',
     'Enlarge photo',
@@ -278,7 +269,7 @@ export function Report({
     'Phóng to ảnh',
   )
   const showProof = t(
-    '어떻게 판단했나요?',
+    '판단 근거 보기',
     'How was this assessed?',
     '判断の根拠を見る',
     '查看判断依据',
@@ -301,39 +292,21 @@ export function Report({
               'Hãy chụp lại ảnh',
             )
           : title)
-  const sectionTitle =
-    screen === 'costs'
-      ? t(
-          '수리비와 주변 업체',
-          'Costs and nearby pros',
-          '修理費と近くの業者',
-          '维修费用和附近商家',
-          'Precios y profesionales',
-          'Chi phí và thợ gần đây',
-        )
-      : t(
-          '수리 요청 문자',
-          'Repair message',
-          '修理の依頼文',
-          '维修申请文案',
-          'Mensaje de reparación',
-          'Tin nhắn yêu cầu sửa',
-        )
-  const messageFirst = contactOnly || trade === 'leak' || (trade === 'drain' && answer === 1)
+
   const choose = (i: number) => {
-    if (answerBox.current) answerBox.current.open = false
+    setChanging(false)
     if (answer !== i) {
       change({ answer: i, follow: undefined })
       setRestoring(false)
-    }
-    top()
+      reset()
+    } else top()
   }
   const options = (
     <section className="questions" aria-labelledby="check-condition">
       <h2 id="check-condition">{g.question}</h2>
       <p>
         {t(
-          '아래에서 하나를 누르면 할 일이 나와요.',
+          '가장 가까운 상태를 하나 골라 주세요.',
           'Choose the closest match.',
           '近いものを一つ選んでください。',
           '请选择最接近的一项。',
@@ -366,52 +339,33 @@ export function Report({
       )}
     </section>
   )
-  const answerPicker =
-    canChoose &&
-    (ready ? (
-      <details className="answerPicker noPrint" ref={answerBox}>
-        <summary>
-          {!danger && <CircleCheck aria-hidden size={20} />}
-          <span>{g.options[answer]}</span>
-          <strong>
-            {t('상태 변경', 'Change', '変更', '更改', 'Cambiar', 'Thay đổi')}
-            <ChevronDown size={18} aria-hidden />
-          </strong>
-        </summary>
-        {options}
-      </details>
-    ) : (
-      options
-    ))
 
-  const steps = (
-    <section className={'panel steps ' + (danger ? 'danger' : '')}>
+  const answerPicker = canChoose && ready && (
+    <button className="answerPicker noPrint" onClick={() => setChanging(true)} aria-haspopup="dialog">
+      <span>{g.options[answer]}</span>
+      <strong>
+        {t('변경', 'Change', '変更', '更改', 'Cambiar', 'Đổi')}
+        <ChevronDown size={15} aria-hidden />
+      </strong>
+    </button>
+  )
+  const warning = (
+    <section className="panel steps danger">
       <div className="stepHeading">
         <h2>
-          {danger ? (
-            <>
-              <TriangleAlert size={22} />{' '}
-              {t(
-                '안전이 먼저예요',
-                'Safety first',
-                '安全を優先してください',
-                '安全第一',
-                'La seguridad es lo primero',
-                'An toàn là trên hết',
-              )}
-            </>
-          ) : (
-            t(
-              '지금 할 일',
-              'What to do now',
-              '今すること',
-              '现在该做什么',
-              'Qué hacer ahora',
-              'Việc cần làm ngay',
-            )
-          )}
+          <>
+            <TriangleAlert size={22} />{' '}
+            {t(
+              '안전이 먼저예요',
+              'Safety first',
+              '安全を優先してください',
+              '安全第一',
+              'La seguridad es lo primero',
+              'An toàn là trên hết',
+            )}
+          </>
         </h2>
-        {overview && <ReadSteps key={lang + instructions.join()} text={instructions.join(' ')} />}
+        <ReadSteps key={lang + instructions.join()} text={instructions.join(' ')} />
       </div>
       <ol>
         {instructions.map((s, i) => (
@@ -433,56 +387,119 @@ export function Report({
       )}
     </section>
   )
-  const requestButton = (
-    <button className="btn" onClick={() => go('request')}>
-      <MessageSquareText aria-hidden size={23} />
-      <span>{request}</span>
-      <ChevronRight aria-hidden size={20} />
-    </button>
+  const mapView = actionable && !tailored && (
+    <>
+      <div className="drawing">
+        <Schematic
+          imperial={country === 'US' && e.units !== 'metric'}
+          lang={lang}
+          kind={trade}
+          scoped={fullWall}
+          answer={kind === trade ? answer : 1}
+          {...e.size}
+          scope={e.scope}
+          color={country === 'KR' ? paper.hex : e.hex || '#e6dbcb'}
+        />
+      </div>
+      {fullWall && !e.measured && (
+        <small>
+          {t(
+            '예시 치수예요. 수리비에서 실제 크기와 범위를 바꿀 수 있어요.',
+            'Example dimensions. Change measurements under Costs.',
+            '寸法は一例です。費用・業者で変更できます。',
+            '示例尺寸。可在费用与商家中更改。',
+            'Medidas de ejemplo. Edítalas en Costes y servicios.',
+            'Kích thước mẫu. Sửa trong Chi phí và thợ.',
+          )}
+        </small>
+      )}
+      <small>
+        {t(
+          '입력한 증상에 따른 예시도예요. 실제 구조와 원인은 현장에서 확인하세요.',
+          'Illustration based on your answers. Confirm the layout and cause on site.',
+          '回答に基づく模式図です。構造や原因は現場で確認してください。',
+          '示意图基于您的回答。实际结构和原因需现场确认。',
+          'Esquema según tus respuestas. Confirma la estructura y la causa in situ.',
+          'Sơ đồ dựa trên câu trả lời của bạn. Cần kiểm tra cấu trúc và nguyên nhân tại chỗ.',
+        )}
+      </small>
+    </>
   )
-  const costsButton = (
-    <button className="btn" onClick={() => go('costs')}>
-      <Calculator aria-hidden size={23} />
-      <span>{costs}</span>
-      <ChevronRight aria-hidden size={20} />
-    </button>
+  const instructionsView = actionable && (
+    <section className="planSteps" data-brief={concise} aria-labelledby="plan-heading">
+      <div className="stepHeading">
+        <h2 id="plan-heading">
+          {t(
+            '지금 할 일',
+            'What to do now',
+            '今すること',
+            '现在该做什么',
+            'Qué hacer ahora',
+            'Việc cần làm ngay',
+          )}
+        </h2>
+        {!tailored && (
+          <button className="diagramLink" aria-haspopup="dialog" onClick={() => setDiagram(true)}>
+            <BookOpen size={17} aria-hidden />
+            {drawingTitle}
+            <ChevronRight size={16} aria-hidden />
+          </button>
+        )}
+        <ReadSteps key={lang + instructions.join()} text={instructions.join(' ')} />
+      </div>
+      <ol>
+        {instructions.map((s, i) => (
+          <li key={i}>
+            <b aria-hidden>{i + 1}</b>
+            <span>{s}</span>
+          </li>
+        ))}
+      </ol>
+    </section>
   )
-  const toResult = (
-    <button className="toolbarBtn" onClick={() => go('overview')}>
-      <ChevronLeft size={22} aria-hidden />
-      {back}
-    </button>
-  )
+  const actions = [
+    ...(!contactOnly && !tailored ? [{ step: 'costs' as const, label: costs, Icon: Calculator }] : []),
+    { step: 'request' as const, label: request, Icon: MessageSquareText },
+    ...(!contactOnly ? [{ step: 'nearby' as const, label: providers, Icon: MapPin }] : []),
+  ]
+  const questionView = canChoose && !ready
+  const openCosts = () => go('details', true)
+  const showCosts = screen === 'costs' || screen === 'details'
+  const requestVisible = screen === 'request' || contactOnly
+  const [requestId, setRequestId] = useState(0)
+  const switchToMessage = () => {
+    setRequestId((id) => id + 1)
+    go('request', true)
+  }
+
   return (
-    <div
-      className="report easyResult"
-      data-danger={danger}
-      data-large={large}
-      data-overview={overview}
-      data-photo={hasPhoto && overview && !waiting}
-    >
+    <div className="report easyResult" data-danger={danger} data-actionable={actionable}>
       <div className="resultBar noPrint">
-        {overview
-          ? leave && (
-              <button className="toolbarBtn returnBtn" onClick={leave}>
-                <ChevronLeft size={22} aria-hidden />
-                {leaveLabel}
+        {leave && (
+          <button className="toolbarBtn returnBtn" onClick={leave}>
+            <ChevronLeft size={18} aria-hidden />
+            {leaveLabel}
+          </button>
+        )}
+        {actionable && (
+          <div className="caseTools">
+            {trial ? (
+              <button className="fixIssue" onClick={retry}>
+                <Camera aria-hidden size={17} />
+                {t(
+                  '내 사진으로 확인',
+                  'Use my photo',
+                  '自分の写真で確認',
+                  '使用我的照片',
+                  'Usar mi foto',
+                  'Dùng ảnh của tôi',
+                )}
               </button>
-            )
-          : toResult}
-        <button
-          className="toolbarBtn sizeSwitch"
-          aria-pressed={large}
-          onClick={() => {
-            setLarge(!large)
-            setSetting('largeResults', String(!large))
-          }}
-        >
-          <Type size={22} aria-hidden />
-          {large
-            ? t('기본 글씨', 'Normal text', '標準の文字', '标准字号', 'Texto normal', 'Cỡ chữ thường')
-            : t('글자 크게', 'Larger text', '文字を大きく', '放大文字', 'Texto grande', 'Chữ lớn')}
-        </button>
+            ) : (
+              correct
+            )}
+          </div>
+        )}
         <button className="toolbarBtn" onClick={save}>
           <BookMarked size={17} />
           {history.some((r) => r.id === e.id)
@@ -490,68 +507,115 @@ export function Report({
             : saveLabel}
         </button>
       </div>
-      <div className="resultLayout">
-        <div className="resultHeading">
-          <span className="resultLabel">
-            {illustrative || e.run?.sample
-              ? t(
-                  '수리 사례 · 예시',
-                  'Sample report',
-                  '修理事例・サンプル',
-                  '维修示例',
-                  'Informe de ejemplo',
-                  'Hồ sơ mẫu',
-                )
-              : e.source === 'manual'
-                ? t(
-                    '증상별 안내',
-                    'Guided check',
-                    '症状別ガイド',
-                    '症状指南',
-                    'Guía por síntomas',
-                    'Hướng dẫn theo triệu chứng',
-                  )
-                : t(
-                    'Astra AI 분석',
-                    'Astra AI check',
-                    'Astra AI 分析',
-                    'Astra AI 分析',
-                    'Análisis de Astra AI',
-                    'Phân tích Astra AI',
-                  )}
-          </span>
+      <div className="planLayout">
+        <div className="situation">
+          <div className="caseIntro">
+            {hasPhoto && (
+              <button className="photoThumb" onClick={() => setPhoto(true)} aria-label={picture}>
+                <img src={asset(e.image!)} alt="" />
+                <span>
+                  <ZoomIn size={20} aria-hidden />
+                  <span>{picture}</span>
+                </span>
+              </button>
+            )}
+            {photo && hasPhoto && (
+              <Modal close={() => setPhoto(false)} title={picture}>
+                <Photo e={e} change={change} />
+                <button className="btn photoDone" onClick={() => setPhoto(false)}>
+                  {back}
+                </button>
+              </Modal>
+            )}
 
-          <h1 ref={titleRef} tabIndex={-1}>
-            {overview ? heading : sectionTitle}
-          </h1>
-          {!overview && <p>{ready && !tailored ? g.name + ' · ' + g.options[answer] : heading}</p>}
-        </div>
-        {overview && hasPhoto && (
-          <button className="photoThumb" onClick={() => setPhoto(true)} aria-label={picture}>
-            <img src={asset(e.image!)} alt="" />
-            <span>
-              <ZoomIn size={20} aria-hidden />
-              <span>{picture}</span>
-            </span>
-          </button>
-        )}
-        {photo && hasPhoto && (
-          <Modal close={() => setPhoto(false)} title={picture}>
-            <Photo e={e} change={change} />
-            <button className="btn photoDone" onClick={() => setPhoto(false)}>
-              {back}
-            </button>
-          </Modal>
-        )}
-        <div className="resultCore">
-          {danger && (
-            <div className="urgentFirst" role="alert">
-              {steps}
+            <div className="resultHeading">
+              <span className="resultLabel">
+                {illustrative || e.run?.sample
+                  ? t(
+                      '수리 사례 · 예시',
+                      'Sample report',
+                      '修理事例・サンプル',
+                      '维修示例',
+                      'Informe de ejemplo',
+                      'Hồ sơ mẫu',
+                    )
+                  : e.source === 'manual'
+                    ? t(
+                        '증상별 안내',
+                        'Guided check',
+                        '症状別ガイド',
+                        '症状指南',
+                        'Guía por síntomas',
+                        'Hướng dẫn theo triệu chứng',
+                      )
+                    : t(
+                        'Astra AI 분석',
+                        'Astra AI check',
+                        'Astra AI 分析',
+                        'Astra AI 分析',
+                        'Análisis de Astra AI',
+                        'Phân tích Astra AI',
+                      )}
+              </span>
+
+              <h1 ref={titleRef} tabIndex={-1}>
+                {heading}
+              </h1>
+              {!danger && answerPicker}
             </div>
+          </div>
+          {changing && canChoose && (
+            <Modal
+              title={t(
+                '현재 상태',
+                'Current condition',
+                '現在の状態',
+                '当前状况',
+                'Estado actual',
+                'Tình trạng hiện tại',
+              )}
+              close={() => setChanging(false)}
+            >
+              {options}
+            </Modal>
           )}
-          {overview && answerPicker}
+          {diagram && mapView && (
+            <Modal title={drawingTitle} close={() => setDiagram(false)}>
+              {mapView}
+              {concise && (
+                <div className="planSteps">
+                  <ol>
+                    {instructions.map((step, i) => (
+                      <li key={i}>
+                        <b aria-hidden>{i + 1}</b>
+                        <span>{step}</span>
+                      </li>
+                    ))}
+                  </ol>
+                </div>
+              )}
+              <button className="btn photoDone" onClick={() => setDiagram(false)}>
+                {back}
+              </button>
+            </Modal>
+          )}
+          {danger && (
+            <>
+              <div className="urgentFirst" role="alert">
+                {warning}
+              </div>
+              {answerPicker}
+            </>
+          )}
+          {questionView && (
+            <>
+              {options}
+              {correct}
+            </>
+          )}
           {waiting && (
             <div className="panel retryPanel">
+              <strong>{d?.observation}</strong>
               <p>{d?.followUp}</p>
               <p>
                 {t(
@@ -572,18 +636,315 @@ export function Report({
             </div>
           )}
 
-          {actionable && (
-            <div className="resultGroup" hidden={!overview}>
-              {steps}
-              <div className="takeAction noPrint">
-                {messageFirst ? requestButton : costsButton}
-                {!contactOnly && (messageFirst ? costsButton : requestButton)}
-              </div>
-            </div>
-          )}
+          {waiting && correct}
+          {instructionsView}
         </div>
+
+        {actionable && (
+          <div className="planActions" ref={actionRef} tabIndex={-1}>
+            {actions.length > 1 && (
+              <div
+                className="taskChoices noPrint"
+                role="group"
+                aria-label={t(
+                  '필요한 도움',
+                  'What you need',
+                  '必要なサポート',
+                  '需要什么帮助',
+                  'Elige una opción',
+                  'Việc bạn cần',
+                )}
+              >
+                {actions.map(({ step, label, Icon }) => (
+                  <button
+                    type="button"
+                    key={step}
+                    aria-controls={'task-' + step}
+                    aria-pressed={step === 'costs' ? showCosts : screen === step}
+                    onClick={() => go(step)}
+                  >
+                    <Icon size={20} aria-hidden />
+                    <span>{label}</span>
+                  </button>
+                ))}
+              </div>
+            )}
+            {!contactOnly && !tailored && (
+              <div id="task-costs" className="taskBody" hidden={!showCosts}>
+                <div hidden={screen === 'details' && !!country}>
+                  <div className="taskHead">
+                    <h2>
+                      {!country
+                        ? t(
+                            '어느 나라의 수리비를 볼까요?',
+                            'Where is the repair?',
+                            '修理する国はどこですか？',
+                            '在哪里维修？',
+                            '¿En qué país se hará?',
+                            'Bạn sửa ở quốc gia nào?',
+                          )
+                        : fullWall
+                          ? t(
+                              '어디까지 고칠까요?',
+                              'How much needs repair?',
+                              '補修する範囲は？',
+                              '要修多大范围？',
+                              '¿Qué quieres reparar?',
+                              'Bạn cần sửa bao nhiêu?',
+                            )
+                          : t(
+                              '예상 수리비',
+                              'Estimated cost',
+                              '費用の目安',
+                              '预计费用',
+                              'Coste estimado',
+                              'Chi phí dự kiến',
+                            )}
+                    </h2>
+                    {country && (
+                      <button className="areaControl" onClick={openSettings}>
+                        {countryLabel}
+                        <ChevronDown size={15} aria-hidden />
+                      </button>
+                    )}
+                  </div>
+                  <QuickCost
+                    history={history}
+                    e={e}
+                    change={change}
+                    chooseKorea={chooseKorea}
+                    openCosts={openCosts}
+                    openRequest={switchToMessage}
+                  />
+                </div>
+                {country && (
+                  <div className="priceDetails" hidden={screen !== 'details'}>
+                    <button className="toolbarBtn" onClick={() => go('costs', true)}>
+                      <ChevronLeft size={18} aria-hidden />
+                      {t(
+                        '비용 요약',
+                        'Cost summary',
+                        '費用の概要',
+                        '费用概览',
+                        'Resumen de costes',
+                        'Tóm tắt chi phí',
+                      )}
+                    </button>
+                    {!danger && fullWall && (
+                      <>
+                        <Compare editFirst key={country} e={e} change={change} paper={paper} />
+                        {e.image && <CapturePreview e={e} change={change} />}
+                        {country !== 'KR' && (
+                          <Material e={e} change={change} paper={paper} history={history} />
+                        )}
+                      </>
+                    )}
+                    {!tailored && !fullWall && (
+                      <div className="panel">
+                        <CostExamples kind={trade} answer={kind === trade ? answer : 1} />
+                      </div>
+                    )}
+                    {trade === 'leak' && (
+                      <section className="panel">
+                        <h3>
+                          {t(
+                            '누수 수리와 건조가 끝났나요?',
+                            'Has the leak been fixed and the wall dried?',
+                            '漏水の修理と乾燥は済みましたか？',
+                            '漏水已修复且墙面已干燥吗？',
+                            '¿Se reparó la fuga y se secó la pared?',
+                            'Đã sửa chỗ rò và để tường khô chưa?',
+                          )}
+                        </h3>
+                        <p>
+                          {t(
+                            '원인이 해결되고 벽이 완전히 마른 뒤에만 도배 예산을 비교하세요.',
+                            'Wait until the source is fixed and the wall is completely dry before planning wallpaper work.',
+                            '原因を解消し、壁が完全に乾いてから壁紙の張り替えを検討してください。',
+                            '仅在源头修复且墙面完全干燥后考虑贴墙纸。',
+                            'Espera a que se solucione la causa y la pared esté seca antes de empapelar.',
+                            'Chỉ tính việc dán lại khi đã xử lý nguyên nhân và tường khô hoàn toàn.',
+                          )}
+                        </p>
+                        <button
+                          className="link blue"
+                          aria-expanded={restoring}
+                          onClick={() => setRestoring(!restoring)}
+                        >
+                          {restoring
+                            ? t(
+                                '복구 비교 닫기',
+                                'Close comparison',
+                                '比較を閉じる',
+                                '关闭比较',
+                                'Cerrar comparación',
+                                'Đóng so sánh',
+                              )
+                            : t(
+                                '수리·건조 확인 후 벽지 복구 비교',
+                                'Fixed and dry · compare wallpaper',
+                                '修理と乾燥を確認し壁紙を比較',
+                                '已修好且干燥，比较墙纸',
+                                'Reparada y seca, comparar opciones',
+                                'Đã sửa và khô, so sánh giấy dán',
+                              )}{' '}
+                          <ChevronRight size={16} />
+                        </button>
+                      </section>
+                    )}
+                    {trade === 'leak' && restoring && (
+                      <Compare
+                        key={country + '-restore'}
+                        e={{ ...e, kind: 'wallpaper', answer: 0 }}
+                        paper={paper}
+                        change={change}
+                      />
+                    )}
+                  </div>
+                )}
+                {fullWall && e.scope === 'patch' && e.size.damageCm >= 1 && e.size.damageCm <= 50 ? (
+                  <PatchGuide e={e} paper={paper} edit={openCosts} />
+                ) : (
+                  fullWall &&
+                  (country === 'KR' || screen === 'details') && (
+                    <button className="inlineNext" onClick={switchToMessage}>
+                      <MessageSquareText size={19} aria-hidden />
+                      {t(
+                        '이 범위로 견적 문자 쓰기',
+                        'Prepare a message',
+                        'この内容で依頼文を作る',
+                        '准备报修短信',
+                        'Preparar mensaje',
+                        'Soạn tin nhắn',
+                      )}
+                      <ChevronRight size={16} aria-hidden />
+                    </button>
+                  )
+                )}
+              </div>
+            )}
+            <div id="task-request" className="taskBody" hidden={!requestVisible}>
+              <h2>
+                {contactOnly
+                  ? t(
+                      '담당자에게 보낼 문자',
+                      'Message for the contact',
+                      '担当者への依頼文',
+                      '给负责人的消息',
+                      'Mensaje al responsable',
+                      'Tin nhắn cho người phụ trách',
+                    )
+                  : t(
+                      '누구에게 보낼까요?',
+                      'Who is it for?',
+                      '誰に送りますか？',
+                      '发给谁？',
+                      '¿Para quién es?',
+                      'Gửi cho ai?',
+                    )}
+              </h2>
+              <Quotes
+                e={e}
+                change={change}
+                tailored={tailored}
+                contactOnly={contactOnly}
+                managerFirst={messageFirst}
+                requestId={requestId}
+              />
+
+              {!tailored && (
+                <>
+                  <More
+                    title={
+                      <>
+                        <Pencil size={21} aria-hidden />
+                        {t(
+                          '요청 문자에 설명 더하기',
+                          'Add details to the message',
+                          '依頼文に状況を追加',
+                          '补充申请信息',
+                          'Añadir datos al mensaje',
+                          'Thêm chi tiết vào tin nhắn',
+                        )}
+                      </>
+                    }
+                  >
+                    <Followup e={e} change={change} />
+                  </More>
+                </>
+              )}
+            </div>
+            {!contactOnly && (
+              <div id="task-nearby" className="taskBody" hidden={screen !== 'nearby'}>
+                {!country ? (
+                  <section className="panel chooseCountry">
+                    <h2>
+                      {t(
+                        '어느 나라에서 수리하나요?',
+                        'Where is the repair?',
+                        '修理する国を選択',
+                        '在哪个国家维修？',
+                        '¿En qué país es la reparación?',
+                        'Bạn cần sửa ở nước nào?',
+                      )}
+                    </h2>
+                    <p>
+                      {t(
+                        '지역에 맞는 가격과 업체를 안내하려면 거주 국가를 선택해 주세요.',
+                        'Select your country for local prices and services.',
+                        '費用や業者を確認するには居住国をお選びください。',
+                        '请选择居住地以查看当地价格和服务。',
+                        'Elige el país para consultar precios y servicios locales.',
+                        'Chọn quốc gia để xem giá và dịch vụ địa phương.',
+                      )}
+                    </p>
+                    {chooseKorea && (
+                      <button className="btn" onClick={chooseKorea}>
+                        {t('대한민국', 'South Korea', '韓国', '韩国', 'Corea del Sur', 'Hàn Quốc')}
+                      </button>
+                    )}
+                    <button className="btn secondary" onClick={openSettings}>
+                      {t(
+                        '국가 목록에서 선택',
+                        'Choose from all countries',
+                        '国の一覧から選ぶ',
+                        '从国家列表中选择',
+                        'Elegir de la lista',
+                        'Chọn từ danh sách quốc gia',
+                      )}
+                      <ChevronRight size={20} aria-hidden />
+                    </button>
+                  </section>
+                ) : (
+                  <div className="panel" id="places" tabIndex={-1}>
+                    {tailored && (
+                      <p>
+                        {t(
+                          '우선 연락할 곳',
+                          'First contact',
+                          '最初の連絡先',
+                          '优先联系',
+                          'Primer contacto',
+                          'Nơi liên hệ trước',
+                        )}{' '}
+                        · {advice.trade}
+                      </p>
+                    )}
+                    <Places
+                      compact
+                      key={country + trade}
+                      region={region}
+                      setRegion={setRegion}
+                      kind={trade}
+                    />
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
+        )}
       </div>
-      <div className="resultExtras" hidden={!overview}>
+      <div className="resultExtras">
         {(e.done || e.memo) && (
           <div className="summary savedSummary">
             {' '}
@@ -614,75 +975,30 @@ export function Report({
             {e.memo && <p>{e.memo}</p>}
           </div>
         )}
-        {actionable && !tailored && (
+
+        {actionable && !contactOnly && (
           <>
-            <More
-              title={
-                <>
-                  <BookOpen size={23} aria-hidden />
-                  {t(
-                    '그림으로 확인하기',
-                    'View the diagram',
-                    '図で確認',
-                    '查看示意图',
-                    'Ver diagrama',
-                    'Xem sơ đồ',
-                  )}
-                </>
-              }
-            >
-              <div className="drawing">
-                <Schematic
-                  imperial={country === 'US' && e.units !== 'metric'}
-                  lang={lang}
-                  kind={trade}
-                  answer={kind === trade ? answer : 1}
-                  {...e.size}
-                  scope={e.scope}
-                  color={country === 'KR' ? paper.hex : e.hex || '#e6dbcb'}
-                />
-              </div>
-              {fullWall && !e.measured && (
-                <small>
-                  {t(
-                    '예시 치수예요. 수리비 화면에서 실제 크기와 범위를 바꿀 수 있어요.',
-                    'Example dimensions. Change measurements under Costs & pros.',
-                    '寸法は一例です。費用・業者で変更できます。',
-                    '示例尺寸。可在费用与商家中更改。',
-                    'Medidas de ejemplo. Edítalas en Costes y servicios.',
-                    'Kích thước mẫu. Sửa trong Chi phí và thợ.',
-                  )}
-                </small>
-              )}
-              <small>
+            <details className="moreHelp workTools">
+              <summary>
+                <Calculator size={19} aria-hidden />
                 {t(
-                  '입력한 증상에 따른 예시도예요. 실제 구조와 원인은 현장에서 확인하세요.',
-                  'Illustration based on your answers. Confirm the layout and cause on site.',
-                  '回答に基づく模式図です。構造や原因は現場で確認してください。',
-                  '示意图基于您的回答。实际结构和原因需现场确认。',
-                  'Esquema según tus respuestas. Confirma la estructura y la causa in situ.',
-                  'Sơ đồ dựa trên câu trả lời của bạn. Cần kiểm tra cấu trúc và nguyên nhân tại chỗ.',
+                  '받은 견적 검토하기',
+                  'Review quotes',
+                  '見積もりを確認',
+                  '查看收到的报价',
+                  'Revisar presupuestos',
+                  'Kiểm tra báo giá',
                 )}
-              </small>
-            </More>
-            <More
-              title={
-                <>
-                  <Pencil size={21} aria-hidden />
-                  {t(
-                    '요청 문자에 설명 더하기',
-                    'Add details to the message',
-                    '依頼文に状況を追加',
-                    '补充申请信息',
-                    'Añadir datos al mensaje',
-                    'Thêm chi tiết vào tin nhắn',
-                  )}
-                </>
-              }
-            >
-              <Followup e={e} change={change} />
-              {requestButton}
-            </More>
+                {!!e.quotes?.length && ' (' + e.quotes.length + ')'}
+                <ChevronDown size={18} aria-hidden />
+              </summary>
+              <div className="moreContent">
+                <EstimateTools e={e} change={change} />
+                <QuoteComparison e={e} change={change} />
+              </div>
+            </details>
+            {country && <WorkStart prices e={e} key={country + trade + e.scope + String(e.answer)} />}
+            <WorkStart e={e} key={country + trade + e.scope + String(e.answer) + lang} />
           </>
         )}
         {advice && !danger && (
@@ -773,19 +1089,6 @@ export function Report({
                 </>
               )}
               {e.note && <blockquote>{e.note}</blockquote>}
-              {!danger && !waiting && !advice && (
-                <button className="link blue" onClick={manual}>
-                  {t(
-                    '다른 증상으로 변경',
-                    'Change symptoms',
-                    '症状を変更',
-                    '更改症状',
-                    'Cambiar síntomas',
-                    'Đổi triệu chứng',
-                  )}{' '}
-                  <ChevronRight size={16} />
-                </button>
-              )}
             </div>
 
             {e.run && !danger && (
@@ -837,19 +1140,7 @@ export function Report({
             )}
           </More>
         )}
-        {!danger && !waiting && !advice && !(d || e.run || e.note) && (
-          <button className="toolbarBtn" onClick={manual}>
-            <Pencil aria-hidden size={18} />
-            {t(
-              '다른 증상으로 변경',
-              'Change symptoms',
-              '症状を変更',
-              '更改症状',
-              'Cambiar síntomas',
-              'Đổi triệu chứng',
-            )}
-          </button>
-        )}
+
         {actionable && (
           <>
             <HouseHint e={e} history={history} />
@@ -857,180 +1148,6 @@ export function Report({
           </>
         )}
       </div>
-      {actionable && (
-        <>
-          {!contactOnly && (
-            <div className="resultGroup costStage" hidden={screen !== 'costs'}>
-              {!country ? (
-                <section className="panel chooseCountry">
-                  <h2>
-                    {t(
-                      '어느 나라에서 수리하나요?',
-                      'Where is the repair?',
-                      '修理する国を選択',
-                      '在哪个国家维修？',
-                      '¿En qué país es la reparación?',
-                      'Bạn cần sửa ở nước nào?',
-                    )}
-                  </h2>
-                  <p>
-                    {t(
-                      '지역에 맞는 가격과 업체를 안내하려면 거주 국가를 선택해 주세요.',
-                      'Select your country for local prices and services.',
-                      '費用や業者を確認するには居住国をお選びください。',
-                      '请选择居住地以查看当地价格和服务。',
-                      'Elige el país para consultar precios y servicios locales.',
-                      'Chọn quốc gia để xem giá và dịch vụ địa phương.',
-                    )}
-                  </p>
-                  {chooseKorea && (
-                    <button className="btn" onClick={chooseKorea}>
-                      {t('대한민국', 'South Korea', '韓国', '韩国', 'Corea del Sur', 'Hàn Quốc')}
-                    </button>
-                  )}
-                  <button className="btn secondary" onClick={openSettings}>
-                    {t(
-                      '국가 목록에서 선택',
-                      'Choose from all countries',
-                      '国の一覧から選ぶ',
-                      '从国家列表中选择',
-                      'Elegir de la lista',
-                      'Chọn từ danh sách quốc gia',
-                    )}
-                    <ChevronRight size={20} aria-hidden />
-                  </button>
-                </section>
-              ) : (
-                <>
-                  <button
-                    className="jumpToPros"
-                    onClick={() => {
-                      const list = document.getElementById('places')
-                      list?.focus({ preventScroll: true })
-                      list?.scrollIntoView({ block: 'start' })
-                    }}
-                  >
-                    <MapPin aria-hidden size={21} />
-                    {providers}
-                    <ChevronDown aria-hidden size={20} />
-                  </button>
-                  {!danger && fullWall && (
-                    <>
-                      <Compare key={country} e={e} change={change} paper={paper} />
-                      {e.image && <CapturePreview e={e} change={change} />}
-                      <Material e={e} change={change} paper={paper} history={history} />
-                    </>
-                  )}
-                  {!tailored && !fullWall && (
-                    <div className="panel">
-                      <CostExamples kind={trade} answer={kind === trade ? answer : 1} />
-                    </div>
-                  )}
-                  {trade === 'leak' && (
-                    <section className="panel">
-                      <h3>
-                        {t(
-                          '누수 수리와 건조가 끝났나요?',
-                          'Has the leak been fixed and the wall dried?',
-                          '漏水の修理と乾燥は済みましたか？',
-                          '漏水已修复且墙面已干燥吗？',
-                          '¿Se reparó la fuga y se secó la pared?',
-                          'Đã sửa chỗ rò và để tường khô chưa?',
-                        )}
-                      </h3>
-                      <p>
-                        {t(
-                          '원인이 해결되고 벽이 완전히 마른 뒤에만 도배 예산을 비교하세요.',
-                          'Wait until the source is fixed and the wall is completely dry before planning wallpaper work.',
-                          '原因を解消し、壁が完全に乾いてから壁紙の張り替えを検討してください。',
-                          '仅在源头修复且墙面完全干燥后考虑贴墙纸。',
-                          'Espera a que se solucione la causa y la pared esté seca antes de empapelar.',
-                          'Chỉ tính việc dán lại khi đã xử lý nguyên nhân và tường khô hoàn toàn.',
-                        )}
-                      </p>
-                      <button
-                        className="link blue"
-                        aria-expanded={restoring}
-                        onClick={() => setRestoring(!restoring)}
-                      >
-                        {restoring
-                          ? t(
-                              '복구 비교 닫기',
-                              'Close comparison',
-                              '比較を閉じる',
-                              '关闭比较',
-                              'Cerrar comparación',
-                              'Đóng so sánh',
-                            )
-                          : t(
-                              '수리·건조 확인 후 벽지 복구 비교',
-                              'Fixed and dry · compare wallpaper',
-                              '修理と乾燥を確認し壁紙を比較',
-                              '已修好且干燥，比较墙纸',
-                              'Reparada y seca, comparar opciones',
-                              'Đã sửa và khô, so sánh giấy dán',
-                            )}{' '}
-                        <ChevronRight size={16} />
-                      </button>
-                    </section>
-                  )}
-                  {trade === 'leak' && restoring && (
-                    <Compare
-                      key={country + '-restore'}
-                      e={{ ...e, kind: 'wallpaper', answer: 0 }}
-                      paper={paper}
-                      change={change}
-                    />
-                  )}
-                  <WorkStart prices e={e} key={country + trade + e.scope + String(e.answer)} />
-                  {!contactOnly && (
-                    <div className="panel" id="places" tabIndex={-1}>
-                      {tailored && (
-                        <p>
-                          {t(
-                            '우선 연락할 곳',
-                            'First contact',
-                            '最初の連絡先',
-                            '优先联系',
-                            'Primer contacto',
-                            'Nơi liên hệ trước',
-                          )}{' '}
-                          · {advice.trade}
-                        </p>
-                      )}
-                      <Places
-                        compact
-                        key={country + trade}
-                        region={region}
-                        setRegion={setRegion}
-                        kind={trade}
-                      />
-                    </div>
-                  )}
-                </>
-              )}
-              <div className="takeAction">{requestButton}</div>
-            </div>
-          )}
-          <div className="resultGroup requestStage" hidden={screen !== 'request'}>
-            <Quotes
-              key={country}
-              e={e}
-              change={change}
-              tailored={tailored}
-              contactOnly={contactOnly}
-              managerFirst={messageFirst}
-            />
-            {!contactOnly && (
-              <>
-                <EstimateTools e={e} change={change} />
-                <WorkStart e={e} key={country + trade + e.scope + String(e.answer) + lang} />
-              </>
-            )}
-          </div>
-          {!overview && <div className="atEnd noPrint">{toResult}</div>}
-        </>
-      )}
     </div>
   )
 }

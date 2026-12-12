@@ -187,8 +187,11 @@ test('3개 도배 범위의 도식 내 치수와 범례도 언어 설정을 따�
         .replace(/<[^>]*>/g, ' ')
         .replace(/\s+/g, ' ')
         .trim()
-      assert.ok(content.includes(words[lang]))
-      assert.ok(content.includes('8 cm'))
+      assert.equal(content.includes(words[lang]), scope === 'patch')
+      assert.equal(content.includes('8 cm'), scope === 'patch')
+      assert.equal(/3[,.]6 m/.test(content), scope !== 'patch')
+      assert.equal(/2[,.]3 m/.test(content), scope !== 'patch')
+      assert.equal(/\s3 m/.test(content), scope === 'room')
       if (lang !== 'ko') assert.doesNotMatch(content, /[가-힣]/)
       legends.add(content)
     }

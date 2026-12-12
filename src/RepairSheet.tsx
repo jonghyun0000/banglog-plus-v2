@@ -47,6 +47,7 @@ function diagramAllowed(e: Entry, contactOnly: boolean) {
       e.answer === 0 &&
       (!e.diagnosis || e.diagnosis.condition === 'clear') &&
       !!e.measured &&
+      (!e.measuredScope || e.measuredScope === e.scope) &&
       Object.values(e.size).every((n) => Number.isFinite(n) && n > 0)
     )
   return trade === 'leak' || trade === 'drain'
@@ -94,6 +95,7 @@ export function SheetContent({ e, language, country, text, contactOnly, includeD
             answer={trade === e.kind ? e.answer : 1}
             {...e.size}
             scope={e.scope}
+            scoped={!!e.measuredScope}
             color="#e5dbcb"
           />
           <figcaption>

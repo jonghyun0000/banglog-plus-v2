@@ -17,6 +17,7 @@ export type Entry = {
   scope: 'patch' | 'wall' | 'room'
   units?: 'metric' | 'imperial'
   measured?: boolean
+  measuredScope?: Entry['scope']
   selected?: string
   tone?: string
   texture?: string
@@ -33,6 +34,14 @@ export type Entry = {
   follow?: number
   quotes?: import('./quoteCheck').Quote[]
 }
+// Legacy records without a scope confirmed all four dimensions together.
+export function selectScope(e: Entry, scope: Entry['scope']): Partial<Entry> {
+  if (e.measuredScope && e.measuredScope !== scope) {
+    return { scope, measured: false, measuredScope: undefined }
+  }
+  return { scope }
+}
+
 export function entry(kind: Kind, source: Entry['source'], note = ''): Entry {
   return {
     id: crypto.randomUUID(),

@@ -15,6 +15,7 @@ import { regions, emergencyNumber, currencyFor } from '../src/countries'
 import { entry, example, type Entry } from '../src/state'
 import { pictures } from '../src/Home'
 import { Report } from '../src/Report'
+import { correctedEntry } from '../src/ChangeIssue'
 import { draft } from '../src/draft'
 import { wallpapers } from '../src/pricing'
 import { analyzeTextSignals, urgentText } from '../src/triageSignals'
@@ -139,34 +140,78 @@ test('위험 안내와 다국어 오경보 회귀 검사', () => {
   assert.equal(urgentText('ガスが漏れています'), true)
 })
 
-test('질문 전에는 답 하나만 고르고 선택 후에는 할 일부터 안내한다', () => {
+test('다른 문제를 직접 고르면 사진·설명·위치만 남기고 새 판단을 시작한다', () => {
+  const previous: Entry = {
+    ...example('wallpaper'),
+    source: 'photo',
+    image: 'data:image/jpeg;base64,dGVzdA==',
+    note: '벽에 얼룩이 생겼어요',
+    room: '거실',
+    scope: 'room',
+    measured: true,
+    follow: 1,
+    quotes: [{ name: '업체', cost: '90000', extra: '' }],
+    advice: {
+      kind: 'wallpaper',
+      title: '벽지 손상',
+      trade: '도배',
+      observation: '표면이 찢어졌어요',
+      question: '젖어 있나요?',
+      steps: ['표면 확인', '사진 촬영', '업체 문의'],
+      urgent: false,
+    },
+  }
+  const next = correctedEntry(previous, 'leak')
+  assert.notEqual(next.id, previous.id)
+  assert.equal(next.kind, 'leak')
+  assert.equal(next.source, 'manual')
+  assert.equal(next.answer, -1)
+  assert.equal(next.scope, 'patch')
+  for (const key of ['note', 'room', 'image'] as const) assert.equal(next[key], previous[key])
+  for (const key of ['diagnosis', 'advice', 'follow', 'quotes', 'run', 'measured'] as const)
+    assert.equal(next[key], undefined)
+  assert.match(render('ko', 'KR', next), /id="check-condition"/)
+})
+
+test('상태를 고른 뒤에만 행동 순서와 비용, 요청 문자, 견적 비교가 표시된다', () => {
   const sample = example('wallpaper')
   for (const lang of langs) {
     const initial = render(lang, 'KR', { ...sample, source: 'photo', answer: -1 })
     assert.match(initial, /id="check-condition"/)
     assert.equal((initial.match(/class="choice"/g) ?? []).length, 3)
-    assert.doesNotMatch(initial, /class="takeAction|class="panel steps|id="repair-draft"/)
+    assert.doesNotMatch(initial, /class="planSteps|class="taskChoices|id="repair-draft"|id="quote-check"/)
     const result = render(lang, 'KR', sample)
-    const order = ['class="panel steps', 'class="takeAction', 'class="moreHelp', 'class="runInfo'].map((id) =>
-      result.indexOf(id),
-    )
+    const order = [
+      'class="planSteps',
+      'class="taskChoices',
+      'class="quickRows',
+      'id="repair-draft"',
+      'id="quote-check"',
+      'class="runInfo',
+    ].map((id) => result.indexOf(id))
     assert.ok(order[0] > 0 && order.every((n, i) => i === 0 || n > order[i - 1]))
-    assert.match(result, /class="resultGroup costStage" hidden=""/)
-    assert.match(result, /class="resultGroup requestStage" hidden=""/)
-    assert.ok(result.indexOf('id="repair-draft"') < result.indexOf('id="quote-check"'))
   }
 })
 
-test('젖은 벽지는 요청 문자가 먼저, 마른 벽지는 비용 비교가 먼저 나온다', () => {
+test('마른 벽지는 비용을, 젖은 벽지는 관리실 문자를 먼저 보여 준다', () => {
   const e = example('wallpaper')
-  const dry = render('ko', 'KR', e)
-  const wet = render('ko', 'KR', { ...e, answer: 1 })
-  for (const html of [dry, wet]) {
-    assert.ok(html.includes('수리비와 주변 업체 보기') && html.includes('수리 요청 문자 보기'))
+  for (const lang of langs) {
+    for (const wet of [false, true]) {
+      const issue = { ...e, answer: wet ? 1 : 0 }
+      const html = render(lang, 'KR', issue)
+      const selected = wet ? 'request' : 'costs'
+      for (const task of ['request', 'costs', 'nearby']) {
+        const active = task === selected
+        assert.ok(html.includes(`aria-controls="task-${task}" aria-pressed="${active}"`))
+        assert.ok(html.includes(`id="task-${task}" class="taskBody"${active ? '' : ' hidden=""'}>`))
+      }
+      const message = draft(issue, lang, 'KR', false, false, wet)
+      assert.ok(html.includes(message))
+      assert.match(html, /class="btn copyMessage"/)
+      if (wet) assert.doesNotMatch(html, /class="quickRows"/)
+    }
   }
-  assert.ok(dry.indexOf('수리비와 주변 업체 보기') < dry.indexOf('수리 요청 문자 보기'))
-  assert.ok(wet.indexOf('수리비와 주변 업체 보기') > wet.indexOf('수리 요청 문자 보기'))
-  assert.match(wet, /누수 원인 점검/)
+  assert.match(render('ko', 'KR', { ...e, answer: 1 }), /누수 원인 점검/)
 })
 
 test('재촬영과 위험 신호를 구분하고, 위험 화면에서 일반 점검 제목이나 견적 도구를 제공하지 않는다', () => {
@@ -179,7 +224,7 @@ test('재촬영과 위험 신호를 구분하고, 위험 화면에서 일반 점
   }
   const blurry = render('ko', 'KR', retry)
   assert.match(blurry, /retryPanel/)
-  assert.doesNotMatch(blurry, /id="repair-draft"|class="takeAction|id="check-condition"/)
+  assert.doesNotMatch(blurry, /id="repair-draft"|class="taskChoices|id="check-condition"/)
   const danger = render('ko', 'KR', { ...e, answer: 2 })
   assert.match(danger, /<h1[^>]*>전등 근처가 젖거나 천장이 처져요<\/h1>/)
   assert.match(danger, /class="answerPicker/)
@@ -187,7 +232,7 @@ test('재촬영과 위험 신호를 구분하고, 위험 화면에서 일반 점
   assert.doesNotMatch(signal, /class="answerPicker|retryPanel/)
   for (const html of [danger, signal]) {
     assert.match(html, /role="alert"/)
-    assert.doesNotMatch(html, /id="places"|id="repair-draft"|class="takeAction|class="photoThumb"/)
+    assert.doesNotMatch(html, /id="places"|id="repair-draft"|class="taskChoices|class="photoThumb"/)
   }
 })
 
@@ -206,7 +251,10 @@ test('관리실에만 문의할 증상은 업체 찾기를 거치지 않고 요�
   }
   const html = render('ko', 'KR', e)
   assert.match(html, /id="repair-draft"/)
-  assert.doesNotMatch(html, /class="resultGroup costStage"|id="places"|id="quote-check"|id="check-condition"/)
+  assert.doesNotMatch(
+    html,
+    /id="task-costs"|id="task-nearby"|id="places"|id="quote-check"|id="check-condition"/,
+  )
 })
 
 test('관리실과 업체에 보낼 요청 문자는 6개 언어로 분리되고 민감한 입력은 제외된다', () => {
@@ -223,5 +271,17 @@ test('관리실과 업체에 보낼 요청 문자는 6개 언어로 분리되고
   assert.match(draft(wet, 'ko', 'KR', false, false), /출장비/)
   const stored: Entry = { ...wet, diagnosis: { ...wet.diagnosis!, emergency: 'electrical', urgent: false } }
   assert.match(render('ko', 'KR', stored), /role="alert"/)
-  assert.doesNotMatch(render('ko', 'KR', stored), /class="takeAction|id="repair-draft"/)
+  assert.doesNotMatch(render('ko', 'KR', stored), /class="taskChoices|id="repair-draft"/)
+})
+
+test('직접 보수 방법은 국가에 관계없이 작고 마른 벽지 손상에만 표시된다', () => {
+  const e = example('wallpaper')
+  for (const lang of langs) {
+    for (const country of ['KR', 'US', '']) {
+      assert.match(render(lang, country, e), /patchOpen/)
+      assert.doesNotMatch(render(lang, country, { ...e, answer: 1 }), /patchOpen/)
+      assert.doesNotMatch(render(lang, country, { ...e, scope: 'room' }), /patchOpen/)
+      assert.doesNotMatch(render(lang, country, { ...e, size: { ...e.size, damageCm: 51 } }), /patchOpen/)
+    }
+  }
 })

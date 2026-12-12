@@ -70,7 +70,10 @@ export function draft(
   const { width, height, depth, damageCm } = e.size
   const imperial = country === 'US' && e.units !== 'metric'
   const feet = (x: number) => n(displayLength(x, 'm', true))
-  const measured = e.measured && [width, height, depth, damageCm].every((v) => v > 0 && Number.isFinite(v))
+  const measured =
+    e.measured &&
+    (!e.measuredScope || e.measuredScope === e.scope) &&
+    [width, height, depth, damageCm].every((v) => v > 0 && Number.isFinite(v))
   return [
     t(
       '안녕하세요. 아래 문제를 점검해 주실 수 있을까요?',
@@ -93,7 +96,16 @@ export function draft(
       : '',
     paper
       ? [
-          copyFor(lang)(e.scope),
+          e.scope === 'patch'
+            ? t(
+                '찢어진 부분만 보수할 수 있을까요?',
+                'Could you patch just the torn area?',
+                '破れた部分だけ補修できますか？',
+                '可以只修补破损的部分吗？',
+                '¿Se podría reparar solo la parte rota?',
+                'Có thể chỉ vá phần bị rách không?',
+              )
+            : copyFor(lang)(e.scope),
           code,
           t(
             '기존 벽지와 비슷한 자재를 찾고 있어요.',
@@ -109,24 +121,28 @@ export function draft(
       : '',
     paper && measured
       ? [
-          t('벽', 'Wall', '壁', '墙面', 'Pared', 'Tường') +
-            ' ' +
-            (imperial ? feet(width) + ' × ' + feet(height) + ' ft' : n(width) + ' × ' + n(height) + ' m'),
+          e.measuredScope === 'patch'
+            ? ''
+            : t('벽', 'Wall', '壁', '墙面', 'Pared', 'Tường') +
+              ' ' +
+              (imperial ? feet(width) + ' × ' + feet(height) + ' ft' : n(width) + ' × ' + n(height) + ' m'),
           e.scope === 'room'
             ? t('방 깊이', 'Depth', '奥行き', '进深', 'Fondo', 'Chiều sâu') +
               ' ' +
               (imperial ? feet(depth) + ' ft' : n(depth) + ' m')
             : '',
-          t(
-            '손상 길이',
-            'Damage length',
-            '損傷の長さ',
-            '破损长度',
-            'Longitud del daño',
-            'Chiều dài vết rách',
-          ) +
-            ' ' +
-            (imperial ? n(displayLength(damageCm, 'cm', true)) + ' in' : n(damageCm) + ' cm'),
+          e.measuredScope && e.measuredScope !== 'patch'
+            ? ''
+            : t(
+                '손상 길이',
+                'Damage length',
+                '損傷の長さ',
+                '破损长度',
+                'Longitud del daño',
+                'Chiều dài vết rách',
+              ) +
+              ' ' +
+              (imperial ? n(displayLength(damageCm, 'cm', true)) + ' in' : n(damageCm) + ' cm'),
         ]
           .filter(Boolean)
           .join(' · ')

@@ -11,6 +11,7 @@ function measure(n: number, lang: Lang) {
 }
 
 type DrawingProps = {
+  scoped?: boolean
   imperial?: boolean
   lang?: Lang
   kind: Kind
@@ -135,7 +136,7 @@ function caption(value: string, warning = false) {
 }
 
 function Room({
-  imperial = false,
+  dimensions,
   lang = 'ko',
   width,
   height,
@@ -145,7 +146,7 @@ function Room({
   color,
   answer,
   grain,
-}: DrawingProps & { grain: string }) {
+}: DrawingProps & { grain: string; dimensions: string[] }) {
   // Perspective sketch. The visible patch has a minimum size for readability.
   const w = clamp(140 + (width - 2) * 32, 135, 265)
   const h = clamp(94 + (height - 2.4) * 32, 78, 114)
@@ -170,7 +171,7 @@ function Room({
     patch = scope === 'patch'
   const sides = `M${a} ${top - tilt}L${l} ${top}V${bottom}L${a} ${foot}Z M${b} ${top - tilt}L${r} ${top}V${bottom}L${b} ${foot}Z`
   const copy = diagrams[lang]
-  const [wide, deep, high, damage] = copy.dims
+  const [wide, deep, high, damage] = dimensions
   return (
     <>
       <path d={`M${l} ${bottom}H${r}L${b} ${foot}H${a}Z`} fill="#e1eaf4" stroke={line} />
@@ -212,63 +213,37 @@ function Room({
         stroke={blue}
         strokeWidth="2.2"
       />
-      <path d={`M250 ${top + 31}V${py - patchH / 2 - 2}`} stroke={blue} strokeWidth="1.2" />
-      <rect
-        x="193"
-        y={top + 6}
-        width="114"
-        height="26"
-        rx="13"
-        fill={paper}
-        stroke="#cfddf5"
-        strokeWidth="1"
-      />
-      {label(
-        250,
-        top + 24,
-        damage +
-          ' ' +
-          measure(displayLength(damageCm, 'cm', imperial), lang) +
-          ' ' +
-          lengthUnit('cm', imperial),
-        blue,
-        15,
-        'middle',
-        104,
+      {damage && (
+        <g>
+          <path d={`M250 ${top + 31}V${py - patchH / 2 - 2}`} stroke={blue} strokeWidth="1.2" />
+          <rect
+            x="193"
+            y={top + 6}
+            width="114"
+            height="26"
+            rx="13"
+            fill={paper}
+            stroke="#cfddf5"
+            strokeWidth="1"
+          />
+          {label(250, top + 24, damage, blue, 15, 'middle', 104)}
+        </g>
       )}
-      <g stroke={line} strokeWidth="1.1">
-        <path d={`M${l} ${top - 6}v-16m0 6H${r}m0 10v-16`} />
-        <path d={`M${a - 6} ${top - tilt}h-13m6 0V${foot}m7 0h-13`} />
-        <path d={`M${r + 1} ${bottom + 11}l${side} ${tilt}m-3 5 6 -10M${r - 2} ${bottom + 16}l6 -10`} />
-      </g>
-      {label(
-        250,
-        top - 23,
-        wide + ' ' + measure(displayLength(width, 'm', imperial), lang) + ' ' + lengthUnit('m', imperial),
-        ink,
-        15,
-        'middle',
-        132,
+      {wide && (
+        <g stroke={line} strokeWidth="1.1">
+          <path d={`M${l} ${top - 6}v-16m0 6H${r}m0 10v-16`} />
+          <path d={`M${a - 6} ${top - tilt}h-13m6 0V${foot}m7 0h-13`} />
+          {label(250, top - 23, wide, ink, 15, 'middle', 132)}
+          <g transform={`translate(${a - 20} 110) rotate(-90)`}>
+            {label(0, 0, high, ink, 15, 'middle', 116)}
+          </g>
+        </g>
       )}
-      <g transform={`translate(${a - 20} 110) rotate(-90)`}>
-        {label(
-          0,
-          0,
-          high + ' ' + measure(displayLength(height, 'm', imperial), lang) + ' ' + lengthUnit('m', imperial),
-          ink,
-          15,
-          'middle',
-          116,
-        )}
-      </g>
-      {label(
-        r + side / 2 - 17,
-        Math.min(212, bottom + tilt / 2 + 40),
-        deep + ' ' + measure(displayLength(depth, 'm', imperial), lang) + ' ' + lengthUnit('m', imperial),
-        ink,
-        15,
-        'middle',
-        111,
+      {deep && (
+        <g stroke={line} strokeWidth="1.1">
+          <path d={`M${r + 1} ${bottom + 11}l${side} ${tilt}m-3 5 6 -10M${r - 2} ${bottom + 16}l6 -10`} />
+          {label(r + side / 2 - 17, Math.min(212, bottom + tilt / 2 + 40), deep, ink, 15, 'middle', 111)}
+        </g>
       )}
       {caption(answer === 0 ? copy.scope[scope] + ' · ' + copy.wallNote[0] : copy.wallNote[answer])}
     </>
@@ -619,10 +594,25 @@ export function Schematic(props: DrawingProps) {
   const { kind, answer, lang = defaultLanguage } = props
   const copy = diagrams[lang]
   if (![0, 1, 2].includes(answer)) return null
+  // Use the same filtered dimensions for the visible labels and the screen reader.
+  const dimensions = [props.width, props.depth, props.height, props.damageCm].map((n, i) => {
+    if (props.scoped) {
+      if (props.scope === 'patch' ? i !== 3 : i === 3) return ''
+      if (props.scope === 'wall' && i === 1) return ''
+    }
+    const unit = i === 3 ? 'cm' : 'm'
+    return (
+      copy.dims[i] +
+      ' ' +
+      measure(displayLength(n, unit, !!props.imperial), lang) +
+      ' ' +
+      lengthUnit(unit, !!props.imperial)
+    )
+  })
   let drawing: ReactNode
   switch (kind) {
     case 'wallpaper':
-      drawing = <Room {...props} lang={lang} grain={grain} />
+      drawing = <Room {...props} lang={lang} grain={grain} dimensions={dimensions} />
       break
     case 'leak':
       drawing = <Leak copy={copy} answer={answer} grain={grain} />
@@ -648,19 +638,11 @@ export function Schematic(props: DrawingProps) {
       return null
   }
   const guide = guideFor(kind, lang)
-  const dimensions = [props.width, props.depth, props.height, props.damageCm]
-    .map(
-      (n, i) =>
-        copy.dims[i] +
-        ' ' +
-        measure(displayLength(n, i === 3 ? 'cm' : 'm', !!props.imperial), lang) +
-        ' ' +
-        lengthUnit(i === 3 ? 'cm' : 'm', !!props.imperial),
-    )
-    .join(', ')
   const description =
     kind === 'wallpaper'
-      ? dimensions + '. ' + (answer === 0 ? copy.scope[props.scope] : copy.wallNote[answer])
+      ? dimensions.filter(Boolean).join(', ') +
+        '. ' +
+        (answer === 0 ? copy.scope[props.scope] : copy.wallNote[answer])
       : guide.options[answer] + '. ' + guide.first[answer]
   return (
     <svg

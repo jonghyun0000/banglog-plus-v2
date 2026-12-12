@@ -2,7 +2,7 @@ import { displayLength, metricLength, areaString, lengthUnit } from './units'
 import { useState } from 'react'
 import { ArrowUpRight, ChevronRight } from 'lucide-react'
 import { matchWallpapers, estimateRepairs, wallpapers, type Wallpaper } from './pricing'
-import type { Entry } from './state'
+import { selectScope, type Entry } from './state'
 import { amount, useLocale } from './locale'
 import { currencyFor } from './countries'
 import { Schematic } from './Schematic'
@@ -11,8 +11,8 @@ import { koreanMarket, koreanRoll, money, needed, simulateCost } from './market'
 import { finishLabel, localizedProduct, sampleColor, textureKeys, toneKeys } from './marketMaterials'
 
 type Edit = { e: Entry; change: (data: Partial<Entry>) => void }
-type WithPaper = Edit & { paper: Wallpaper }
-export function Material({ e, change, paper, history }: WithPaper & { history: Entry[] }) {
+type WithPaper = Edit & { paper: Wallpaper; editFirst?: boolean }
+export function Material({ e, change, paper, history, editFirst }: WithPaper & { history: Entry[] }) {
   const [all, setAll] = useState(false)
   const { lang, country, exampleLabel } = useLocale()
   const tr = copyFor(lang),
@@ -73,7 +73,7 @@ export function Material({ e, change, paper, history }: WithPaper & { history: E
   )
   if (!kr)
     return (
-      <details className="panel costEase paperChoices">
+      <details className="panel costEase paperChoices" open={editFirst}>
         <summary>
           {tr('localMaterial')}
           <span className="currentFinish">
@@ -88,15 +88,18 @@ export function Material({ e, change, paper, history }: WithPaper & { history: E
       </details>
     )
   const roll = koreanRoll(paper)
+  const Wrapper = editFirst ? 'section' : 'details'
   return (
-    <details className="panel costEase paperChoices">
-      <summary>
-        {tr('materials')}
-        <span className="currentFinish">
-          <span className="swatch" style={{ backgroundColor: paper.hex }} />
-          {exampleLabel} · {localizedProduct(paper, lang).name} · {paper.code}
-        </span>
-      </summary>
+    <Wrapper className="panel costEase paperChoices">
+      {!editFirst && (
+        <summary>
+          {tr('materials')}
+          <span className="currentFinish">
+            <span className="swatch" style={{ backgroundColor: paper.hex }} />
+            {exampleLabel} · {localizedProduct(paper, lang).name} · {paper.code}
+          </span>
+        </summary>
+      )}
       <p>{tr(hasMatch ? 'note' : 'sample')}</p>
       {codes.map((code) => (
         <p key={code}>
@@ -144,7 +147,7 @@ export function Material({ e, change, paper, history }: WithPaper & { history: E
         {tr('real')} <ArrowUpRight size={15} />
       </a>
       <small>{tr('swatch')}</small>
-    </details>
+    </Wrapper>
   )
 }
 
@@ -225,8 +228,7 @@ function PricePreview({
                 <>
                   <p>
                     {tr('supplies')} ·{' '}
-                    {field === 'roll' &&
-                      format(Number(value.replace(',', '.'))) + ' × ' + quantity + ' = '}
+                    {field === 'roll' && format(Number(value.replace(',', '.'))) + ' × ' + quantity + ' = '}
                     <b>{format(cost.materials)}</b>
                   </p>
                   {cost.total === null ? (
@@ -255,7 +257,7 @@ function PricePreview({
   )
 }
 
-function Comparison({ e, change, paper }: WithPaper) {
+function Comparison({ e, change, paper, editFirst }: WithPaper) {
   const { lang, country, t } = useLocale()
   const tr = copyFor(lang),
     kr = koreanMarket(country)
@@ -274,8 +276,7 @@ function Comparison({ e, change, paper }: WithPaper) {
   const tone = e.tone ?? e.diagnosis?.tone
   function scopeValue(scope: Entry['scope']) {
     const estimate = estimates.find((m) => m.id === scope)
-    if (estimate && !estimate.quoteOnly)
-      return money(lang, estimate.low) + ' – ' + money(lang, estimate.high)
+    if (estimate && !estimate.quoteOnly) return money(lang, estimate.low) + ' – ' + money(lang, estimate.high)
     const quantity = needed(e.size, scope, roll)
     return !kr && quantity ? areaString(quantity.area, lang, imperial) : tr('onsite')
   }
@@ -291,8 +292,92 @@ function Comparison({ e, change, paper }: WithPaper) {
           .join(' × ') +
         ' ' +
         lengthUnit('m', imperial)
+  const visibleDims = dims.filter(([key]) =>
+    e.scope === 'patch'
+      ? key === 'damageCm'
+      : key === 'width' || key === 'height' || (key === 'depth' && e.scope === 'room'),
+  )
+  const measurements = (
+    <details className="detail" open={editFirst}>
+      <summary>
+        {t(
+          '우리 집 치수 입력하고 그림 보기',
+          'Enter measurements and see the diagram',
+          '寸法を入力して図を見る',
+          '输入尺寸并查看示意图',
+          'Introducir medidas y ver el dibujo',
+          'Nhập số đo và xem sơ đồ',
+        )}
+      </summary>
+      <p>{tr('measure')}</p>
+      <div className="measures">
+        {visibleDims.map(([key, unit, min, max, step]) => (
+          <label key={key}>
+            {tr(key)}
+            <span>
+              <input
+                type="number"
+                inputMode="decimal"
+                aria-label={tr(key) + ' (' + lengthUnit(unit, imperial) + ')'}
+                value={displayLength(e.size[key], unit, imperial) || ''}
+                min={displayLength(min, unit, imperial)}
+                max={displayLength(max, unit, imperial)}
+                step={imperial ? 'any' : step}
+                onChange={(ev) =>
+                  change({
+                    measured: false,
+                    measuredScope: undefined,
+                    size: {
+                      ...e.size,
+                      [key]: Math.min(
+                        max,
+                        Math.max(0, metricLength(Number(ev.target.value), unit, imperial)),
+                      ),
+                    },
+                  })
+                }
+                onBlur={() => {
+                  if (e.size[key] < min)
+                    change({ measured: false, measuredScope: undefined, size: { ...e.size, [key]: min } })
+                }}
+              />
+              {lengthUnit(unit, imperial)}
+            </span>
+          </label>
+        ))}
+      </div>
+      <label className="consent dimensions">
+        <input
+          type="checkbox"
+          checked={!!e.measured}
+          onChange={(ev) =>
+            change({ measured: ev.target.checked, measuredScope: ev.target.checked ? e.scope : undefined })
+          }
+        />
+        {tr('measured')}
+      </label>
+      <output className="scopeRecalculated">
+        {tr(e.scope)} · {tr(e.measured ? 'verified' : 'unverified')}
+        <b>{scopeValue(e.scope)}</b>
+      </output>
+      <div className="drawing">
+        <Schematic
+          lang={lang}
+          kind="wallpaper"
+          scoped
+          imperial={imperial}
+          answer={e.answer}
+          {...e.size}
+          scope={e.scope}
+          color={kr ? paper.hex : sampleColor(tone, e.hex)}
+        />
+      </div>
+      <small>{tr('scale')}</small>
+    </details>
+  )
   return (
-    <section className="panel compare costEase">
+    <section className="panel compare costEase" data-edit-first={editFirst}>
+      {editFirst && kr && measurements}
       <h2>{tr(kr ? 'compare' : 'wallpaperArea')}</h2>
       <p>
         {t(
@@ -324,7 +409,7 @@ function Comparison({ e, change, paper }: WithPaper) {
             className="estimate"
             key={scope}
             aria-pressed={e.scope === scope}
-            onClick={() => change({ scope })}
+            onClick={() => change(selectScope(e, scope))}
           >
             <span>
               <i aria-hidden="true" />
@@ -381,77 +466,7 @@ function Comparison({ e, change, paper }: WithPaper) {
           <p>{tr('localQuote')}</p>
         )}
       </div>
-      <details className="detail">
-        <summary>
-          {t(
-            '우리 집 치수 입력하고 그림 보기',
-            'Enter measurements and see the diagram',
-            '寸法を入力して図を見る',
-            '输入尺寸并查看示意图',
-            'Introducir medidas y ver el dibujo',
-            'Nhập số đo và xem sơ đồ',
-          )}
-        </summary>
-        <p>{tr('measure')}</p>
-        <div className="measures">
-          {dims.map(([key, unit, min, max, step]) => (
-            <label key={key}>
-              {tr(key)}
-              <span>
-                <input
-                  type="number"
-                  inputMode="decimal"
-                  aria-label={tr(key) + ' (' + lengthUnit(unit, imperial) + ')'}
-                  value={displayLength(e.size[key], unit, imperial) || ''}
-                  min={displayLength(min, unit, imperial)}
-                  max={displayLength(max, unit, imperial)}
-                  step={imperial ? 'any' : step}
-                  onChange={(ev) =>
-                    change({
-                      measured: false,
-                      size: {
-                        ...e.size,
-                        [key]: Math.min(
-                          max,
-                          Math.max(0, metricLength(Number(ev.target.value), unit, imperial)),
-                        ),
-                      },
-                    })
-                  }
-                  onBlur={() => {
-                    if (e.size[key] < min) change({ measured: false, size: { ...e.size, [key]: min } })
-                  }}
-                />
-                {lengthUnit(unit, imperial)}
-              </span>
-            </label>
-          ))}
-        </div>
-        <label className="consent dimensions">
-          <input
-            type="checkbox"
-            checked={!!e.measured}
-            onChange={(ev) => change({ measured: ev.target.checked })}
-          />
-          {tr('measured')}
-        </label>
-        <output className="scopeRecalculated">
-          {tr(e.scope)} · {tr(e.measured ? 'verified' : 'unverified')}
-          <b>{scopeValue(e.scope)}</b>
-        </output>
-        <div className="drawing">
-          <Schematic
-            lang={lang}
-            kind="wallpaper"
-            imperial={imperial}
-            answer={e.answer}
-            {...e.size}
-            scope={e.scope}
-            color={kr ? paper.hex : sampleColor(tone, e.hex)}
-          />
-        </div>
-        <small>{tr('scale')}</small>
-      </details>
+      {(!editFirst || !kr) && measurements}
       {!kr && e.scope !== 'patch' && (
         <>
           <small>{tr('rollConfig')}</small>

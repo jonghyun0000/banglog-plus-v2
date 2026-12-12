@@ -56,6 +56,7 @@ import './work.css'
 import './result.css'
 import './costEase.css'
 import './quoteEase.css'
+import './quickCost.css'
 import { HouseView } from './HouseView'
 import { CaptureInput, MaskPhoto } from './CaptureTools'
 import { labels } from './workText'
@@ -652,7 +653,11 @@ function App() {
                 save={() => setModal('save')}
                 region={region}
                 setRegion={updateRegion}
-                retry={openPhoto}
+                onNew={open}
+                retry={() => {
+                  openPhoto()
+                  if (report.source !== 'example' && !report.run?.sample) setNote(report.note)
+                }}
                 testPhoto={configured === true ? trySample : undefined}
                 manual={() => write(report.note)}
               />

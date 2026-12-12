@@ -118,7 +118,7 @@ export function quoteBasis(e: Entry, country: string) {
           e.size.height,
           e.size.depth,
           e.size.damageCm,
-          !!e.measured,
+          e.measuredScope && e.measured ? e.measuredScope : !!e.measured,
           e.selected || '',
           e.tone || '',
           e.texture || '',

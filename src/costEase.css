@@ -1,5 +1,5 @@
 .costEase {
-  --cost-size: var(--result-size, 18px);
+  --cost-size: var(--result-size, 1rem);
   min-width: 0;
   font-size: var(--cost-size);
   line-height: 1.55;
@@ -14,7 +14,7 @@ p.costEase,
   line-height: 1.5;
 }
 .costEase :is(small, .caps, .measureStatus) {
-  font-size: max(16px, calc(var(--cost-size) - 2px));
+  font-size: max(0.875rem, calc(var(--cost-size) - 2px));
   line-height: 1.55;
   color: #43546c;
 }

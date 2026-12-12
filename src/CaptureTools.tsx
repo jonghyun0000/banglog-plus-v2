@@ -554,7 +554,11 @@ function SurfacePreview({ e, change }: PreviewProps) {
                 disabled={!target || done}
                 onClick={() => {
                   if (target) {
-                    change({ measured: false, size: { ...e.size, damageCm: target } })
+                    change({
+                      measured: false,
+                      measuredScope: undefined,
+                      size: { ...e.size, damageCm: target },
+                    })
                     saved(true)
                   }
                 }}

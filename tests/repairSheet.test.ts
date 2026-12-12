@@ -3,7 +3,7 @@ import test from 'node:test'
 import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { currentDraft, RepairSheet, SheetContent } from '../src/RepairSheet.tsx'
-import { entry, example, type Entry } from '../src/state.ts'
+import { entry, example, selectScope, type Entry } from '../src/state.ts'
 import { langs, tag, type Lang } from '../src/locale.ts'
 import { draft } from '../src/draft.ts'
 import { itemName, itemsFor } from '../src/quoteCheck.ts'
@@ -103,4 +103,37 @@ test('선택한 경우에만 수신 언어로 예시도를 추가하고 확인�
   assert.doesNotMatch(draw(paper, true), /<svg|3[,.]6 m|8 cm/)
   assert.match(draw({ ...paper, measured: true }, true), /<svg/)
   assert.doesNotMatch(draw({ ...leak, answer: 2 }, true), /<svg/)
+})
+
+test('선택한 범위에서 확인한 치수만 문자와 인쇄용 그림에 사용한다', () => {
+  const base = example('wallpaper')
+  for (const scope of ['patch', 'wall', 'room'] as const) {
+    const e = { ...base, scope, measured: true, measuredScope: scope }
+    const message = draft(e, 'ko', 'KR', false, false)
+    const diagram = renderToStaticMarkup(
+      createElement(SheetContent, {
+        e,
+        language: 'ko',
+        country: 'KR',
+        text: '점검',
+        contactOnly: false,
+        includeDiagram: true,
+      }),
+    )
+    assert.match(diagram, /<svg/)
+    const svg = diagram.match(/<svg.+?<\/svg>/s)![0]
+    const alt = svg.match(/aria-label="([^"]+)"/)![1]
+    for (const output of [svg.replace(/<[^>]*>/g, ' '), alt, message]) {
+      assert.equal(output.includes('8 cm'), scope === 'patch')
+      assert.equal(output.includes('3.6'), scope !== 'patch')
+      assert.equal(output.includes('2.3 m'), scope !== 'patch')
+      assert.equal(/\s3 m/.test(output), scope === 'room')
+    }
+    assert.doesNotMatch(message, /셀프 부분 보수/)
+    const switched = { ...e, ...selectScope(e, scope === 'patch' ? 'wall' : 'patch') }
+    assert.equal(switched.measured, false)
+    assert.doesNotMatch(draft(switched, 'ko', 'KR', false, false), /8 cm|3\.6/)
+    const stale = { ...e, scope: switched.scope }
+    assert.doesNotMatch(draft(stale, 'ko', 'KR', false, false), /8 cm|3\.6/)
+  }
 })

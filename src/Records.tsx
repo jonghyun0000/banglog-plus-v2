@@ -1,15 +1,15 @@
 import { labels } from './workText'
 import { kinds, type Kind } from './guide'
 import { guideFor } from './guideLocale'
-import { useRef, useState } from 'react'
-import { Check, Copy, Plus } from 'lucide-react'
+import { useLayoutEffect, useRef, useState } from 'react'
+import { Check, ChevronDown, Copy, Pencil, Plus, Share2 } from 'lucide-react'
 import { useLocale, entryCurrency, langs, names, type Lang, tag } from './locale'
 import { currencies } from './countries'
 import { Modal } from './Home'
 import type { Entry } from './state'
 import { draft } from './draft'
 import { QuoteReview } from './QuoteReview'
-import { RepairSheet, currentDraft, type EditedDraft } from './RepairSheet'
+import { RepairSheet } from './RepairSheet'
 
 type Edit = { e: Entry; change: (patch: Partial<Entry>) => void }
 function Currency({ e, change }: Edit) {
@@ -248,56 +248,44 @@ export function SaveDialog({
   )
 }
 
-export function Quotes({
-  e,
-  change,
-  tailored,
-  contactOnly,
-  managerFirst = false,
-}: Edit & { tailored: boolean; contactOnly: boolean; managerFirst?: boolean }) {
-  const { t, country, lang } = useLocale()
-  const [target, setTarget] = useState<Lang>(),
-    [recipient, setRecipient] = useState<boolean>(),
-    [custom, setCustom] = useState<Partial<Record<string, EditedDraft>>>({}),
-    [notice, setNotice] = useState<{ text: string; copied: boolean; touch: boolean }>()
-  const message = useRef<HTMLTextAreaElement>(null)
-  const language = target || lang
-  const toManager = !contactOnly && (recipient ?? managerFirst)
-  const editKey = language + (toManager ? '-manager' : '-service')
+type DraftProps = {
+  e: Entry
+  change?: Edit['change']
+  tailored: boolean
+  contactOnly: boolean
+  requestId?: number
+  managerFirst?: boolean
+}
+
+export function Quotes({ e, tailored, contactOnly, managerFirst = false, requestId = 0 }: DraftProps) {
+  const { t, lang, country } = useLocale()
+  const [target, setTarget] = useState<Lang>()
+  const scenario = [e.id, e.kind, e.answer, requestId].join('/')
+  const [recipient, setRecipient] = useState<{ scenario: string; manager: boolean }>()
+  // A changed symptom may need a different first contact. Discard the old
+  // override, but keep each recipient's text for when that issue is revisited.
+  if (recipient && recipient.scenario !== scenario) setRecipient(undefined)
+  const [edits, setEdits] = useState<Record<string, string>>({})
+  const language = target ?? lang
+  const toManager = !contactOnly && (recipient?.scenario === scenario ? recipient.manager : managerFirst)
   const auto = draft(e, language, country, tailored, contactOnly, toManager)
-  const edit = custom[editKey]
-  const text = currentDraft(auto, edit)
-  const copied = notice?.text === text ? notice.copied : undefined
-  async function copyMessage() {
-    const field = message.current
-    if (!field || !text.trim()) return
-    const touch = window.matchMedia('(pointer: coarse)').matches
-    try {
-      await navigator.clipboard.writeText(text)
-      setNotice({ text, copied: true, touch })
-    } catch {
-      // Some browsers deny clipboard access. Select the entire message for a manual copy.
-      if (!field.isConnected || field.value !== text || !field.getClientRects().length) return
-      field.focus({ preventScroll: true })
-      field.select()
-      field.setSelectionRange(0, text.length)
-      setNotice({ text, copied: false, touch })
-    }
+  // Don't carry edited text into a different request. Returning to the same
+  // language, recipient and repair details restores its in-memory edits.
+  const context = JSON.stringify([e.id, language, toManager, auto])
+  const text = edits[context] ?? auto
+  function update(value: string) {
+    setEdits((previous) => {
+      const next = { ...previous }
+      if (value === auto) delete next[context]
+      else next[context] = value
+      return next
+    })
   }
-  const rows = e.quotes ?? []
-  const reset = t(
-    '원래 문구로 되돌리기',
-    'Restore original text',
-    '元の文に戻す',
-    '恢复原文',
-    'Restaurar texto original',
-    'Khôi phục lời nhắn gốc',
-  )
   return (
-    <section className="panel quotes" id="repair-draft">
+    <section id="repair-draft">
       {!contactOnly && (
         <fieldset className="draftRecipient noPrint">
-          <legend>
+          <legend className="draftHidden">
             {t(
               '누구에게 보낼까요?',
               'Who is the message for?',
@@ -314,11 +302,10 @@ export function Quotes({
                 key={String(isManager)}
                 aria-pressed={isManager === toManager}
                 onClick={() => {
-                  setRecipient(isManager)
-                  setNotice(undefined)
+                  setRecipient({ scenario, manager: isManager })
                 }}
               >
-                {isManager === toManager && <Check size={19} aria-hidden />}
+                {isManager === toManager && <Check size={16} aria-hidden />}
                 {isManager
                   ? t(
                       '관리실·집주인',
@@ -341,209 +328,335 @@ export function Quotes({
           </div>
         </fieldset>
       )}
-      <p className="draftInfo noPrint" id="draft-info">
-        {t(
-          '아래 글을 복사해 문자나 카카오톡에 붙여넣으세요. 자동으로 보내지 않아요.',
-          'Copy the message below and paste it into your messaging app. Nothing is sent automatically.',
-          '下の文をコピーして、メッセージアプリに貼り付けてください。自動送信はしません。',
-          '复制下方文字，粘贴到短信或聊天应用中。不会自动发送。',
-          'Copia el texto y pégalo en tu aplicación de mensajes. No se envía automáticamente.',
-          'Sao chép nội dung bên dưới rồi dán vào ứng dụng nhắn tin. Tin nhắn không tự gửi.',
-        )}
-      </p>
-      <label className="draftLanguage noPrint">
-        {t(
-          '문자 언어',
-          'Recipient’s language',
-          '相手の言語',
-          '收件人语言',
-          'Idioma del destinatario',
-          'Ngôn ngữ người nhận',
-        )}
-        <select
-          value={language}
+
+      <MessageBody
+        key={context}
+        text={text}
+        language={language}
+        change={update}
+        reset={text === auto ? undefined : () => update(auto)}
+        tools={
+          <>
+            <label className="draftLanguage noPrint">
+              <span className="draftHidden">
+                {t(
+                  '문자 언어',
+                  'Recipient’s language',
+                  '相手の言語',
+                  '收件人语言',
+                  'Idioma del destinatario',
+                  'Ngôn ngữ người nhận',
+                )}
+              </span>
+              <select
+                value={language}
+                onChange={(ev) => {
+                  setTarget(ev.target.value as Lang)
+                }}
+              >
+                {langs.map((id) => (
+                  <option key={id} value={id}>
+                    {names[id]}
+                  </option>
+                ))}
+              </select>
+            </label>
+
+            <RepairSheet
+              e={e}
+              language={language}
+              country={country}
+              text={text}
+              contactOnly={contactOnly || toManager}
+            />
+          </>
+        }
+      />
+    </section>
+  )
+}
+
+type MessageProps = {
+  text: string
+  language: Lang
+  tools: React.ReactNode
+  change: (text: string) => void
+  reset?: () => void
+}
+
+function MessageBody({ text, language, tools, change, reset }: MessageProps) {
+  const { t } = useLocale()
+  const [editing, setEditing] = useState(!text.trim())
+  const [long, setLong] = useState(false)
+  const [expanded, setExpanded] = useState(false)
+  const [notice, setNotice] = useState<'copied' | 'manual' | 'shareError'>()
+  const field = useRef<HTMLTextAreaElement>(null)
+  const body = useRef<HTMLParagraphElement>(null)
+  const feedback = useRef<HTMLDivElement>(null)
+  const showAll = expanded || notice === 'manual'
+  const shareable =
+    typeof navigator !== 'undefined' &&
+    typeof navigator.share === 'function' &&
+    (!navigator.canShare || navigator.canShare({ text }))
+  const isBlank = !text.trim()
+
+  useLayoutEffect(() => {
+    if (editing) {
+      field.current?.focus()
+      return
+    }
+    const node = body.current
+    if (!node) return
+    const measure = () => setLong(node.clientHeight > parseFloat(getComputedStyle(node).lineHeight) * 8 + 1)
+    measure()
+    if (typeof ResizeObserver === 'undefined') return
+    const observer = new ResizeObserver(measure)
+    observer.observe(node)
+    return () => observer.disconnect()
+  }, [editing])
+
+  useLayoutEffect(() => {
+    if (!notice) return
+    if (notice === 'manual') {
+      if (field.current) {
+        field.current.focus({ preventScroll: true })
+        field.current.select()
+        field.current.setSelectionRange(0, field.current.value.length)
+      } else if (body.current) {
+        const selection = window.getSelection()
+        const range = document.createRange()
+        range.selectNodeContents(body.current)
+        selection?.removeAllRanges()
+        selection?.addRange(range)
+      }
+    }
+    feedback.current?.scrollIntoView({ block: 'nearest' })
+  }, [notice])
+
+  async function copyMessage() {
+    if (isBlank) return
+    setNotice(undefined)
+    try {
+      await navigator.clipboard.writeText(text)
+      setNotice('copied')
+    } catch {
+      setNotice('manual')
+    }
+  }
+  async function shareMessage() {
+    if (isBlank || !shareable) return
+    setNotice(undefined)
+    try {
+      await navigator.share({ text })
+    } catch (error) {
+      if (!(error instanceof Error && error.name === 'AbortError')) setNotice('shareError')
+    }
+  }
+  return (
+    <>
+      {editing ? (
+        <textarea
+          ref={field}
+          rows={6}
+          className="draft noPrint"
+          aria-label={t('점검 요청 문구', 'Draft message', '依頼文', '申请内容', 'Mensaje', 'Lời nhắn')}
+          lang={tag(language)}
+          value={text}
           onChange={(ev) => {
-            setTarget(ev.target.value as Lang)
+            change(ev.target.value)
             setNotice(undefined)
           }}
-        >
-          {langs.map((id) => (
-            <option key={id} value={id}>
-              {names[id]}
-            </option>
-          ))}
-        </select>
-      </label>
-      {edit && edit.base !== auto && (
-        <small className="noPrint" role="status">
-          {t(
-            '조건이 바뀌어 새 초안을 표시합니다. 앞서 편집한 문구는 이전 조건을 선택하면 다시 볼 수 있어요.',
-            'The details changed, so you see a fresh draft. Restore the earlier choices to see your previous edits.',
-            '条件が変わったため新しい下書きを表示しています。前の条件に戻すと編集内容を確認できます。',
-            '条件已更改，现显示新草稿。恢复先前的选项可以查看原来的修改。',
-            'Los datos cambiaron. Vuelve a las opciones anteriores para ver los cambios que hiciste al borrador.',
-            'Thông tin đã thay đổi. Chọn lại các điều kiện trước đó để xem nội dung từng chỉnh sửa.',
+        />
+      ) : (
+        <div className="draftPaper noPrint">
+          <div className="draftWindow" data-folded={long && !showAll}>
+            <p id="draft-content" lang={tag(language)} ref={body}>
+              {text}
+            </p>
+          </div>
+          {long && notice !== 'manual' && (
+            <button
+              type="button"
+              className="draftExpand"
+              aria-controls="draft-content"
+              aria-expanded={expanded}
+              onClick={() => setExpanded(!expanded)}
+            >
+              {expanded
+                ? t('접기', 'Show less', '閉じる', '收起', 'Ver menos', 'Thu gọn')
+                : t(
+                    '전체 문구 보기',
+                    'Read full message',
+                    '全文を見る',
+                    '查看全文',
+                    'Ver mensaje completo',
+                    'Xem đầy đủ',
+                  )}
+              <ChevronDown size={16} aria-hidden />
+            </button>
           )}
-        </small>
+        </div>
       )}
-      <button
-        className="btn copyMessage noPrint"
-        type="button"
-        disabled={!text.trim()}
-        onClick={copyMessage}
-        aria-describedby="draft-info"
-      >
-        {copied ? <Check size={22} /> : <Copy size={21} />}
-        {copied
-          ? t('다시 복사하기', 'Copy again', 'もう一度コピー', '再次复制', 'Copiar de nuevo', 'Sao chép lại')
-          : t(
-              '문자 내용 복사하기',
-              'Copy message',
-              'メッセージをコピー',
-              '复制消息',
-              'Copiar mensaje',
-              'Sao chép tin nhắn',
-            )}
-      </button>
-      <div className="draftNotice noPrint" role="status" aria-atomic="true" data-error={copied === false}>
-        {copied === true &&
-          (notice?.touch
-            ? t(
-                '복사했어요. 문자나 카카오톡에서 받는 분을 고르고, 입력 칸을 길게 눌러 ‘붙여넣기’를 선택하세요.',
-                'Copied. Open a conversation in your messaging app. Press and hold the text box and choose Paste.',
-                'コピーしました。送信相手の画面で入力欄を長押しし、「ペースト」を選んでください。',
-                '已复制。打开收件人的聊天窗口，长按输入框，选择“粘贴”。',
-                'Texto copiado. Abre el chat de la persona, mantén pulsado el cuadro de texto y elige Pegar.',
-                'Đã sao chép. Mở cuộc trò chuyện với người nhận, nhấn giữ ô nhập và chọn Dán.',
-              )
-            : t(
-                '복사했어요. 보낼 대화창의 입력 칸에서 ‘붙여넣기’를 선택하세요.',
-                'Copied. Open the chat and choose Paste in the message box.',
-                'コピーしました。相手のチャットの入力欄で「貼り付け」を選びます。',
-                '已复制。打开收件人的聊天窗口，在输入框中选择“粘贴”。',
-                'Texto copiado. Abre el chat y elige Pegar en el cuadro de texto.',
-                'Đã sao chép. Mở cuộc trò chuyện và chọn Dán trong ô nhập.',
-              ))}
-        {copied === false &&
-          (notice?.touch
-            ? t(
-                '자동 복사가 안 돼요. 아래 글을 길게 눌러 ‘전체 선택’ 후 ‘복사’를 누르세요.',
-                'Could not copy. Press and hold the message below, choose Select All, then Copy.',
-                'コピーできませんでした。下の文を長押しし、「すべて選択」→「コピー」を選んでください。',
-                '无法自动复制。长按下方文字，选择“全选”，再选“复制”。',
-                'No se pudo copiar. Mantén pulsado el texto, elige Seleccionar todo y después Copiar.',
-                'Không thể sao chép tự động. Nhấn giữ nội dung bên dưới, chọn Chọn tất cả rồi Sao chép.',
-              )
-            : t(
-                '자동 복사가 안 돼요. 선택된 글 위에서 마우스 오른쪽 버튼을 누르고 ‘복사’를 선택하세요.',
-                'Could not copy. Right-click the selected message and choose Copy.',
-                'コピーできませんでした。選択された文を右クリックして「コピー」を選んでください。',
-                '无法自动复制。右键单击选中的文字，然后选择“复制”。',
-                'No se pudo copiar. Haz clic derecho en el texto seleccionado y elige Copiar.',
-                'Không thể sao chép tự động. Nhấp chuột phải vào nội dung đã chọn rồi chọn Sao chép.',
-              ))}
-      </div>
-      <textarea
-        ref={message}
-        rows={8}
-        className="draft noPrint"
-        aria-label={t('점검 요청 문구', 'Draft message', '依頼文', '申请内容', 'Mensaje', 'Lời nhắn')}
-        lang={tag(language)}
-        value={text}
-        onChange={(ev) => {
-          setCustom({ ...custom, [editKey]: { base: auto, value: ev.target.value } })
-          setNotice(undefined)
-        }}
-      />
       <p className="printOnly" lang={tag(language)}>
         {text}
       </p>
-      <small className="noPrint">
-        {t(
-          '글을 눌러 고칠 수 있어요. 사진과 메모는 포함되지 않아요.',
-          'Tap the message to edit it. Photos and notes are not included.',
-          '文をタップして編集できます。写真とメモは含まれません。',
-          '点按文字可修改。内容不含照片和备注。',
-          'Toca el mensaje para editarlo. No incluye fotos ni notas.',
-          'Chạm vào tin nhắn để sửa. Không đính kèm ảnh hay ghi chú.',
-        )}
-      </small>
-      <div className="draftActions noPrint">
-        <RepairSheet
-          e={e}
-          language={language}
-          country={country}
-          text={text}
-          contactOnly={contactOnly || toManager}
-        />
-        {edit?.base === auto && (
+      <div className="sendActions noPrint">
+        <button type="button" className="btn copyMessage" disabled={isBlank} onClick={copyMessage}>
+          {notice === 'copied' ? <Check size={18} aria-hidden /> : <Copy size={17} aria-hidden />}
+          {notice === 'copied'
+            ? t('다시 복사', 'Copy again', 'もう一度コピー', '再次复制', 'Copiar de nuevo', 'Sao chép lại')
+            : t(
+                '문자 복사하기',
+                'Copy message',
+                '文をコピー',
+                '复制消息',
+                'Copiar mensaje',
+                'Sao chép tin nhắn',
+              )}
+        </button>
+        {shareable && (
           <button
-            className="link blue"
             type="button"
-            onClick={() => {
-              setCustom({ ...custom, [editKey]: undefined })
-              setNotice(undefined)
-              message.current?.focus()
-            }}
+            className="btn secondary shareMessage"
+            disabled={isBlank}
+            onClick={shareMessage}
           >
-            {reset}
+            <Share2 size={17} aria-hidden />
+            {t('공유하기', 'Share', '共有', '分享', 'Compartir', 'Chia sẻ')}
           </button>
         )}
       </div>
-      {!contactOnly && (
-        <section className="quoteHeading" id="quote-check">
-          <h3>
+      <div
+        ref={feedback}
+        className="draftNotice noPrint"
+        role="status"
+        aria-atomic="true"
+        data-error={notice !== 'copied'}
+      >
+        {notice === 'copied' &&
+          t(
+            '복사했어요. 문자나 카카오톡에서 받는 분을 고른 뒤 입력 칸에 붙여넣으세요.',
+            'Copied. Open a conversation and paste the text into the message box.',
+            'コピーしました。送信相手を選び、入力欄に貼り付けてください。',
+            '已复制。请选择收件人，在输入框中粘贴。',
+            'Copiado. Abre el chat del destinatario y pega el texto en el cuadro del mensaje.',
+            'Đã sao chép. Chọn người nhận và dán vào ô tin nhắn.',
+          )}
+        {notice === 'manual' &&
+          t(
+            '자동 복사가 안 돼요. 위 문자를 선택해 ‘복사’를 누르세요.',
+            'Copy failed. Select the message above and choose Copy.',
+            'コピーできませんでした。上の文を選択し、「コピー」を押してください。',
+            '复制失败。请选择上面的文字，然后点“复制”。',
+            'No se pudo copiar. Selecciona el mensaje y elige Copiar.',
+            'Không thể tự sao chép. Chọn tin nhắn ở trên rồi nhấn Sao chép.',
+          )}
+        {notice === 'shareError' &&
+          t(
+            '공유 화면을 열지 못했어요. 문자를 복사해 직접 보내세요.',
+            'Sharing unavailable. Copy the message instead.',
+            '共有できません。文をコピーしてお送りください。',
+            '无法分享，请复制后自行发送。',
+            'No se pudo compartir. Copia el mensaje para enviarlo.',
+            'Không thể chia sẻ. Hãy sao chép tin nhắn để gửi.',
+          )}
+      </div>
+      <div className="draftTools noPrint">
+        <button
+          type="button"
+          aria-pressed={editing}
+          disabled={editing && isBlank}
+          onClick={() => {
+            setEditing(!editing)
+            setNotice(undefined)
+          }}
+        >
+          {editing ? <Check size={16} aria-hidden /> : <Pencil size={15} aria-hidden />}
+          {editing
+            ? t('수정 완료', 'Done', '完了', '完成', 'Listo', 'Xong')
+            : t('문구 수정', 'Edit', '編集', '修改', 'Editar', 'Chỉnh sửa')}
+        </button>
+        {tools}
+        {editing && reset && (
+          <button
+            type="button"
+            className="draftReset"
+            onClick={() => {
+              reset()
+              setNotice(undefined)
+              field.current?.focus()
+            }}
+          >
             {t(
-              '받은 견적 비교',
-              'Compare quotes',
-              '見積もり比較',
-              '比较报价',
-              'Comparar presupuestos',
-              'So sánh báo giá',
+              '원문 복원',
+              'Restore original',
+              '元の文に戻す',
+              '恢复原文',
+              'Restaurar original',
+              'Khôi phục bản gốc',
             )}
-          </h3>
-          {!rows.length && (
-            <small>
-              {t(
-                '업체별로 빠진 작업과 추가비를 확인하고 같은 항목끼리 비교하세요.',
-                'Check for missing work and extra costs before comparing totals.',
-                '見積もりごとの抜けや追加料金を確認して、同じ条件で比較できます。',
-                '检查漏项和附加费，再按相同项目比较。',
-                'Comprueba qué falta y qué se cobra aparte antes de comparar.',
-                'Kiểm tra các mục còn thiếu và phụ phí trước khi so sánh.',
-              )}
-            </small>
+          </button>
+        )}
+      </div>
+    </>
+  )
+}
+
+export function QuoteComparison({ e, change }: Edit) {
+  const { t, lang, country } = useLocale()
+  const rows = e.quotes ?? []
+  return (
+    <section className="quoteHeading" id="quote-check">
+      <h3>
+        {t(
+          '받은 견적 비교',
+          'Compare quotes',
+          '見積もり比較',
+          '比较报价',
+          'Comparar presupuestos',
+          'So sánh báo giá',
+        )}
+      </h3>
+      {!rows.length && (
+        <small>
+          {t(
+            '업체별로 빠진 작업과 추가비를 확인하고 같은 항목끼리 비교하세요.',
+            'Check for missing work and extra costs before comparing totals.',
+            '見積もりごとの抜けや追加料金を確認して、同じ条件で比較できます。',
+            '检查漏项和附加费，再按相同项目比较。',
+            'Comprueba qué falta y qué se cobra aparte antes de comparar.',
+            'Kiểm tra các mục còn thiếu và phụ phí trước khi so sánh.',
           )}
-          {rows.length > 0 && (
-            <>
-              <Currency e={e} change={change} />
-              <QuoteReview e={e} change={change} language={language} />
-            </>
+        </small>
+      )}
+      {rows.length > 0 && (
+        <>
+          <Currency e={e} change={change} />
+          <QuoteReview e={e} change={change} language={lang} />
+        </>
+      )}
+      {rows.length < 4 && (
+        <button
+          type="button"
+          className="btn secondary"
+          onClick={() => {
+            change({ quotes: [...rows, { name: '', cost: '', extra: '' }] })
+            const nextField = entryCurrency(e, country)
+              ? '#quote-check .checkCompany:last-of-type .quoteInputs input'
+              : '#quote-check .currencyChoice select'
+            requestAnimationFrame(() => document.querySelector<HTMLElement>(nextField)?.focus())
+          }}
+        >
+          <Plus size={20} />
+          {t(
+            '받은 견적 추가',
+            'Add a quote',
+            '見積もりを追加',
+            '添加报价',
+            'Añadir presupuesto',
+            'Thêm báo giá',
           )}
-          {rows.length < 4 && (
-            <button
-              type="button"
-              className="btn secondary"
-              onClick={() => {
-                change({ quotes: [...rows, { name: '', cost: '', extra: '' }] })
-                const nextField = entryCurrency(e, country)
-                  ? '#quote-check .checkCompany:last-of-type .quoteInputs input'
-                  : '#quote-check .currencyChoice select'
-                requestAnimationFrame(() => document.querySelector<HTMLElement>(nextField)?.focus())
-              }}
-            >
-              <Plus size={20} />
-              {t(
-                '받은 견적 추가',
-                'Add a quote',
-                '見積もりを追加',
-                '添加报价',
-                'Añadir presupuesto',
-                'Thêm báo giá',
-              )}
-            </button>
-          )}
-        </section>
+        </button>
       )}
     </section>
   )

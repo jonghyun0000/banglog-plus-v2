@@ -90,47 +90,66 @@ export function ReadSteps({ text }: { text: string }) {
   )
 }
 
-export type Screen = 'overview' | 'costs' | 'request'
-// Keep the entry in React. History contains only a transient ID and screen,
-// never the report, image, note or estimates. Keep the hash for App routing.
-export function useResultNavigation(id: string) {
-  const [screen, setScreen] = useState<Screen>('overview')
+type Task = 'costs' | 'request' | 'nearby' | 'details'
+export function useResultNavigation(id: string, answer: number, initial: Task) {
+  const [view, setView] = useState<{ step: Task; answer: number }>()
+  const screen = view?.answer === answer ? view.step : initial
   const titleRef = useRef<HTMLHeadingElement>(null)
+  const actionRef = useRef<HTMLDivElement>(null)
   const top = () =>
     requestAnimationFrame(() => {
-      if (!titleRef.current) return
-      titleRef.current.focus({ preventScroll: true })
+      titleRef.current?.focus({ preventScroll: true })
       window.scrollTo({ top: 0, behavior: 'instant' })
     })
+  const reveal = (focus: boolean) =>
+    requestAnimationFrame(() => {
+      const el = actionRef.current
+      if (!el) return
+      if (focus) el.focus({ preventScroll: true })
+      const y = el.getBoundingClientRect().top
+      if (y < 0 || y > window.innerHeight * (focus ? 0.38 : 0.66)) el.scrollIntoView({ block: 'start' })
+    })
+  // Never serialize the photo, symptoms or drafts into browser history.
   useEffect(() => {
     const fromPop = (event: PopStateEvent) => {
       if (event.state?.reportId !== id) return
-      const step = event.state.view
-      setScreen(step === 'costs' || step === 'request' ? step : 'overview')
-      top()
+      const step = event.state.answer === answer ? event.state.view : initial
+      const next = ['costs', 'request', 'nearby', 'details'].includes(step) ? step : initial
+      setView({ answer, step: next })
+      reveal(true)
     }
     try {
-      window.history.replaceState({ reportId: id, view: 'overview' }, '')
+      window.history.replaceState({ reportId: id, answer, view: initial }, '')
     } catch {
-      /* Local file preview */
+      /* offline */
     }
     window.addEventListener('popstate', fromPop)
     return () => window.removeEventListener('popstate', fromPop)
-  }, [id])
-  const go = (view: Screen) => {
-    if (view !== screen) {
+  }, [id, answer, initial])
+  const go = (step: Task, focus = false) => {
+    if (step !== screen) {
       const h = window.history
       try {
-        if (screen === 'overview') h.pushState({ reportId: id, view }, '')
-        else if (view === 'overview' && h.state?.reportId === id && h.state.view === screen) {
-          h.back()
-        } else h.replaceState({ reportId: id, view }, '')
+        const state = { reportId: id, answer, view: step }
+        if (screen === initial) h.pushState(state, '')
+        else if (step === initial && h.state?.reportId === id && h.state.view === screen) h.back()
+        else h.replaceState(state, '')
       } catch {
-        /* History isn't required to operate the back button. */
+        /* in-page controls work without history */
       }
-      setScreen(view)
+      setView({ step, answer })
     }
-    top()
+    reveal(focus)
   }
-  return { screen, go, titleRef, top }
+  return {
+    screen,
+    go,
+    titleRef,
+    actionRef,
+    top,
+    reset: () => {
+      setView(undefined)
+      top()
+    },
+  }
 }
