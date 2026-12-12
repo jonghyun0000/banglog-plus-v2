@@ -8,9 +8,13 @@ function api(server: ViteDevServer | PreviewServer) {
   server.middlewares.use((req, res, next) => {
     if (!req.url?.startsWith('/api/')) return next()
     const handler =
-      req.url.split('?')[0] === '/api/places'
-        ? import('./server/places.ts').then((m) => m.handlePlaces(req, res))
-        : handleDiagnosis(req, res)
+      req.url === '/api/work'
+        ? import('./server/work.ts').then((m) => m.handleWork(req, res))
+        : req.url === '/api/estimate'
+          ? import('./server/estimate.ts').then((m) => m.handleEstimate(req, res))
+          : req.url.split('?')[0] === '/api/places'
+            ? import('./server/places.ts').then((m) => m.handlePlaces(req, res))
+            : handleDiagnosis(req, res)
     handler.catch(() => {
       if (!res.headersSent) res.writeHead(500, { 'Content-Type': 'application/json; charset=utf-8' })
       res.end(JSON.stringify({ error: '처리 중 오류가 발생했어요. 다시 시도해 주세요.' }))
@@ -23,6 +27,14 @@ export default defineConfig(({ mode, command }) => {
     for (const key of ['OPENAI_API_KEY', 'KAKAO_REST_API_KEY', 'MAX_DAILY_CALLS']) {
       if (env[key]) process.env[key] = env[key]
     }
+    if (!process.env.BANGLOG_SECRET && mode === 'development') {
+      try {
+        process.env.BANGLOG_SECRET =
+          env.BANGLOG_SECRET || readFileSync('.local/runtime-secret', 'utf8').trim()
+      } catch {
+        /* optional local workspace */
+      }
+    }
     if (!process.env.OPENAI_API_KEY && env.BANGLOG_AI_ENV) {
       try {
         const current = parseEnv(readFileSync(env.BANGLOG_AI_ENV, 'utf8'))
@@ -33,7 +45,7 @@ export default defineConfig(({ mode, command }) => {
     }
   }
   return {
-    server: { cors: false },
+    server: { cors: false, fs: { deny: ['.env', '.env.*', '**/.git/**', '**/.local/**', '*.{crt,pem}'] } },
     plugins: [react(), { name: 'banglog-local-api', configureServer: api, configurePreviewServer: api }],
   }
 })

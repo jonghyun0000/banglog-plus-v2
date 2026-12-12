@@ -1,3 +1,4 @@
+import { reserve } from './store.js'
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import OpenAI from 'openai'
 import { astraModel as model } from './model.js'
@@ -437,8 +438,7 @@ function positiveLimit(raw: string | undefined, fallback: number) {
   return Number.isSafeInteger(n) && n > 0 ? n : fallback
 }
 
-// These limits cover one local server process. A multi-instance public service
-// must share its budget and request counters across instances.
+// Local burst limits complement the deployment-wide daily reservation.
 export function createDiagnosisHandler(options: { apiKey?: string; transport?: typeof fetch } = {}) {
   let pending = 0
   let today = -1
@@ -481,6 +481,11 @@ export function createDiagnosisHandler(options: { apiKey?: string; transport?: t
       // consuming the shared budget, without an await between check and debit.
       if (calls >= positiveLimit(process.env.MAX_DAILY_CALLS, 30) || recent.length >= 6)
         throw new RequestError(429, 'AI 분석 한도에 도달했어요. 나중에 다시 시도해 주세요.')
+      if (!(await reserve('analysis')))
+        throw new RequestError(
+          429,
+          '분석 한도에 도달했거나 연결이 지연되고 있어요. 잠시 후 다시 시도해 주세요.',
+        )
       calls++
       recent.push(Date.now())
       const client = new OpenAI({

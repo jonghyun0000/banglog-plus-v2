@@ -2,7 +2,8 @@ import type { IncomingMessage, ServerResponse } from 'node:http'
 import { handleDiagnosis } from '../server/diagnosis.js'
 import { handlePlaces } from '../server/places.js'
 
-// All four paths share one Node function and the same in-process usage counters.
+import { handleWork, partner } from '../server/work.js'
+import { handleEstimate } from '../server/estimate.js'
 export default async function handler(req: IncomingMessage, res: ServerResponse) {
   res.setHeader('Cache-Control', 'private, no-store')
   res.setHeader('X-Content-Type-Options', 'nosniff')
@@ -11,10 +12,18 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
     res.end(JSON.stringify({ error }))
   }
   const path = req.url?.split('?')[0]
-  if (!path || !/^\/api\/(status|diagnose|advice|places)$/.test(path)) {
+  if (!path || !/^\/api\/(status|diagnose|advice|places|estimate|work)$/.test(path)) {
     return fail(404, '지원하지 않는 경로예요.')
   }
-  if (req.method === 'POST') {
+  if (
+    req.method === 'POST' &&
+    req.headers.authorization &&
+    !req.headers.origin &&
+    (path === '/api/diagnose' || path === '/api/advice')
+  ) {
+    const key = req.headers.authorization.match(/^Bearer (bl_[a-zA-Z0-9_-]{43})$/)?.[1]
+    if (!key || !(await partner(key).catch(() => false))) return fail(403, 'Invalid integration key')
+  } else if (req.method === 'POST') {
     const site = req.headers['sec-fetch-site']
     if (req.headers.origin !== 'https://' + req.headers.host || (site && site !== 'same-origin')) {
       return fail(403, '방로그에서 다시 시도해 주세요.')
@@ -22,7 +31,9 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
   }
   req.url = path
   try {
-    if (path === '/api/places') await handlePlaces(req, res)
+    if (path === '/api/work') await handleWork(req, res)
+    else if (path === '/api/estimate') await handleEstimate(req, res)
+    else if (path === '/api/places') await handlePlaces(req, res)
     else await handleDiagnosis(req, res)
   } catch {
     if (!res.writableEnded) fail(500, '처리 중 오류가 발생했어요. 다시 시도해 주세요.')

@@ -1,5 +1,6 @@
 import { Camera, ImagePlus } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { inspectPreview, luminance } from './CaptureMath'
 import { Modal } from './Home'
 import { useLocale } from './locale'
 
@@ -7,13 +8,58 @@ type CameraProps = {
   close: () => void
   onFile: (file: File) => void
   pick: () => void
+  alignPhoto?: string
 }
 
-export function CameraCapture({ close, onFile, pick }: CameraProps) {
+export function CameraCapture({ close, onFile, pick, alignPhoto }: CameraProps) {
   const video = useRef<HTMLVideoElement>(null)
   const session = useRef<{ stream?: MediaStream } | null>(null)
   const [phase, setPhase] = useState<'starting' | 'ready' | 'saving'>('starting')
   const { t, photoLabel, uploadLabel } = useLocale()
+  const [quality, setQuality] = useState<ReturnType<typeof inspectPreview>>()
+  const [overlay, setOverlay] = useState(35)
+  const guide = {
+    dark: t(
+      '너무 어두워요. 밝은 사진을 선택해 주세요.',
+      'Too dark. Choose a brighter photo.',
+      '暗すぎます。明るい写真を選んでください。',
+      '光线太暗，请选择较亮的照片。',
+      'Hay poca luz. Elige una foto más clara.',
+      'Quá tối. Hãy chọn ảnh sáng hơn.',
+    ),
+    bright: t(
+      '빛 반사가 적은 사진이 좋아요.',
+      'Try a photo with less glare.',
+      '反射の少ない写真を使ってください。',
+      '请选一张反光较少的照片。',
+      'Prueba una foto con menos reflejos.',
+      'Hãy chọn ảnh ít bị chói.',
+    ),
+    motion: t(
+      '화면이 흔들려요. 잠시 멈춰 주세요.',
+      'Hold still for a moment.',
+      '少し静止してください。',
+      '请保持相机稳定。',
+      'Mantén el teléfono quieto.',
+      'Giữ máy ổn định một lát.',
+    ),
+    detail: t(
+      '초점과 손상 주변이 보이는지 확인하세요.',
+      'Check focus and include the surroundings.',
+      'ピントと周辺が写るか確認してください。',
+      '请检查对焦，拍下周围环境。',
+      'Comprueba el enfoque e incluye el entorno.',
+      'Kiểm tra tiêu điểm và vùng xung quanh.',
+    ),
+    stable: t(
+      '화면이 안정됐어요.',
+      'View is steady.',
+      '画像は安定しています。',
+      '画面稳定。',
+      'Imagen estable.',
+      'Khung hình ổn định.',
+    ),
+  }
   const messages = {
     unsupported: t(
       '이 브라우저에서는 카메라를 열 수 없어요. 저장된 사진을 선택해 주세요.',
@@ -108,6 +154,28 @@ export function CameraCapture({ close, onFile, pick }: CameraProps) {
     return stop
   }, [stop])
 
+  useEffect(() => {
+    if (phase !== 'ready' || error) return
+    const canvas = document.createElement('canvas')
+    canvas.width = 144
+    canvas.height = 108
+    const ctx = canvas.getContext('2d', { willReadFrequently: true })
+    if (!ctx) return
+    let prev: Uint8Array | undefined
+    const timer = setInterval(() => {
+      const player = video.current
+      if (!player || player.readyState < 2 || document.hidden) return
+      try {
+        ctx.drawImage(player, 0, 0, 144, 108)
+        const gray = luminance(ctx.getImageData(0, 0, 144, 108).data)
+        setQuality(inspectPreview(gray, 144, prev))
+        prev = gray
+      } catch {
+        clearInterval(timer)
+      }
+    }, 500)
+    return () => clearInterval(timer)
+  }, [phase, error])
   function capture() {
     const player = video.current
     const current = session.current
@@ -152,27 +220,54 @@ export function CameraCapture({ close, onFile, pick }: CameraProps) {
           <p role="alert">{messages[error]}</p>
         ) : (
           <>
-            <video
-              ref={video}
-              muted
-              autoPlay
-              playsInline
-              aria-label={t(
-                '카메라 미리보기',
-                'Camera preview',
-                'カメラのプレビュー',
-                '相机预览',
-                'Vista previa de la cámara',
-                'Xem trước camera',
+            <div className="capLive">
+              <video
+                ref={video}
+                muted
+                autoPlay
+                playsInline
+                aria-label={t(
+                  '카메라 미리보기',
+                  'Camera preview',
+                  'カメラのプレビュー',
+                  '相机预览',
+                  'Vista previa de la cámara',
+                  'Xem trước camera',
+                )}
+                style={{
+                  width: '100%',
+                  height: 'clamp(130px, 43dvh, 340px)',
+                  objectFit: 'contain',
+                  background: '#101927',
+                  borderRadius: 13,
+                }}
+              />
+              {alignPhoto && <img src={alignPhoto} alt="" style={{ opacity: overlay / 100 }} />}
+              {phase === 'ready' && quality && (
+                <strong data-ready={quality === 'stable'} role="status">
+                  {guide[quality]}
+                </strong>
               )}
-              style={{
-                width: '100%',
-                height: 'clamp(130px, 43dvh, 340px)',
-                objectFit: 'contain',
-                background: '#101927',
-                borderRadius: 13,
-              }}
-            />
+            </div>
+            {alignPhoto && (
+              <label className="capRange">
+                {t(
+                  '이전 사진 겹치기',
+                  'Original overlay',
+                  '元の写真を重ねる',
+                  '叠加原图',
+                  'Superponer foto inicial',
+                  'Chồng ảnh gốc',
+                )}
+                <input
+                  type="range"
+                  min="0"
+                  max="85"
+                  value={overlay}
+                  onChange={(ev) => setOverlay(Number(ev.target.value))}
+                />
+              </label>
+            )}
             <p role="status">
               {phase === 'starting'
                 ? t(

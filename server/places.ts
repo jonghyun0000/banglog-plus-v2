@@ -1,3 +1,4 @@
+import { reserve } from './store.js'
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import OpenAI from 'openai'
 import { astraModel as model } from './model.js'
@@ -40,9 +41,7 @@ function unique(places: Place[]) {
   const result: Place[] = []
   for (const p of places) {
     if (
-      !result.some(
-        (x) => x.url === p.url || (compact(x.name) === compact(p.name) && x.address === p.address),
-      )
+      !result.some((x) => x.url === p.url || (compact(x.name) === compact(p.name) && x.address === p.address))
     )
       result.push(p)
     if (result.length === 3) break
@@ -85,8 +84,7 @@ async function kakao(
       (a) => a && addressPattern.test(a) && sameArea(query.region, a),
     )
     if (!address) continue
-    const phone =
-      p.phone && /^(?:0\d{1,3}-\d{3,4}-\d{4}|1\d{3}-\d{4})$/.test(p.phone) ? p.phone : undefined
+    const phone = p.phone && /^(?:0\d{1,3}-\d{3,4}-\d{4}|1\d{3}-\d{4})$/.test(p.phone) ? p.phone : undefined
     places.push({
       name: p.place_name,
       address,
@@ -273,6 +271,8 @@ export function createPlacesHandler(
     pending++
     calls.push(now)
     try {
+      if (!kakaoKey && !(await reserve('places')))
+        return reply(res, 429, { error: '오늘의 검색 한도에 도달했어요. 지도에서 찾아보세요.' })
       const transport = options.transport ?? fetch
       const places = kakaoKey
         ? await kakao(parsed.data, kakaoKey, transport, controller.signal)

@@ -202,6 +202,16 @@ export function Privacy({ close }: { close: () => void }) {
             'Ảnh mẫu do AI tạo. Cần kiểm tra tại chỗ để xác định nguyên nhân và phạm vi công việc.',
           )}
         </p>
+        <p>
+          {t(
+            '직접 만든 공동 작업실은 예외입니다. 공유를 확인한 문안·지역·공종과 이후 대화·견적·결과는 미국의 비공개 저장소에 암호화해 보관하며 관리자와 초대 링크 소지자가 권한에 따라 봅니다. 마지막 변경 후 90일이 지나면 접근이 종료되고 다음 작업실 변경 때 정리됩니다. 입주자는 작업실에서 직접 삭제할 수 있어요. 견적서와 번역할 문구는 동의 후 OpenAI로 보냅니다.',
+            'Shared rooms are separate. Approved briefs, area, trade, chat, bids and results are encrypted in private US storage. Admins and invitees have role-based access. Access ends after 90 days without updates and records are purged on the next room write. Residents can delete a room. Estimates and translations go to OpenAI with consent.',
+            '共有ルームは別です。依頼・地域・業種・会話・見積・結果は米国の非公開領域に暗号化保存。管理者と招待者は権限に応じて閲覧できます。最終更新90日後に閲覧を停止し、次の書き込み時に削除。入居者も削除可能です。見積書と翻訳文は同意後OpenAIへ送信します。',
+            '共享空间另行处理。请求、地区、工种、聊天、报价和结果在美国私有存储中加密保存。管理员和邀请对象按权限访问。90天未更新将停止访问，在下次写入时清除。住户可删除空间。报价单和翻译文本经同意后发送至OpenAI。',
+            'Las salas guardan cifrados en EE. UU. los textos, zona, oficio, chat, ofertas y resultados. Acceso por rol para administración e invitados durante 90 días sin cambios. Se eliminan en la próxima escritura. El residente puede borrar la sala. Las cotizaciones y traducciones se envían a OpenAI con permiso.',
+            'Phòng chung mã hóa yêu cầu, khu vực, loại việc, tin nhắn, báo giá và kết quả tại Mỹ. Quản trị và khách mời xem theo quyền. Dừng truy cập sau 90 ngày không đổi, xóa khi ghi tiếp. Cư dân có thể xóa phòng. Báo giá và nội dung dịch gửi OpenAI khi đồng ý.',
+          )}
+        </p>
         <a href="https://platform.openai.com/docs/guides/your-data" target="_blank" rel="noreferrer">
           {t(
             'OpenAI 데이터 처리 안내',

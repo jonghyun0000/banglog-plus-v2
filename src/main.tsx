@@ -1,3 +1,4 @@
+import { AdminPage, WorkRoom, RoomLinks } from './Work'
 import { createRoot } from 'react-dom/client'
 import { useState, useEffect, useRef, type ChangeEvent } from 'react'
 import {
@@ -47,16 +48,27 @@ import 'pretendard/dist/web/variable/pretendardvariable.css'
 import './style.css'
 import './finish.css'
 import './repairSheet.css'
+import './House.css'
+import './Capture.css'
+import './EstimateTools.css'
+import './follow.css'
+import './work.css'
+import { HouseView } from './HouseView'
+import { CaptureInput, MaskPhoto } from './CaptureTools'
+import { labels } from './workText'
+import { ShieldUser } from 'lucide-react'
 import { asset, standalone } from './standalone'
 
-type Page = 'home' | 'gallery' | 'records' | 'nearby' | 'report'
-const pageIds = ['home', 'gallery', 'nearby', 'records'] as const
+type Page = 'home' | 'gallery' | 'records' | 'nearby' | 'report' | 'house' | 'admin' | 'work'
+const pageIds = ['home', 'gallery', 'nearby', 'records', 'house'] as const
 function linkedExample() {
   const kind = pictures.find((k) => '#' + k === location.hash)
   return kind ? example(kind) : undefined
 }
 const path = (): Page => {
   const hash = location.hash.slice(1)
+  if (hash === 'admin') return 'admin'
+  if (hash.startsWith('work/')) return 'work'
   return pageIds.some((id) => id === hash)
     ? (hash as Page)
     : hash === 'report' || pictures.some((k) => k === hash)
@@ -87,7 +99,9 @@ function App() {
     imageError,
     recordError,
   } = locale
+  const words = labels(lang)
   const pages = {
+    house: words.house,
     home: t('홈', 'Home', 'ホーム', '首页', 'Inicio', 'Trang chủ'),
     gallery: t('수리 사례', 'Repair examples', '修理事例', '维修示例', 'Ejemplos', 'Ví dụ sửa chữa'),
     nearby: t(
@@ -373,9 +387,8 @@ function App() {
     if (urgent) return
     open({ ...entry(kind, 'manual', note), image: image || undefined })
   }
-  const icons = { home: House, gallery: Images, nearby: MapPin, records: Clock3 }
-  const takePhoto = () =>
-    window.matchMedia('(pointer:coarse)').matches ? camera.current?.click() : setModal('camera')
+  const icons = { home: House, gallery: Images, nearby: MapPin, records: Clock3, house: House }
+  const takePhoto = () => setModal('camera')
   const nearbyTitle = region || locale.countryLabel
   const back = page === 'report' && report ? previous.current : 'home'
   return (
@@ -402,16 +415,25 @@ function App() {
           <button
             className="location"
             onClick={openSettings}
-            aria-label={settingsLabel}
+            aria-label={'Language · ' + settingsLabel}
             title={nearbyTitle || settingsLabel}
           >
             <Globe2 size={17} />
-            <span>
-              {names[lang]}
-              {country ? ' · ' + country : ''}
-            </span>
+            <span>Language</span>
             <ChevronDown size={14} />
           </button>
+          {!standalone && (
+            <button
+              className="adminEntry"
+              aria-label={words.dashboard}
+              title={words.dashboard}
+              onClick={() => navigate('admin')}
+              aria-current={page === 'admin' ? 'page' : undefined}
+            >
+              <ShieldUser size={18} />
+              <span>{words.admin}</span>
+            </button>
+          )}
           <button className="iconButton mobileMenu" onClick={() => setModal('menu')} aria-label={menu}>
             <Menu size={22} />
           </button>
@@ -502,7 +524,7 @@ function App() {
           if (page === 'home' && file) void selectPhoto(file)
         }}
       >
-        {page !== 'home' && (
+        {page !== 'home' && page !== 'house' && (
           <button className="link back" onClick={() => navigate(back)}>
             <ChevronLeft size={18} />
             {pages[back as keyof typeof pages] || pages.home}
@@ -511,11 +533,15 @@ function App() {
         {page === 'home' && (
           <Hero photo={openPhoto} write={() => write()} open={open} more={() => navigate('gallery')} />
         )}
+        {!standalone && page === 'admin' && <AdminPage />}
+        {!standalone && page === 'work' && <WorkRoom key={location.hash} />}
+        {page === 'house' && <HouseView history={saved} onClose={() => navigate('home')} onOpen={open} />}
         {page === 'gallery' && <Gallery onReport={open} />}
         {page === 'nearby' && <Places key={country} region={region} setRegion={updateRegion} />}
         {page === 'records' && (
           <section className="narrow page">
             <h1>{pages.records}</h1>
+            <RoomLinks />
             <p className="subtitle">
               {t(
                 '이 브라우저에 저장한 점검과 견적을 모아 봐요.',
@@ -728,6 +754,36 @@ function App() {
                       )}
                     </small>
                   </div>
+                )}
+                {image && !busy && (
+                  <MaskPhoto
+                    src={image}
+                    onChange={(src) => {
+                      setImage(src)
+                      setConsent(false)
+                    }}
+                  />
+                )}
+                {zoom && !busy && (
+                  <MaskPhoto
+                    key="zoom"
+                    detail
+                    src={zoom}
+                    onChange={(src) => {
+                      setZoom(src)
+                      setConsent(false)
+                    }}
+                  />
+                )}
+                {!busy && !image && (
+                  <CaptureInput
+                    onPhoto={(f) => void selectPhoto(f)}
+                    onText={(v) => {
+                      setNote((old) => [old, v].filter(Boolean).join('\n').slice(0, 500))
+                      setConsent(false)
+                      if (!image) setModal('text')
+                    }}
+                  />
                 )}
                 {zoom ? (
                   <div className="row">

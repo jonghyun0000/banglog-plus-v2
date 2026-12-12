@@ -3,6 +3,7 @@ import { ClipboardCheck, Copy, ExternalLink } from 'lucide-react'
 import { amount, entryCurrency, langs, names, tag, useLocale, type Lang } from './locale'
 import { checkQuotes, itemName, followUp, type Item, type Coverage, type Quote } from './quoteCheck'
 import type { Entry } from './state'
+import { EstimateRows } from './EstimateRows'
 
 type Props = { e: Entry; change: (p: Partial<Entry>) => void; language: Lang }
 function Question({
@@ -72,14 +73,7 @@ function Question({
         }}
       >
         <Copy size={15} />
-        {t(
-          '질문 복사',
-          'Copy questions',
-          '質問をコピー',
-          '复制问题',
-          'Copiar preguntas',
-          'Sao chép câu hỏi',
-        )}
+        {t('질문 복사', 'Copy questions', '質問をコピー', '复制问题', 'Copiar preguntas', 'Sao chép câu hỏi')}
       </button>
       <small role="status">
         {state === 'copied'
@@ -109,14 +103,7 @@ export function QuoteReview({ e, change, language }: Props) {
     rows[i].name.trim() || t('견적', 'Quote', '見積', '报价', 'Presupuesto', 'Báo giá') + ' ' + (i + 1)
   const label = (item: Item) => itemName(item, lang)
   const company = t('업체 이름', 'Company', '業者名', '公司名', 'Empresa', 'Nhà cung cấp')
-  const price = t(
-    '기본 견적액',
-    'Quoted amount',
-    '見積額',
-    '报价金额',
-    'Importe ofertado',
-    'Giá ban đầu',
-  )
+  const price = t('기본 견적액', 'Quoted amount', '見積額', '报价金额', 'Importe ofertado', 'Giá ban đầu')
   const terms = t(
     '메모·기타 조건',
     'Other terms',
@@ -157,7 +144,7 @@ export function QuoteReview({ e, change, language }: Props) {
     const next = { ...results[i].values }
     if (status === 'unknown') delete next[key]
     else next[key] = status === 'extra' ? { status, fee } : { status }
-    update(i, { review: { basis, items: next } })
+    update(i, { review: { ...rows[i].review, basis, items: next } })
   }
   return (
     <div className="quoteReview">
@@ -209,6 +196,21 @@ export function QuoteReview({ e, change, language }: Props) {
                 onChange={(ev) => update(i, { cost: ev.target.value })}
               />
             </div>
+            {row.extracted && (
+              <details className="noPrint estimateOriginal">
+                <summary>
+                  {t(
+                    '가져온 견적 원문 항목',
+                    'Imported line items',
+                    '取り込んだ明細',
+                    '导入的明细',
+                    'Partidas importadas',
+                    'Các khoản đã nhập',
+                  )}
+                </summary>
+                <EstimateRows value={row.extracted} />
+              </details>
+            )}
             {r.baseInvalid && <small className="warning">{invalid}</small>}
             {r.stale ? (
               <div className="scopeAlert">
@@ -270,6 +272,44 @@ export function QuoteReview({ e, change, language }: Props) {
                     )}
                   </div>
                 ))}
+                {r.verifyRemainder && (
+                  <div className="checkLine">
+                    <label>
+                      <span>
+                        {t(
+                          '빠진 세금·기타 추가비 합계',
+                          'Other fees and tax not counted',
+                          '未計上の税・諸費用',
+                          '未计入的税费和其他费用',
+                          'Otros cargos e impuestos sin contar',
+                          'Thuế và phụ phí chưa tính',
+                        )}
+                      </span>
+                      <input
+                        type="text"
+                        inputMode="decimal"
+                        maxLength={18}
+                        disabled={!currency}
+                        placeholder={currency}
+                        aria-invalid={!!row.review?.outside && r.remainder === undefined}
+                        value={row.review?.outside ?? ''}
+                        onChange={(ev) =>
+                          update(i, { review: { basis, items: r.values, outside: ev.target.value } })
+                        }
+                      />
+                    </label>
+                    <small>
+                      {t(
+                        '업체와 확인 후 위에서 더하지 않은 비용만 입력하세요. 없으면 0을 입력하세요.',
+                        'Confirm charges with the pro. Enter only fees not added above, or 0 if none.',
+                        '業者に確認後、未計上分のみ入力。なければ 0。',
+                        '核实费用后只填写上方未计入的部分。没有则填 0。',
+                        'Confirma y añade solo lo no incluido arriba. Si no hay nada, escribe 0.',
+                        'Xác nhận và chỉ nhập phí chưa tính ở trên. Nếu không có, nhập 0.',
+                      )}
+                    </small>
+                  </div>
+                )}
                 <input
                   placeholder={terms}
                   aria-label={terms + ' ' + (i + 1)}
@@ -278,10 +318,21 @@ export function QuoteReview({ e, change, language }: Props) {
                   onChange={(ev) => update(i, { extra: ev.target.value })}
                 />
                 <div className="reviewStatus" aria-live="polite">
-                  {issues.length > 0 ? (
+                  {r.remainder === undefined ? (
                     <span>
-                      {t('확인 필요', 'To verify', '要確認', '待核实', 'Por confirmar', 'Cần xác nhận')}{' '}
-                      · {issues.map(label).join(', ')}
+                      {t(
+                        '세금과 기타 비용을 확인하세요.',
+                        'Check tax and other fees.',
+                        '税と諸費用を確認してください。',
+                        '请核实税和其他费用。',
+                        'Verifica impuestos y otros cargos.',
+                        'Kiểm tra thuế và phụ phí.',
+                      )}
+                    </span>
+                  ) : issues.length > 0 ? (
+                    <span>
+                      {t('확인 필요', 'To verify', '要確認', '待核实', 'Por confirmar', 'Cần xác nhận')} ·{' '}
+                      {issues.map(label).join(', ')}
                     </span>
                   ) : r.total !== null ? (
                     <strong>
@@ -312,9 +363,7 @@ export function QuoteReview({ e, change, language }: Props) {
                     </span>
                   )}
                 </div>
-                {prompt && (
-                  <Question key={language + prompt} review={review} index={i} lang={language} />
-                )}
+                {prompt && <Question key={language + prompt} review={review} index={i} lang={language} />}
               </>
             )}
           </section>
@@ -340,8 +389,7 @@ export function QuoteReview({ e, change, language }: Props) {
                   const missed = different.filter((k) => r.excluded.includes(k))
                   return missed.length ? (
                     <p key={i}>
-                      <strong>{companyName(i)}</strong> · {statuses.excluded} —{' '}
-                      {missed.map(label).join(', ')}
+                      <strong>{companyName(i)}</strong> · {statuses.excluded} — {missed.map(label).join(', ')}
                     </p>
                   ) : null
                 })}
@@ -397,8 +445,7 @@ export function QuoteReview({ e, change, language }: Props) {
                         </div>
                         {fees > 0 && (
                           <small>
-                            {amount(base, currency, lang)} + {statuses.extra}{' '}
-                            {amount(fees, currency, lang)}
+                            {amount(base, currency, lang)} + {statuses.extra} {amount(fees, currency, lang)}
                           </small>
                         )}
                       </div>

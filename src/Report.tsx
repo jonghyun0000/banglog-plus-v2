@@ -1,3 +1,9 @@
+import { Followup } from './Followup'
+import { labels as workLabels } from './workText'
+import { WorkStart } from './Work'
+import { HouseHint } from './HouseView'
+import { CapturePreview } from './CaptureTools'
+import { EstimateTools } from './EstimateTools'
 import { asset } from './standalone'
 import { useState, useRef, type MouseEvent } from 'react'
 import { BookMarked, Check, ChevronRight, Crosshair, MapPin, Pipette, TriangleAlert } from 'lucide-react'
@@ -427,6 +433,23 @@ export function Report({
                 {e.actualCode && ' · ' + e.actualCode}
               </p>
             )}
+            {e.outcome && e.done && (
+              <div className="wBanner">
+                <b>
+                  {workLabels(lang).trade} · {guideFor(e.outcome.trade, lang).name}
+                </b>
+                <small>
+                  {e.outcome.cause} · {e.outcome.fix}
+                </small>
+                {(e.diagnosis || e.advice) && (
+                  <small>
+                    {(e.diagnosis?.kind || e.advice?.kind) === e.outcome.trade
+                      ? workLabels(lang).matched
+                      : workLabels(lang).different}
+                  </small>
+                )}
+              </div>
+            )}
             {e.memo && <p>{e.memo}</p>}
             {!danger && !waiting && !advice && (
               <button className="link blue" onClick={manual}>
@@ -470,7 +493,7 @@ export function Report({
                 <button
                   key={o}
                   onClick={() => {
-                    change({ answer: i })
+                    change({ answer: i, follow: undefined })
                     setRestoring(false)
                     setSection(0)
                     if (emergency(kind, i))
@@ -534,6 +557,8 @@ export function Report({
                   </nav>
                   <div className="resultGroup" hidden={section !== 0}>
                     {steps}
+                    {!tailored && <Followup e={e} change={change} />}
+                    <HouseHint e={e} history={history} />
 
                     {!tailored && (
                       <section className="panel">
@@ -586,6 +611,7 @@ export function Report({
                   </div>
                   {!contactOnly && (
                     <div className="resultGroup" hidden={section !== 1}>
+                      {fullWall && e.image && <CapturePreview e={e} change={change} />}
                       {!danger && !country && !contactOnly && (
                         <button className="countryPrompt" onClick={openSettings}>
                           <MapPin size={18} />
@@ -667,6 +693,7 @@ export function Report({
                           change={change}
                         />
                       )}
+                      <WorkStart prices e={e} key={country + trade + e.scope + String(e.answer)} />
                       {!contactOnly && (
                         <div className="panel" id="places">
                           {tailored && (
@@ -699,6 +726,10 @@ export function Report({
                     </div>
                   )}
                   <div className="resultGroup" hidden={section !== 2}>
+                    {!contactOnly && <EstimateTools e={e} change={change} />}
+                    {!contactOnly && (
+                      <WorkStart e={e} key={country + trade + e.scope + String(e.answer) + lang} />
+                    )}
                     <Quotes
                       key={country}
                       e={e}

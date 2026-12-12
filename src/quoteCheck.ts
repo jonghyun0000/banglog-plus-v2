@@ -91,18 +91,22 @@ const labels = {
 export type Item = keyof typeof labels
 export type Coverage = 'included' | 'extra' | 'excluded'
 export type Quote = {
+  extracted?: import('./EstimateTypes').Estimate
   name: string
   cost: string
   extra: string
-  review?: { basis: string; items: Partial<Record<Item, { status: Coverage; fee?: string }>> }
+  review?: {
+    outside?: string
+    basis: string
+    items: Partial<Record<Item, { status: Coverage; fee?: string }>>
+  }
 }
 export function itemsFor(e: Entry): Item[] {
   const kind = getTrade(e.kind, e.answer)
   if (kind === 'leak') return ['detection', 'source', 'dry', 'restore']
   if (kind === 'drain') return ['visit', 'clear', 'flow', 'clean']
   if (kind === 'moisture') return ['moisture', 'dry', 'restore', 'clean']
-  if (['wallpaper', 'tile', 'floor', 'silicone'].includes(kind))
-    return ['prep', 'material', 'labor', 'clean']
+  if (['wallpaper', 'tile', 'floor', 'silicone'].includes(kind)) return ['prep', 'material', 'labor', 'clean']
   return ['visit', 'material', 'labor', 'test']
 }
 export function quoteBasis(e: Entry, country: string) {
@@ -136,7 +140,18 @@ export function checkQuotes(e: Entry, country: string, currency: string) {
     const additional = items.filter((k) => values[k]?.status === 'extra')
     const invalid = additional.filter((k) => !simulateCost(currency, 1, values[k]?.fee || '', '0'))
     const base = simulateCost(currency, 1, row.cost, '0')
+    // Extra tax and work outside the four comparison rows need a confirmed remainder.
+    const verifyRemainder =
+      !!row.extracted &&
+      (row.extracted.taxes !== 'included' ||
+        row.extracted.lines.some(
+          (l) => l.status === 'extra' && (l.item === 'other' || !items.includes(l.item)),
+        ))
+    const remainder = verifyRemainder
+      ? simulateCost(currency, 1, row.review?.outside || '', '0')?.materials
+      : 0
     let total = base?.total ?? null
+    if (remainder === undefined) total = null
     if (stale || missing.length || invalid.length || excluded.length === items.length) total = null
     if (total !== null) {
       // Sum validated minor units. Never treat a missing fee as zero.
@@ -146,12 +161,14 @@ export function checkQuotes(e: Entry, country: string, currency: string) {
       const scale = 10 ** decimals
       const cents = additional.reduce(
         (sum, k) => sum + Math.round(simulateCost(currency, 1, values[k]!.fee!, '0')!.materials * scale),
-        Math.round(total * scale),
+        Math.round(total * scale) + Math.round((remainder ?? 0) * scale),
       )
       total = Number.isSafeInteger(cents) ? cents / scale : null
     }
     return {
       stale,
+      verifyRemainder,
+      remainder,
       values,
       missing,
       excluded,
@@ -170,8 +187,8 @@ export function checkQuotes(e: Entry, country: string, currency: string) {
   const ready = results.length >= 2 && !different.length && results.every((r) => r.total !== null)
   const totals = results.map((r) => r.total ?? 0)
   const digits = currency
-    ? (new Intl.NumberFormat('en', { style: 'currency', currency }).resolvedOptions()
-        .maximumFractionDigits ?? 2)
+    ? (new Intl.NumberFormat('en', { style: 'currency', currency }).resolvedOptions().maximumFractionDigits ??
+      2)
     : 2
   const spread = ready ? Number((Math.max(...totals) - Math.min(...totals)).toFixed(digits)) : null
   return { items, basis, results, different, spread }

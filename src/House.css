@@ -1,0 +1,351 @@
+.hfPage {
+  max-width: 750px;
+  margin: 0 auto;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+  padding: 24px 0 58px;
+}
+.hfPage h1 {
+  font-size: clamp(27px, 5vw, 35px);
+}
+.hfPage h3 {
+  font-size: 18px;
+}
+.hfPage p,
+.hfForm p,
+.hfHint p {
+  font-size: 15px;
+}
+.hfPage .hfBack {
+  justify-self: start;
+}
+.hfLine,
+.hfAction,
+.hfUpload,
+.hfAlert,
+.hfRemove,
+.hfPrivacy {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.hfLine {
+  justify-content: space-between;
+  gap: 10px;
+}
+.hfLine > * {
+  min-width: 0;
+}
+.hfLine > .hfAction,
+.hfLine > .btn {
+  flex-shrink: 0;
+  white-space: normal;
+  max-width: 60%;
+}
+.hfPrivacy {
+  margin-top: -7px;
+  align-items: flex-start;
+}
+.hfPrivacy svg {
+  margin-top: 3px;
+}
+.hfAction,
+.hfUpload,
+.hfRemove {
+  font-size: 14px;
+  font-weight: 620;
+  min-height: 38px;
+  color: var(--dark);
+}
+.hfAction:hover,
+.hfUpload:hover,
+.hfRemove:hover {
+  text-decoration: underline;
+}
+.hfTabs {
+  background: #edf1f7;
+  display: flex;
+  border-radius: 13px;
+  padding: 4px;
+  gap: 3px;
+}
+.hfTabs button {
+  min-width: 0;
+  flex: 1;
+  padding: 10px 5px;
+  min-height: 42px;
+  color: #475975;
+  border-radius: 10px;
+  font-size: 14px;
+  font-weight: 600;
+}
+.hfTabs button[aria-pressed='true'] {
+  background: white;
+  box-shadow: 0 1px 4px #2142791a;
+  color: #184ec1;
+  font-weight: 720;
+}
+.hfEmpty {
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+  padding: 42px 24px;
+  text-align: center;
+  border-radius: 18px;
+  border: 1px dashed #c9d7ee;
+  color: #5078c3;
+  background: #f7faff;
+}
+.hfEmpty p {
+  max-width: 32ch;
+}
+.hfAlert {
+  color: #1856b4;
+  background: var(--soft);
+  padding: 13px 16px;
+  border-radius: 12px;
+  font-size: 14px;
+  text-align: start;
+  font-weight: 600;
+}
+.hfAlert svg:last-child {
+  margin-left: auto;
+}
+.hfCard {
+  padding: 13px 20px 18px;
+  border: 1px solid var(--line);
+  border-radius: 17px;
+  background: white;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 7px;
+  color: #33435c;
+  font-size: 15px;
+  line-height: 1.55;
+}
+.hfCard h3 {
+  color: #142136;
+}
+.hfCard > .hfAction {
+  justify-self: start;
+}
+.hfCard details {
+  margin-top: 4px;
+  padding-top: 10px;
+}
+.hfCard textarea {
+  margin-top: 10px;
+  min-height: 120px;
+}
+.hfDate {
+  display: inline-block;
+  font-variant-numeric: tabular-nums;
+  font-weight: 580;
+  color: #475975;
+}
+.hfSoon {
+  color: #a34e00;
+  background: #fff2dd;
+  border-radius: 7px;
+  padding: 1px 6px;
+}
+.hfRecent {
+  margin-top: 14px;
+}
+.hfRecent .hfLine {
+  padding: 16px 0;
+  border-bottom: 1px solid var(--line);
+}
+.hfRecent button {
+  text-align: start;
+  line-height: 1.5;
+}
+.hfRecent b {
+  font-weight: 650;
+}
+.hfForm {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+}
+.hfForm .btn {
+  white-space: normal;
+  padding: 10px;
+}
+.hfForm label > select {
+  margin-top: 6px;
+  display: block;
+}
+.hfFields,
+.hfPair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  align-items: end;
+}
+.hfFields > label {
+  min-width: 0;
+}
+.hfForm textarea {
+  min-height: 70px;
+}
+.hfForm input[type='date'] {
+  appearance: none;
+  min-height: 48px;
+  max-width: 100%;
+  display: block;
+}
+.hfRemove {
+  justify-self: center;
+  color: #a43939;
+  justify-content: center;
+}
+.hfPage > .hfRemove {
+  font-weight: 520;
+  color: #657182;
+  margin-top: 10px;
+}
+.hfForm [role='alert'],
+.hfPage [role='alert'] {
+  color: #a43939;
+}
+.hfPhoto img {
+  width: 100%;
+  max-height: 230px;
+  object-fit: contain;
+  border-radius: 12px;
+  background: #f4f7fb;
+  margin-top: 7px;
+}
+.hfUpload {
+  position: relative;
+  cursor: pointer;
+}
+.hfUpload input[type='file'] {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  width: 100%;
+  height: 100%;
+  cursor: pointer;
+  overflow: hidden;
+  margin: 0;
+}
+.hfUpload:focus-within {
+  outline: 3px solid #65a2fc;
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+.hfSheet {
+  border: 1px solid var(--line);
+  background: white;
+  padding: 16px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 13px;
+  font-size: 14px;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+  border-radius: 12px;
+}
+.hfSheet .hfPair {
+  align-items: start;
+  gap: 18px;
+  border-block: 1px solid var(--line);
+  padding-block: 14px;
+}
+.hfSheet img {
+  width: 100%;
+  height: 150px;
+  object-fit: contain;
+  display: block;
+  margin: 8px 0;
+}
+.hfSheet p {
+  white-space: pre-wrap;
+  margin-top: 7px;
+}
+.hfPrint {
+  display: none;
+}
+.hfHint {
+  margin-block: 12px;
+  background: var(--soft);
+  padding: 14px;
+  border: 0;
+  border-radius: 12px;
+}
+.hfHint summary {
+  font-weight: 650;
+  color: var(--dark);
+}
+.hfHint p,
+.hfHint small {
+  margin-top: 7px;
+}
+@media (max-width: 500px) {
+  .hfPage {
+    gap: 14px;
+    padding-top: 14px;
+  }
+  .hfCard {
+    padding: 10px 15px 16px;
+  }
+  .hfLine > .hfAction,
+  .hfLine > .btn {
+    max-width: 53%;
+  }
+  .hfTabs button {
+    font-size: 13.5px;
+  }
+  .hfForm .hfPair {
+    grid-template-columns: 1fr;
+  }
+}
+@media print {
+  body.hfPrinting,
+  html:has(body.hfPrinting) {
+    display: block !important;
+    overflow: visible !important;
+    height: auto !important;
+    min-height: 0 !important;
+    background: white !important;
+    padding: 0 !important;
+    margin: 0 !important;
+  }
+  body.hfPrinting > :not(.hfPrint),
+  body.hfPrinting dialog,
+  body.hfPrinting dialog::backdrop {
+    display: none !important;
+  }
+  body.hfPrinting > .hfPrint {
+    display: block !important;
+  }
+  .hfPrint .hfSheet {
+    max-width: 182mm;
+    font-size: 11pt;
+    border: 0;
+    margin: auto;
+    padding: 5mm;
+  }
+  .hfPrint .hfSheet h2 {
+    font-size: 20pt;
+  }
+  .hfPrint .hfSheet p,
+  .hfPrint .hfSheet small {
+    font-size: 10pt;
+  }
+  .hfPrint .hfSheet img {
+    height: 72mm;
+  }
+  .hfPrint .hfPair {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media screen and (min-width: 850px) {
+  main.wrap:has(.hfPage) {
+    width: min(100%, 860px);
+    padding-inline: 32px;
+  }
+}

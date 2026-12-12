@@ -1,5 +1,8 @@
 import { useState, useRef } from 'react'
-import { ImagePlus, Columns2 } from 'lucide-react'
+import { CompareHighlight } from './CaptureCompare'
+import { CameraCapture } from './CameraCapture'
+import { asset } from './standalone'
+import { ImagePlus, Columns2, Camera } from 'lucide-react'
 import { prepare, type Entry } from './state'
 import { useLocale } from './locale'
 
@@ -8,7 +11,21 @@ export function Tracking({ e, change }: { e: Entry; change: (data: Partial<Entry
   const [position, setPosition] = useState(50),
     [error, setError] = useState(false)
   const input = useRef<HTMLInputElement>(null)
+  const [camera, openCamera] = useState(false)
+  const [revision, newRevision] = useState(0)
   const compare = !!e.afterPhoto
+  async function choose(file: File) {
+    openCamera(false)
+    try {
+      const image = await prepare(file)
+      change({ afterPhoto: image })
+      newRevision((n) => n + 1)
+      setError(false)
+      setPosition(50)
+    } catch {
+      setError(true)
+    }
+  }
   const water = e.kind === 'leak' || e.kind === 'moisture' || (e.kind === 'wallpaper' && e.answer === 1)
   if (!e.image) return null
   return (
@@ -56,7 +73,7 @@ export function Tracking({ e, change }: { e: Entry; change: (data: Partial<Entry
         <>
           <div className="sliderPhotos">
             <img
-              src={e.image}
+              src={asset(e.image)}
               alt={t(
                 '처음 사진',
                 'Original photo',
@@ -108,7 +125,19 @@ export function Tracking({ e, change }: { e: Entry; change: (data: Partial<Entry
               'Kéo vạch để so sánh. Góc chụp và khoảng cách khác nhau có thể làm kích thước trông khác đi.',
             )}
           </small>
+          <CompareHighlight key={revision} before={asset(e.image)} after={e.afterPhoto!} />
         </>
+      )}
+      {camera && (
+        <CameraCapture
+          close={() => openCamera(false)}
+          onFile={(file) => void choose(file)}
+          pick={() => {
+            openCamera(false)
+            input.current?.click()
+          }}
+          alignPhoto={asset(e.image)}
+        />
       )}
       <input
         hidden
@@ -126,18 +155,21 @@ export function Tracking({ e, change }: { e: Entry; change: (data: Partial<Entry
         onChange={async (ev) => {
           const file = ev.target.files?.[0]
           ev.target.value = ''
-          if (!file) return
-          try {
-            const image = await prepare(file)
-            change({ afterPhoto: image })
-            setError(false)
-            setPosition(50)
-          } catch {
-            setError(true)
-          }
+          if (file) await choose(file)
         }}
       />
       <div className="row noPrint">
+        <button type="button" className="link blue" onClick={() => openCamera(true)}>
+          <Camera size={17} />
+          {t(
+            '같은 구도로 촬영',
+            'Match framing',
+            '同じ構図で撮影',
+            '按原构图拍照',
+            'Repetir encuadre',
+            'Chụp cùng góc',
+          )}
+        </button>
         <button className="link blue" onClick={() => input.current?.click()}>
           <ImagePlus size={17} />
           {compare

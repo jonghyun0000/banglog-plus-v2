@@ -1,3 +1,4 @@
+import { followQuestion } from './follow'
 import { displayLength } from './units'
 import { getTrade } from './guide'
 import { guideFor } from './guideLocale'
@@ -36,6 +37,7 @@ export function draft(e: Entry, lang: Lang, country: string, tailored: boolean, 
     ),
     issue,
     e.answer >= 0 && !tailored ? guide.options[e.answer] : '',
+    !tailored && e.follow !== undefined ? followQuestion(e, lang)?.selected : '',
     water
       ? t(
           '물의 유입 원인을 먼저 확인하고, 원인 수리와 마감 복구를 구분해 주세요.',

@@ -28,6 +28,9 @@ export type Entry = {
   actualCode?: string
   memo?: string
   done?: boolean
+  visitPrep?: import('./EstimateTypes').VisitPrep
+  outcome?: Omit<import('./workModel').Visit, 'total'>
+  follow?: number
   quotes?: import('./quoteCheck').Quote[]
 }
 export function entry(kind: Kind, source: Entry['source'], note = ''): Entry {

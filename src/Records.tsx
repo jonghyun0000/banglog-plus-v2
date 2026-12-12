@@ -1,3 +1,6 @@
+import { labels } from './workText'
+import { kinds, type Kind } from './guide'
+import { guideFor } from './guideLocale'
 import { useState } from 'react'
 import { Copy } from 'lucide-react'
 import { useLocale, entryCurrency, langs, names, type Lang, tag } from './locale'
@@ -47,7 +50,8 @@ export function SaveDialog({
     [photo, setPhoto] = useState(previouslySavedPhotos),
     [error, setError] = useState(''),
     [saving, setSaving] = useState(false)
-  const { t, recordError, country, saveLabel } = useLocale()
+  const { t, recordError, country, saveLabel, lang } = useLocale()
+  const l = labels(lang)
   const currency = entryCurrency(copy, country)
   return (
     <Modal title={saveLabel} close={close}>
@@ -60,6 +64,7 @@ export function SaveDialog({
           try {
             await save({
               ...copy,
+              outcome: copy.done ? copy.outcome : undefined,
               currency: currency || undefined,
               image: photo || e.source === 'example' ? e.image : undefined,
               afterPhoto: photo ? e.afterPhoto : undefined,
@@ -81,14 +86,7 @@ export function SaveDialog({
           )}
         </small>
         <label>
-          {t(
-            '공간 이름',
-            'Room or area',
-            '場所',
-            '房间或位置',
-            'Habitación o zona',
-            'Phòng hoặc khu vực',
-          )}
+          {t('공간 이름', 'Room or area', '場所', '房间或位置', 'Habitación o zona', 'Phòng hoặc khu vực')}
           <input
             maxLength={45}
             value={copy.room || ''}
@@ -120,6 +118,58 @@ export function SaveDialog({
         </label>
         {copy.done && (
           <>
+            <details className="workCard">
+              <summary>{l.audit}</summary>
+              <label>
+                {l.trade}
+                <select
+                  value={copy.outcome?.trade || ''}
+                  onChange={(event) =>
+                    setCopy({
+                      ...copy,
+                      outcome: event.target.value
+                        ? {
+                            trade: event.target.value as Kind,
+                            cause: copy.outcome?.cause || '',
+                            fix: copy.outcome?.fix || '',
+                          }
+                        : undefined,
+                    })
+                  }
+                >
+                  <option value="">—</option>
+                  {kinds.map((k) => (
+                    <option key={k} value={k}>
+                      {guideFor(k, lang).name}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              {copy.outcome && (
+                <>
+                  <label>
+                    {l.cause}
+                    <input
+                      maxLength={160}
+                      value={copy.outcome.cause}
+                      onChange={(event) =>
+                        setCopy({ ...copy, outcome: { ...copy.outcome!, cause: event.target.value } })
+                      }
+                    />
+                  </label>
+                  <label>
+                    {l.fix}
+                    <input
+                      maxLength={240}
+                      value={copy.outcome.fix}
+                      onChange={(event) =>
+                        setCopy({ ...copy, outcome: { ...copy.outcome!, fix: event.target.value } })
+                      }
+                    />
+                  </label>
+                </>
+              )}
+            </details>
             <Currency e={copy} change={(patch) => setCopy({ ...copy, ...patch })} />
             <label>
               {t('실제 지출', 'Amount paid', '支払額', '实际支出', 'Importe pagado', 'Chi phí thực tế')}{' '}
@@ -228,13 +278,7 @@ export function Quotes({
             'Yêu cầu kiểm tra',
           )}
         </h2>
-        <RepairSheet
-          e={e}
-          language={language}
-          country={country}
-          text={text}
-          contactOnly={contactOnly}
-        />
+        <RepairSheet e={e} language={language} country={country} text={text} contactOnly={contactOnly} />
       </div>
       <label className="draftLanguage noPrint">
         {t(

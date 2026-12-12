@@ -1,0 +1,181 @@
+.report .panel.estimateTools,
+.estimateTools {
+  padding: 3px 18px;
+  min-width: 0;
+}
+.estimateTools details {
+  padding: 0;
+}
+.estimateTools details:first-child,
+.estimateOriginal {
+  border-top: 0;
+}
+.estimateTools summary {
+  display: flex;
+  align-items: center;
+  padding: 15px 0;
+  color: #273852;
+  font-size: 15px;
+  font-weight: 620;
+  gap: 10px;
+  list-style: none;
+  line-height: 1.45;
+}
+.estimateTools summary::-webkit-details-marker {
+  display: none;
+}
+.estimateTools summary svg {
+  color: var(--blue);
+  flex-shrink: 0;
+}
+.estimateTools summary::after {
+  margin: 0 5px 3px auto;
+  content: '';
+  height: 7px;
+  width: 7px;
+  border: solid #6c7e98;
+  border-width: 0 1.7px 1.7px 0;
+  transform: rotate(45deg);
+  flex-shrink: 0;
+}
+.estimateTools details[open] summary::after {
+  transform: rotate(225deg);
+  margin-top: 5px;
+}
+.estimateTools summary span {
+  font-size: 12px;
+  color: var(--blue);
+}
+.estStack {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+  padding-bottom: 18px;
+}
+.estStack > small,
+.panel .estimateRows small {
+  margin: 0;
+}
+.estStack > label {
+  font-size: 14px;
+}
+.estStack input[type='file'] {
+  display: block;
+  font-size: 14px;
+  color: #495872;
+  max-width: 100%;
+  line-height: 1.4;
+}
+.estStack input::file-selector-button {
+  padding: 11px;
+  border: 0;
+  border-radius: 10px;
+  background: #edf4ff;
+  margin-right: 8px;
+  color: #2451aa;
+  font: inherit;
+  cursor: pointer;
+}
+.estStack textarea {
+  font-size: 15px;
+}
+.estStack a {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  font-size: 14px;
+}
+.estStack i {
+  width: 25px;
+  height: 25px;
+  flex-shrink: 0;
+  border-radius: 6px;
+  border: 1px solid #0001;
+}
+.estStack [role='alert'],
+.estimateRows ul {
+  background: #fff8ed;
+  color: #875111;
+  padding: 11px 12px;
+  border-radius: 9px;
+}
+.estimateOriginal {
+  padding: 0;
+  margin: 10px 0;
+}
+.estimateOriginal summary {
+  font-size: 14px;
+  color: var(--blue);
+}
+.estimateRows {
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+.estimateRows > div {
+  display: flex;
+  justify-content: space-between;
+  border-bottom: 1px solid var(--line);
+  align-items: center;
+  gap: 8px;
+  padding: 9px 0;
+  line-height: 1.5;
+}
+.estimateRows > div b {
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  max-width: 48%;
+}
+.estimateRows small {
+  display: block;
+  font-size: 12px;
+}
+.estimateRows ul {
+  list-style: disc;
+  padding-left: 27px;
+  margin: 8px 0 0;
+  line-height: 1.6;
+  font-size: 13px;
+}
+.sampleChoice > div {
+  display: grid;
+  gap: 6px;
+  grid-template-columns: repeat(auto-fit, minmax(min(120px, 100%), 1fr));
+  margin: 9px 0;
+  max-height: 235px;
+  overflow: auto;
+  padding: 3px;
+}
+.sampleChoice button[aria-pressed] {
+  display: flex;
+  gap: 8px;
+  min-height: 44px;
+  align-items: center;
+  text-align: left;
+  border: 1px solid var(--line);
+  padding: 7px;
+  font-size: 13px;
+  color: #32445c;
+  line-height: 1.4;
+  border-radius: 10px;
+  overflow-wrap: anywhere;
+}
+.sampleChoice button[aria-pressed='true'] {
+  background: #eff5ff;
+  border-color: var(--blue);
+  color: #214d99;
+  opacity: 1;
+}
+.sampleChoice a {
+  padding: 4px 0;
+}
+.sampleProgress {
+  padding: 14px;
+  border-radius: 12px;
+  background: #f6f9fd;
+}
+.sampleProgress select {
+  margin-top: 7px;
+}
+.sampleProgress .quoteInputs {
+  margin: 0;
+}
