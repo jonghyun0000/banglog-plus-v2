@@ -1,0 +1,74 @@
+{
+  "wallpaper": {
+    "model": "gpt-6.3-astra",
+    "ms": 2425,
+    "diagnosis": {
+      "kind": "wallpaper",
+      "condition": "clear",
+      "title": "벽지가 찢어졌어요",
+      "observation": "벽지 표면이 끊기고 찢어진 가장자리가 보여요.",
+      "box": [
+        45.7,
+        27.5,
+        40.8,
+        30.5
+      ],
+      "tone": "베이지",
+      "texture": "직물",
+      "followUp": "뜯어진 조각이 남아 있나요?",
+      "reason": "첫 사진 가운데의 표면을 기준으로 판단했어요. 실제 깊이와 크기는 직접 확인해 주세요.",
+      "sign": "wallpaper_tear",
+      "quality": "clear",
+      "reported": "none",
+      "hazard": "none"
+    }
+  },
+  "leak": {
+    "model": "gpt-6.3-astra",
+    "ms": 2540,
+    "diagnosis": {
+      "condition": "inspect",
+      "box": [
+        0,
+        9.5,
+        89.5,
+        54.5
+      ],
+      "tone": "화이트",
+      "texture": "잔엠보",
+      "kind": "leak",
+      "title": "물이 스며든 경로를 확인해 주세요",
+      "reason": "사진만으로 물이 시작된 위치나 원인을 특정할 수 없어요.",
+      "followUp": "젖은 곳에서 떨어져 관리실에 알려 주세요. 지금도 물이 떨어지거나 얼룩이 커지나요?",
+      "observation": "천장에 물이 번진 듯한 얼룩이 보여요.",
+      "sign": "ceiling_water_mark",
+      "quality": "clear",
+      "reported": "none",
+      "hazard": "damp"
+    }
+  },
+  "drain": {
+    "model": "gpt-6.3-astra",
+    "ms": 2649,
+    "diagnosis": {
+      "condition": "inspect",
+      "box": [
+        0,
+        18,
+        100,
+        82
+      ],
+      "tone": "그레이",
+      "texture": "무지",
+      "kind": "drain",
+      "title": "배수 상태를 확인해 주세요",
+      "reason": "물이 고인 모습만으로 막힌 지점이나 역류 원인을 알 수 없어요.",
+      "followUp": "해당 설비 사용을 멈추고 고인 물에 닿지 마세요. 한 곳에서만 생기나요, 여러 곳에서 동시에 생기나요?",
+      "observation": "배수구 주변에 물이 고여 보여요.",
+      "sign": "drain_pool",
+      "quality": "clear",
+      "reported": "none",
+      "hazard": "damp"
+    }
+  }
+}

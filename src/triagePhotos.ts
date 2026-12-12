@@ -1,0 +1,201 @@
+import type { Diagnosis } from './diagnosis'
+import type { Phrases } from './triageAdvice'
+
+// Visible signs are kept separate from symptoms in a written note.
+export const surfaces = {
+  wallpaper_tear: [
+    'Torn wallpaper|A break with a torn edge is visible in the wallpaper.|Do you still have the loose piece?',
+    '壁紙の破れ|表面が切れ、破れた縁が見えます。|破れた部分は残っていますか？',
+    '墙纸撕裂|墙纸表面可见断裂和撕开的边缘。|撕下的碎片还在吗？',
+    'Papel pintado rasgado|Se aprecia una rotura con el borde rasgado.|¿Conservas el trozo desprendido?',
+    'Giấy dán tường bị rách|Có thể thấy đường rách và mép giấy bị xé.|Bạn còn giữ mảnh bị rách không?',
+  ],
+  wallpaper_lift: [
+    'Peeling wallpaper|An edge appears to be lifting away from the wall.|Are there damp patches or stains nearby?',
+    '壁紙の浮き|壁から端が浮いているように見えます。|周りに湿気や染みはありますか？',
+    '墙纸翘边|墙纸边缘似乎与墙面分离。|周围是否潮湿或有污渍？',
+    'Papel pintado despegado|Un borde parece separado de la pared.|¿Hay humedad o manchas alrededor?',
+    'Giấy dán tường bị bong|Mép giấy có vẻ tách khỏi tường.|Xung quanh có ẩm hoặc vết ố không?',
+  ],
+  floor_scratch: [
+    'Possible floor scratch|A line on the floor differs from the surrounding grain.|Is it on the surface or is there a deeper groove?',
+    '床の擦り傷|周囲の模様と違う線が床に見えます。|表面の傷ですか、深く削れていますか？',
+    '地板疑似划伤|地面有一道与周围纹理不同的线。|只是表面划痕，还是有较深凹槽？',
+    'Posible arañazo en el suelo|Se ve una línea distinta de la veta del suelo.|¿Es superficial o hay un surco profundo?',
+    'Sàn có thể bị trầy|Có đường khác với vân sàn xung quanh.|Chỉ xước bề mặt hay có rãnh sâu?',
+  ],
+  floor_dent: [
+    'Possible floor dent|Part of the floor looks lower than the area around it.|Is the surrounding floor raised or loose?',
+    '床のへこみ|一部が周囲より低く見えます。|周りにも浮きやぐらつきがありますか？',
+    '地板疑似凹陷|局部地面看起来比周围低。|周围是否翘起或松动？',
+    'Posible abolladura|Una zona del suelo parece más baja que el resto.|¿Hay piezas levantadas o sueltas alrededor?',
+    'Sàn có thể bị lõm|Một phần sàn có vẻ thấp hơn xung quanh.|Sàn gần đó có bị phồng hoặc lỏng không?',
+  ],
+  tile_chip: [
+    'Chipped tile|A small section of the tile surface appears to be missing.|Are nearby tiles also cracked?',
+    'タイルの欠け|表面の一部が欠けているように見えます。|隣のタイルにもひびがありますか？',
+    '瓷砖缺角|部分砖面似乎已脱落。|附近的砖也有裂纹吗？',
+    'Baldosa desconchada|Parece faltar una pequeña parte de la superficie.|¿También hay grietas en las piezas cercanas?',
+    'Gạch bị mẻ|Một phần nhỏ bề mặt gạch có vẻ bị bong mất.|Các viên bên cạnh có nứt không?',
+  ],
+  tile_crack: [
+    'Possible tile crack|A fracture-like line runs across the tile.|Does it continue across more than one tile?',
+    'タイルのひび|表面を横切るひびのような線があります。|別のタイルまで続いていますか？',
+    '瓷砖疑似开裂|砖面上有一条疑似裂纹的线。|裂纹是否延伸到其他砖？',
+    'Posible grieta en la baldosa|Una línea similar a una grieta atraviesa la pieza.|¿Se extiende a otras piezas?',
+    'Gạch có thể bị nứt|Có đường giống vết nứt chạy ngang viên gạch.|Vết này có lan sang các viên khác không?',
+  ],
+  silicone_gap: [
+    'Gap along the sealant|The sealant appears to be separating from the joint.|Does water get into the gap?',
+    'シーリングの隙間|接合面からシーリングが離れて見えます。|隙間に水が入りますか？',
+    '密封胶出现缝隙|密封胶似乎已与接合面分离。|缝隙里会进水吗？',
+    'Hueco en el sellador|El sellador parece separado de la junta.|¿Entra agua por el hueco?',
+    'Khe hở ở keo trám|Keo có vẻ tách khỏi bề mặt mối nối.|Nước có lọt qua khe không?',
+  ],
+  silicone_crack: [
+    'Cracked sealant|A split appears along the sealant bead.|How long is the split, and is it damp nearby?',
+    'シーリングのひび|シーリングに沿って割れ目が見えます。|割れ目の長さと周囲の湿り具合はどうですか？',
+    '密封胶开裂|沿密封胶可见开裂痕迹。|裂口多长，周围潮湿吗？',
+    'Sellador agrietado|Se aprecia una fisura a lo largo del sellador.|¿Cuánto mide y hay humedad alrededor?',
+    'Keo trám bị nứt|Có vết tách dọc theo đường keo.|Vết nứt dài bao nhiêu, gần đó có ẩm không?',
+  ],
+} as const satisfies Record<string, Phrases>
+
+export const seen = {
+  ceiling_water_mark: [
+    'A water-like stain is visible on the ceiling.',
+    '天井に水が染みたような跡が見えます。',
+    '天花板上有疑似水渍的痕迹。',
+    'Se aprecia una posible mancha de agua en el techo.',
+    'Trên trần có vết giống vết nước loang.',
+  ],
+  water_drip: [
+    'There are signs of droplets or water running down a surface.',
+    '水滴や水が流れたような跡が見えます。',
+    '可见水珠或水流过的痕迹。',
+    'Se ven indicios de gotas o agua escurriendo.',
+    'Có dấu hiệu nước đọng thành giọt hoặc chảy xuống.',
+  ],
+  drain_pool: [
+    'Water appears to be pooling near a drain.',
+    '排水口の周りに水がたまって見えます。',
+    '排水口附近似乎有积水。',
+    'Parece haber agua estancada junto al desagüe.',
+    'Nước có vẻ đọng quanh miệng cống.',
+  ],
+  drain_backflow: [
+    'There may be overflow around the drain.',
+    '排水口の周りに水があふれたような跡があります。',
+    '排水口附近疑似有溢水痕迹。',
+    'Hay indicios de desbordamiento junto al desagüe.',
+    'Có dấu hiệu nước tràn quanh miệng cống.',
+  ],
+  heater: [
+    'A heating appliance or controller is visible.',
+    '暖房機器または操作盤が見えます。',
+    '照片中可见供暖设备或控制器。',
+    'Se ve un equipo de calefacción o un controlador.',
+    'Có thể thấy máy sưởi hoặc bộ điều khiển.',
+  ],
+  electrical_fixture: [
+    'An electrical fitting or light is visible.',
+    '電気設備または照明が見えます。',
+    '照片中可见电气设备或灯具。',
+    'Se ve un dispositivo eléctrico o una lámpara.',
+    'Có thể thấy thiết bị điện hoặc đèn.',
+  ],
+  fixture_damage: [
+    'A fitting or appliance appears damaged.',
+    '設備や部品に傷みが見えます。',
+    '设备或部件上可见损坏痕迹。',
+    'Un accesorio o aparato parece dañado.',
+    'Thiết bị hoặc phụ kiện có dấu hiệu hỏng.',
+  ],
+  window_damage: [
+    'There are signs of damage to the window or frame.',
+    '窓や枠に傷みが見えます。',
+    '窗户或窗框有损坏痕迹。',
+    'Se ven daños en la ventana o el marco.',
+    'Có dấu hiệu hỏng ở cửa sổ hoặc khung.',
+  ],
+  pest_trace: [
+    'There may be signs of pests. A photo alone cannot identify a species.',
+    '害虫の痕跡かもしれません。写真だけでは種類は分かりません。',
+    '疑似有虫害痕迹，仅凭照片无法确定种类。',
+    'Hay posibles indicios de plagas. La foto no identifica la especie.',
+    'Có dấu hiệu nghi là côn trùng. Không thể xác định loài chỉ bằng ảnh.',
+  ],
+  moisture: [
+    'There are signs of possible dampness in the photo or description.',
+    '写真または説明に湿気を疑う手がかりがあります。',
+    '照片或描述中有疑似受潮的迹象。',
+    'La foto o el relato sugieren humedad.',
+    'Ảnh hoặc mô tả có dấu hiệu ẩm.',
+  ],
+  dark_spots: [
+    'Dark spots may be present. A photo cannot confirm mould.',
+    '黒い斑点が疑われます。写真ではカビと断定できません。',
+    '疑似有深色斑点，照片无法确认是否为霉菌。',
+    'Puede haber manchas oscuras. La foto no confirma que sean moho.',
+    'Có thể có đốm sẫm. Không thể kết luận là nấm mốc chỉ bằng ảnh.',
+  ],
+} as const satisfies Record<string, Phrases>
+
+export const retakeText = {
+  clear: [
+    'The location of the damage is unclear.',
+    '傷みの場所を特定できません。',
+    '无法定位破损处。',
+    'No se distingue la zona afectada.',
+    'Chưa xác định được vị trí hư hỏng.',
+  ],
+  blur: [
+    'The photo is too blurred to see the edges.',
+    '写真がぼやけ、境界が見えません。',
+    '照片模糊，边缘不清。',
+    'El desenfoque impide ver los bordes.',
+    'Ảnh mờ nên không thấy rõ đường viền.',
+  ],
+  lighting: [
+    'Darkness or glare obscures the surface.',
+    '暗さや反射で表面が見えません。',
+    '太暗或反光导致表面不清。',
+    'La oscuridad o los reflejos ocultan la superficie.',
+    'Bề mặt bị tối hoặc lóa.',
+  ],
+  obstructed: [
+    'An object blocks the affected area.',
+    '問題の箇所が隠れています。',
+    '问题部位被遮挡。',
+    'Un objeto tapa la zona.',
+    'Vị trí bị che khuất.',
+  ],
+  unrelated: [
+    'The home issue is not visible in this photo.',
+    '写真では住まいの問題箇所が見えません。',
+    '这张照片中看不到家中问题部位。',
+    'La foto no muestra el problema de la vivienda.',
+    'Ảnh chưa cho thấy vấn đề trong nhà.',
+  ],
+  no_damage: [
+    'No distinct damage is visible in this photo.',
+    'この写真では明確な傷みを確認できません。',
+    '照片中看不出明确的破损。',
+    'No se distingue un daño claro en esta foto.',
+    'Ảnh chưa cho thấy hư hỏng rõ ràng.',
+  ],
+  mismatch: [
+    'The two views may show different areas.',
+    '二枚が同じ箇所か確認できません。',
+    '两张照片可能不是同一位置。',
+    'Las fotos pueden corresponder a zonas distintas.',
+    'Hai ảnh có thể không cùng vị trí.',
+  ],
+  uncertain: [
+    'The photo does not show enough detail to classify the issue.',
+    '問題の種類を判断するには情報が不足しています。',
+    '照片细节不足，无法判断问题类型。',
+    'La foto no tiene detalle suficiente para clasificar el problema.',
+    'Ảnh chưa đủ chi tiết để phân loại vấn đề.',
+  ],
+} as const satisfies Record<NonNullable<Diagnosis['quality']>, Phrases>

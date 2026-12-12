@@ -1,0 +1,169 @@
+.sheetTrigger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-height: 42px;
+  padding: 0 12px;
+  font-size: 14px;
+  font-weight: 650;
+  border-radius: 10px;
+  background: var(--soft);
+  color: var(--dark);
+}
+.sheetTrigger:hover {
+  background: #e1ecff;
+}
+.requestPreview {
+  display: grid;
+  gap: 15px;
+  margin-top: 12px;
+  grid-template-columns: minmax(0, 1fr);
+}
+.requestPreview .requestPage {
+  padding: 16px;
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+.requestPage {
+  font-size: 13px;
+  line-height: 1.5;
+  color: #172132;
+  text-align: left;
+  overflow-wrap: anywhere;
+  letter-spacing: -0.01em;
+}
+.requestPage .requestStamp,
+.requestPage .requestMeta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px;
+}
+.requestPage .requestStamp {
+  color: #174fc6;
+  border-bottom: 2px solid #2464ed;
+  padding-bottom: 0.6em;
+}
+.requestPage .requestMeta {
+  color: #475c79;
+  margin-top: 0.3em;
+}
+.requestPage h2 {
+  font-size: 1.5em;
+  line-height: 1.3;
+  margin: 1em 0 0.2em;
+  font-weight: 740;
+}
+.requestPage .requestMessage {
+  white-space: pre-wrap;
+  margin: 1.3em 0;
+  line-height: 1.65;
+}
+.requestPage table {
+  width: 100%;
+  table-layout: fixed;
+  border-collapse: collapse;
+  font-size: 0.92em;
+}
+.requestPage tr,
+.requestPage .requestReply {
+  break-inside: avoid;
+}
+.requestPage th,
+.requestPage td {
+  border: 1px solid #b6c5da;
+  text-align: left;
+  padding: 0.55em 0.45em;
+}
+.requestPage th:first-child {
+  width: 42%;
+}
+.requestPage thead th {
+  color: #174790;
+  background: #eef5fd;
+  font-weight: 690;
+}
+.requestPage tbody th {
+  font-weight: 520;
+}
+.requestPage .requestReply {
+  margin-top: 1.5em;
+}
+.requestPage .requestReply div {
+  height: 2.2em;
+  border-bottom: 1px solid #bac7d7;
+}
+.requestPrint {
+  display: none;
+}
+@media print {
+  body.printingRequest,
+  html:has(body.printingRequest) {
+    display: block !important;
+    background: white !important;
+    color: black;
+    margin: 0 !important;
+    padding: 0 !important;
+    overflow: visible !important;
+    height: auto !important;
+    min-height: 0 !important;
+  }
+  body.printingRequest > :not(.requestPrint),
+  body.printingRequest dialog,
+  body.printingRequest dialog::backdrop {
+    display: none !important;
+  }
+  body.printingRequest > .requestPrint {
+    display: block !important;
+  }
+  .requestPrint .requestPage {
+    font-size: 11pt;
+    padding: 4mm;
+    max-width: 182mm;
+    margin: auto;
+  }
+  .requestPrint .requestPage h2 {
+    font-size: 21pt;
+  }
+  .requestPrint .requestStamp {
+    font-size: 13pt;
+  }
+  .requestPrint .requestPage.requestCompact {
+    font-size: 10pt;
+  }
+  .requestPrint .requestCompact .requestMessage {
+    line-height: 1.4;
+  }
+  .requestPrint .requestPage .requestMessage {
+    orphans: 2;
+    widows: 2;
+  }
+}
+.requestIllustration {
+  margin: 0 0 1.2em;
+  break-inside: avoid;
+}
+.requestIllustration figcaption {
+  color: #475c79;
+  font-size: 0.89em;
+  margin-top: 0.4em;
+}
+@media print {
+  .requestPrint .requestIllustration {
+    display: flex;
+    gap: 5mm;
+    align-items: center;
+  }
+  .requestPrint .requestIllustration svg {
+    width: 87mm !important;
+    max-width: 58%;
+    height: auto;
+  }
+  .requestPrint .requestIllustration figcaption {
+    flex: 1;
+    line-height: 1.5;
+  }
+}

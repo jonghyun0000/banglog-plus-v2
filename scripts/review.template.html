@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="LOGO_URI"><title>Banglog Plus · Astra 6.3</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f6f8fc;color:#101a31;font:15px/1.5 system-ui,-apple-system,"Apple SD Gothic Neo",sans-serif;word-break:keep-all;overflow-wrap:anywhere;letter-spacing:-.022em}
+main{width:min(1110px,92%);margin:auto;padding-bottom:30px}
+header,header strong,.stats,button,.pair{display:flex;align-items:center;gap:12px}
+header{padding:20px 0;border-bottom:1px solid #d9e1f0;justify-content:space-between}
+header strong{font-size:20px;letter-spacing:-.05em;gap:8px}
+strong img{width:30px}select,button{color:inherit;font:inherit;border-radius:12px;border:1px solid #dce4f2;background:white;padding:9px 12px;cursor:pointer}
+h1{font-size:clamp(29px,3.9vw,49px);letter-spacing:-.055em;line-height:1.16;margin:8px 0 10px;text-wrap:balance}
+p{margin:0;color:#465976}.tag{margin-top:30px;color:#255dda;font-size:13px;font-weight:700;letter-spacing:.03em}
+.stats{gap:36px;flex-wrap:wrap;margin:22px 0 26px}.stats span{display:flex;gap:10px;color:#476080;align-items:center}.stats strong{color:#1756d6;font-size:28px;font-variant-numeric:tabular-nums;letter-spacing:-.04em}
+section{display:grid;grid-template-columns:1fr 1fr;gap:24px;align-items:start}
+article,nav{background:#fff;border:1px solid #dae3f0;border-radius:20px;padding:18px}
+figure{position:relative;margin:0;overflow:hidden;border-radius:12px;background:#e9effa}
+figure img{display:block;width:100%;height:auto}figure b{position:absolute;background:#216aff12;border:2px solid white;box-shadow:0 0 0 3px #2861ed;border-radius:10px}
+h2{margin:13px 0 6px;font-size:22px}.pair{align-items:baseline;margin:5px 0}.pair span{color:#536280;min-width:74px}
+code{display:block;font-size:12px;color:#506483;margin-top:14px}button{width:100%;margin-top:5px;border:1px solid transparent;text-align:left;line-height:1.3;min-height:52px;align-items:center}button img{width:43px;height:38px;object-fit:cover;border-radius:8px}button:hover{background:#f7f9ff}button[aria-pressed="true"]{background:#eff5ff;border-color:#95b7ff}
+button strong{flex:1;font-size:15px}button span{color:#156459;font-weight:600;font-size:12px}button.warn span{color:#995209}button em{font-style:normal;font-variant-numeric:tabular-nums;font-size:14px;min-width:55px;text-align:right}button i{display:block;height:4px;background:#dee7f5;margin-top:6px;border-radius:4px}button i b{display:block;height:100%;border-radius:4px;background:#4079f2}.warn i b{background:#d6903a}
+nav p{padding:0 10px 4px;font-size:13px}footer{margin-top:20px;font-size:14px;color:#465976}footer p{margin-top:8px}button:focus-visible{outline:3px solid #2861ed}
+@media(max-width:815px){section{grid-template-columns:1fr;gap:12px}.stats{gap:12px 22px;margin:16px 0}.stats span{font-size:13px;display:block}.stats strong{display:block;font-size:23px}.tag{margin-top:18px}article,nav{padding:12px}.pair{gap:8px;font-size:14px}button{gap:7px;padding:5px}button img{width:30px;height:30px}button strong{font-size:14px}header{padding:13px 0}header strong{font-size:17px}select{font-size:14px}article{scroll-margin-top:12px}}
+@media print{body{background:white}main{width:100%}select{display:none}section{grid-template-columns:1fr 1fr;gap:12px}h1{font-size:34px}button{min-height:42px;font-size:12px}button img{display:none}}
+</style></head><body>
+<main><header><strong><img src="LOGO_URI" alt=""> Banglog Plus</strong><select aria-label="Language"><option value="ko">한국어</option><option value="en">English</option><option value="ja">日本語</option><option value="zh">简体中文</option><option value="es">Español</option><option value="vi">Tiếng Việt</option></select></header>
+<div class="tag">ASTRA 6.3 &nbsp; / &nbsp; 2026.12.12</div>
+<h1></h1><p id="scope"></p><div class="stats"></div>
+<section><article aria-live="polite"></article><nav></nav></section>
+<footer></footer></main>
+<script>
+const data=DATA_ROWS
+const $=s=>document.querySelector(s)
+let active=0
+const words=[
+['사진 8장으로 본 집 수리 AI','한 장씩 설명 없이 입력했습니다. 생성한 예시 사진으로 진행한 소규모 검사이며 실제 주택에서의 정확도는 아직 모릅니다.','분류와 대응 일치','응답 시간 중앙값','재촬영 요청','사진을 선택해 결과를 비교하세요','예상','실제','일치','보류','표면 손상 확인','점검 필요','판단 보류 · 다시 촬영','긴급 표시','벽지 찢어짐','천장 물 얼룩','배수구 물 고임','바닥 긁힘','타일 균열','습기 흔적','보일러 외관','조명 이탈','보일러 외관만으로 고장을 확인할 수 없어 재촬영을 요청했습니다. 조명 이탈은 전기 위험으로 긴급 표시했습니다.','로컬 앱에서 사진 전송부터 결과 수신까지의 시간입니다. 문제 종류와 대응 단계가 모두 맞으면 일치로 셌습니다. 긴급도, 표시 위치, 원인과 견적은 채점하지 않았습니다. 세 사례의 파란 테두리는 모델이 표시한 범위입니다.'],
+['Home repair AI tested on eight photos','Eight generated images, one per request, with no description. This small check cannot establish accuracy in real homes.','Matched both criteria','Median response','Retake','Select a photo to compare results','Expected','Observed','Match','Abstained','Surface damage','Needs inspection','Unclear · retake','Urgent','Torn wallpaper','Ceiling water stain','Water at drain','Floor scratch','Cracked tile','Moisture marks','Boiler exterior','Detached light','The exterior did not establish a boiler fault. The app requested another photo and flagged the detached light as urgent.','Times cover the local request through receipt of the result. A match requires both category and next step. Urgency, localization, cause and price were not scored. Blue outlines on three photos show the model’s suggested regions.'],
+['住まいの修理AIを写真8枚で検証','生成画像を説明なしで1枚ずつ送信しました。少数の例であり、実際の住宅での精度は未検証です。','分類と対応が一致','応答時間の中央値','再撮影','写真を選んで比較できます','予想','結果','一致','保留','表面の損傷','点検が必要','判定保留・再撮影','緊急','壁紙の破れ','天井の水染み','排水口の水たまり','床の傷','タイルのひび','湿気の跡','給湯器の外観','照明の脱落','給湯器の外観だけでは故障を判定できず、再撮影を求めました。照明の脱落は緊急と判定しました。','ローカル送信から応答までの時間です。分類と対応が両方一致した場合に集計。緊急度・位置・原因・費用は採点外です。3枚の青枠はモデルが示した範囲です。'],
+['用八张照片测试房屋维修 AI','每次发送一张生成的示例图片，不附说明。样本很小，实际住宅中的准确率尚未验证。','类别和处理步骤一致','响应时间中位数','要求重拍','选择照片以对比结果','预期','实际','一致','暂缓','表面破损','需要检查','暂无法判断，请重拍','紧急','墙纸撕裂','天花板水渍','排水口积水','地板划痕','瓷砖开裂','潮湿痕迹','热水器外观','灯具脱落','仅凭热水器外观无法判断故障，系统要求重拍。灯具脱落被标记为紧急情况。','时间从本地发出请求计至收到结果。类别和处理步骤均符合预期才算一致。紧急程度、位置、原因和价格未评分。三张照片中的蓝框是模型标注的区域。'],
+['La IA de reparación doméstica en ocho fotos','Enviamos una imagen generada por solicitud, sin descripción. Esta pequeña prueba no determina la precisión en viviendas reales.','Coinciden ambos criterios','Mediana de respuesta','Nueva foto','Elige una foto para comparar','Previsto','Resultado','Coincide','Sin definir','Daño superficial','Requiere inspección','Sin determinar · repetir foto','Urgente','Papel rasgado','Mancha en el techo','Agua en el desagüe','Suelo rayado','Baldosa agrietada','Humedad','Exterior de la caldera','Lámpara suelta','El exterior de la caldera no permitió confirmar una avería y se pidió otra foto. La lámpara suelta se marcó como urgente.','Tiempo desde el envío local hasta la respuesta. Debían coincidir la categoría y el paso siguiente. No se puntuaron urgencia, ubicación, causa ni precio. Los recuadros azules de tres fotos muestran las zonas indicadas por el modelo.'],
+['Thử AI sửa nhà với tám ảnh','Mỗi lần gửi một ảnh minh họa do AI tạo, không kèm mô tả. Mẫu nhỏ này chưa xác minh được độ chính xác tại nhà thật.','Khớp loại và cách xử lý','Thời gian trung vị','Chụp lại','Chọn ảnh để so sánh','Dự kiến','Kết quả','Khớp','Chưa rõ','Hỏng bề mặt','Cần kiểm tra','Chưa xác định · chụp lại','Khẩn cấp','Rách giấy dán tường','Vết nước trên trần','Nước đọng ở cống','Xước sàn','Nứt gạch','Vết ẩm','Vỏ máy nước nóng','Đèn bị bung','Ảnh vỏ máy nước nóng không đủ để kết luận hỏng hóc nên ứng dụng yêu cầu chụp lại. Đèn bị bung được đánh dấu khẩn cấp.','Thời gian từ khi gửi đến lúc nhận kết quả. Cả loại vấn đề và bước xử lý phải khớp. Không chấm mức khẩn cấp, vị trí, nguyên nhân hay giá. Khung xanh trên ba ảnh là vùng do mô hình đánh dấu.']]
+const select=$('select'),lang=new URLSearchParams(location.search).get('lang')
+if([...select.options].some(o=>o.value===lang))select.value=lang
+function show(){
+ const w=words[select.selectedIndex],d=data[active],times=data.map(r=>r.ms).sort((a,b)=>a-b)
+ const seconds=n=>(n/1000).toLocaleString(select.value,{minimumFractionDigits:2,maximumFractionDigits:2})+' s'
+ document.documentElement.lang=select.value
+ $('h1').textContent=w[0];$('#scope').textContent=w[1]
+ $('.stats').innerHTML=[data.filter(r=>r.match).length+' / 8', seconds((times[3]+times[4])/2),data.filter(r=>r.outcome==='retake').length].map((v,i)=>'<span><strong>'+v+'</strong>'+w[i+2]+'</span>').join('')
+ const box=d.box?'<b style="left:'+d.box[0]+'%;top:'+d.box[1]+'%;width:'+d.box[2]+'%;height:'+d.box[3]+'%"></b>':''
+ const step=v=>w[v==='clear'?10:v==='inspect'?11:12]
+ $('article').innerHTML='<figure><img src="'+d.photo+'" alt="'+w[14+active]+'">'+box+'</figure><h2>'+w[14+active]+' · '+seconds(d.ms)+'</h2><div class="pair"><span>'+w[6]+'</span>'+w[14+active]+' · '+step(d.condition)+'</div><div class="pair"><span>'+w[7]+'</span><strong>'+(d.match?w[14+active]+' · ':'')+step(d.outcome)+(d.urgent?' · '+w[13]:'')+'</strong></div><code>'+d.sign+' / '+d.quality+' / '+d.outcome+' · '+d.ms+' ms</code>'
+ $('nav').innerHTML='<p>'+w[5]+'</p>'+data.map((r,i)=>'<button class="'+(r.match?'':'warn')+'" aria-pressed="'+(active===i)+'"><img src="'+r.photo+'" alt=""><strong>'+w[14+i]+'<i><b style="width:'+r.ms/40+'%"></b></i></strong><span>'+w[r.match?8:9]+'</span><em>'+seconds(r.ms)+'</em></button>').join('')
+ document.querySelectorAll('nav button').forEach((b,i)=>b.onclick=()=>{active=i;show();document.querySelectorAll('nav button')[i].focus({preventScroll:true});if(innerWidth<816)$('article').scrollIntoView({block:'start'})})
+ $('footer').innerHTML='<b>'+w[22]+'</b><p>'+w[23]+'</p>'
+}
+select.onchange=show;show()
+</script>
+</body></html>

@@ -1,0 +1,9 @@
+.env*
+.local/
+docs/
+outputs/
+*.zip
+*.xlsx
+*.command
+*.pem
+*.key

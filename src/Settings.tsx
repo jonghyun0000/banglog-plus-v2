@@ -1,0 +1,219 @@
+import { useMemo, useState } from 'react'
+import { Check, Phone } from 'lucide-react'
+import { Modal } from './Home'
+import { names, langs, useLocale, makeLocale, tag, type Lang } from './locale'
+import { regions, emergencyNumber } from './countries'
+import { validRegion } from './places'
+
+export function Settings({
+  region,
+  close,
+  apply,
+}: {
+  region: string
+  close: () => void
+  apply: (lang: Lang, country: string, region: string) => void
+}) {
+  const current = useLocale()
+  const [lang, setLang] = useState(current.lang),
+    [country, setCountry] = useState(current.country),
+    [district, setDistrict] = useState(region),
+    [error, setError] = useState(false)
+  const { t, settingsLabel } = makeLocale(lang, country, close)
+  const options = useMemo(() => {
+    const n = new Intl.DisplayNames([tag(lang)], { type: 'region' }),
+      collator = new Intl.Collator(tag(lang))
+    return Array.from(regions.keys(), (id) => ({ id, name: n.of(id) || id })).sort((a, b) =>
+      collator.compare(a.name, b.name),
+    )
+  }, [lang])
+  const choose = t('선택 안 함', 'Not set', '未設定', '暂不选择', 'Sin seleccionar', 'Chưa chọn')
+  return (
+    <Modal title={settingsLabel} close={close}>
+      <form
+        className="stack settings"
+        lang={tag(lang)}
+        onSubmit={(ev) => {
+          ev.preventDefault()
+          if (country === 'KR' && district.trim() && !validRegion(district.trim())) return setError(true)
+          apply(lang, country, country === 'KR' ? district.trim() : '')
+        }}
+      >
+        <div className="languageList">
+          {langs.map((id) => (
+            <button
+              type="button"
+              key={id}
+              lang={tag(id)}
+              aria-pressed={id === lang}
+              onClick={() => setLang(id)}
+            >
+              {names[id]}
+              {id === lang && <Check size={17} />}
+            </button>
+          ))}
+        </div>
+        <label>
+          {t(
+            '거주 국가 또는 지역',
+            'Country or region of residence',
+            'お住まいの国・地域',
+            '居住国家或地区',
+            'País o región de residencia',
+            'Quốc gia hoặc khu vực cư trú',
+          )}
+          <select
+            value={country}
+            onChange={(ev) => {
+              setCountry(ev.target.value)
+              setError(false)
+            }}
+          >
+            <option value="">{choose}</option>
+            {options.map((o) => (
+              <option value={o.id} key={o.id}>
+                {o.name}
+              </option>
+            ))}
+          </select>
+        </label>
+        {country === 'KR' && (
+          <label>
+            {t(
+              '동네 이름 · 선택',
+              'District in Korean · optional',
+              '地域名（韓国語・任意）',
+              '地区名（韩文，可选）',
+              'Barrio en coreano · opcional',
+              'Khu vực bằng tiếng Hàn · tùy chọn',
+            )}
+            <input
+              value={district}
+              onChange={(ev) => {
+                setError(false)
+                setDistrict(ev.target.value)
+              }}
+              maxLength={35}
+              placeholder="서울 마포구"
+            />
+          </label>
+        )}
+        {error && (
+          <p role="alert" className="warning">
+            {t(
+              '상세 주소 없이 시·군·구·동을 입력해 주세요.',
+              'Enter only a city or district in Korean.',
+              '市・区名だけを韓国語で入力してください。',
+              '请只用韩文输入城市或区名。',
+              'Escribe solo la ciudad o el barrio en coreano.',
+              'Chỉ nhập tên thành phố hoặc quận bằng tiếng Hàn.',
+            )}
+          </p>
+        )}
+        <small>
+          {t(
+            '거주 지역에 따라 비용과 업체 찾기, 긴급 연락처가 달라져요. 위치를 자동 추적하지 않아요.',
+            'Costs, provider search and emergency contacts depend on your region. We don’t track your location.',
+            '地域に応じて費用、業者検索、緊急連絡先が変わります。位置情報は自動取得しません。',
+            '所在地区决定费用、商家搜索和紧急联系方式。我们不会自动定位。',
+            'Los precios, las búsquedas y los teléfonos de emergencia dependen de tu región. No rastreamos tu ubicación.',
+            'Chi phí, tìm thợ và số khẩn cấp tùy theo khu vực. Chúng tôi không theo dõi vị trí của bạn.',
+          )}
+        </small>
+        <button className="btn">
+          {t('저장하기', 'Save settings', '設定を保存', '保存设置', 'Guardar ajustes', 'Lưu cài đặt')}
+        </button>
+      </form>
+    </Modal>
+  )
+}
+
+export function EmergencyContacts({ police = false }: { police?: boolean }) {
+  const { country, countryLabel, t } = useLocale()
+  const number = emergencyNumber(country, police),
+    other = emergencyNumber(country, !police)
+  const general = t('긴급 신고', 'Emergency services', '緊急通報', '紧急服务', 'Emergencias', 'Khẩn cấp')
+  const fire = t('소방·구조', 'Fire & rescue', '消防・救助', '消防救援', 'Bomberos', 'Cứu hỏa')
+  const policeLabel = t('경찰', 'Police', '警察', '报警', 'Policía', 'Công an')
+  return (
+    <div className="emergencyContact">
+      <p>
+        {t(
+          '위급하다면 안전한 곳에서 현재 위치의 긴급기관에 바로 연락하세요.',
+          'In an emergency, call local emergency services from a safe place right away.',
+          '緊急時は安全な場所から、今いる地域の緊急窓口にすぐ通報してください。',
+          '如有紧急危险，请立即在安全处联系当地紧急服务。',
+          'En una emergencia, llama de inmediato a los servicios locales desde un lugar seguro.',
+          'Khi khẩn cấp, hãy đến nơi an toàn và gọi ngay dịch vụ khẩn cấp tại nơi bạn đang ở.',
+        )}
+      </p>
+      {number && (
+        <>
+          <b>{countryLabel}</b>
+          <div className="row">
+            <a href={'tel:' + number}>
+              <Phone size={16} />
+              {number === other ? general : police ? policeLabel : fire} {number}
+            </a>
+            {number !== other && (
+              <a href={'tel:' + other}>
+                {police ? fire : policeLabel} {other}
+              </a>
+            )}
+          </div>
+        </>
+      )}
+    </div>
+  )
+}
+
+export function Privacy({ close }: { close: () => void }) {
+  const { t, privacyLabel } = useLocale()
+  return (
+    <Modal close={close} title={privacyLabel}>
+      <div className="stack">
+        <p>
+          {t(
+            '사진은 기기에서 줄이고 위치 등 메타데이터를 제거해요. 동의 후 분석을 시작할 때만 사진과 설명을 OpenAI Astra에 보내요. 방로그 서버에 원본을 저장하지 않아요.',
+            'We resize photos and remove metadata on your device. Photos and notes go to OpenAI Astra only when you agree and start analysis. Banglog does not keep originals on its server.',
+            '端末で写真を縮小し位置情報などを削除します。同意して分析を始めた時だけ写真と説明をOpenAI Astraに送ります。原本は当社サーバーに保存しません。',
+            '照片会在本机缩小并移除位置等元数据。仅在您同意并开始分析后，才会将照片和描述发送给 OpenAI Astra。我们的服务器不保存原件。',
+            'Reducimos las fotos y quitamos los metadatos en tu dispositivo. Solo enviamos fotos y texto a OpenAI Astra al aceptar e iniciar el análisis. Banglog no guarda los originales en su servidor.',
+            'Ảnh được thu nhỏ và xóa siêu dữ liệu trên thiết bị. Ảnh và mô tả chỉ được gửi tới OpenAI Astra khi bạn đồng ý và bắt đầu phân tích. Máy chủ Banglog không lưu bản gốc.',
+          )}
+        </p>
+        <p>
+          {t(
+            '업체 검색 시 지역명과 업종을 외부 서비스에 전달해요. 업체에 사진이나 연락처를 자동 전송하지 않아요. 기록과 설정은 이 브라우저에만 남고 직접 삭제할 수 있어요.',
+            'Search shares the area and trade with an external provider. Photos and contact details are never sent to contractors automatically. Saved reports and preferences stay in this browser and can be removed.',
+            '業者検索では地域名と業種を外部サービスに送信します。写真や連絡先は業者に自動送信しません。記録と設定はこのブラウザ内で削除できます。',
+            '搜索时会向第三方提供地区名和工种，不会自动向商家发送照片或联系方式。记录和设置仅保存在本浏览器，可自行删除。',
+            'La búsqueda comparte zona y oficio con un servicio externo. No enviamos fotos ni datos a profesionales automáticamente. Los informes y ajustes se guardan solo en este navegador y puedes borrarlos.',
+            'Khi tìm thợ, khu vực và ngành nghề được gửi cho dịch vụ bên ngoài. Ảnh và liên hệ không tự động gửi cho thợ. Hồ sơ và cài đặt chỉ lưu trong trình duyệt này và có thể xóa.',
+          )}
+        </p>
+        <p>
+          {t(
+            '예시 사진은 AI로 만들었어요. 원인과 작업 범위는 현장 확인이 필요해요.',
+            'Examples use AI-generated images. Confirm causes and scope on site.',
+            '事例の写真はAI生成です。原因と工事範囲は現場で確認してください。',
+            '示例图片由 AI 生成。原因及维修范围需现场确认。',
+            'Las imágenes de ejemplo se generaron con IA. Confirma la causa y el alcance in situ.',
+            'Ảnh mẫu do AI tạo. Cần kiểm tra tại chỗ để xác định nguyên nhân và phạm vi công việc.',
+          )}
+        </p>
+        <a href="https://platform.openai.com/docs/guides/your-data" target="_blank" rel="noreferrer">
+          {t(
+            'OpenAI 데이터 처리 안내',
+            'OpenAI data policy',
+            'OpenAIのデータ処理',
+            'OpenAI 数据处理',
+            'Tratamiento de datos de OpenAI',
+            'Xử lý dữ liệu của OpenAI',
+          )}{' '}
+          ↗
+        </a>
+      </div>
+    </Modal>
+  )
+}
