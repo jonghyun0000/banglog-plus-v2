@@ -4,6 +4,7 @@ import { createServer } from 'node:http'
 import { test, type TestContext } from 'node:test'
 import sharp from 'sharp'
 import { createDiagnosisHandler } from '../server/diagnosis.ts'
+import { localizeAdvice } from '../src/triageLocale.ts'
 import type { Advice, Diagnosis } from '../src/diagnosis.ts'
 
 const prefix = 'data:image/jpeg;base64,'
@@ -292,6 +293,43 @@ test('text-only advice asks a targeted question and directs the resident to the 
   assert.equal(api.calls[0].store, false)
   assert.equal(typeof api.calls[0].input, 'string')
   assert.equal(api.calls[0].model, 'gpt-6.3-astra')
+})
+
+test('deposit disputes get a written breakdown request in all six languages', async (t) => {
+  const api = await setup(t)
+  const a = await api.advice('퇴거하며 벽지 수리비를 보증금에서 공제한대요', 'deposit')
+  assert.equal(a.topic, 'deposit')
+  assert.equal(a.kind, 'unknown')
+  assert.equal(a.urgent, false)
+  assert.equal(a.trade, '집주인')
+  assert.match(a.steps[0], /입주.*퇴거.*사진/)
+  assert.match(a.steps[1], /계약서.*정산/)
+  for (const [lang, written] of [
+    ['ko', /집주인.*공제.*항목별.*서면/],
+    ['en', /landlord in writing.*itemized/],
+    ['ja', /大家さん.*書面/],
+    ['zh', /书面.*房东/],
+    ['es', /por escrito al arrendador/],
+    ['vi', /chủ nhà.*bằng văn bản/],
+  ] as const) {
+    const result = localizeAdvice(a, lang)
+    assert.match(result.steps[2], written)
+    assert.doesNotMatch(
+      [result.observation, ...result.steps].join(' '),
+      /방문|현장|담당자|visit|on site|訪問|現場|上门|现场|tại chỗ|đến kiểm tra/i,
+    )
+  }
+})
+
+test('a symptom with a payment question keeps its topic and danger overrides a deposit dispute', async (t) => {
+  const api = await setup(t)
+  const wall = await api.advice('벽지가 찢어졌어요. 수리비는 누가 내나요?', 'wallpaper')
+  assert.equal(wall.kind, 'wallpaper')
+  const hazard = await api.advice('보증금 공제 얘기 중인데 집에서 가스 냄새가 나요', 'deposit')
+  assert.equal(hazard.urgent, true)
+  assert.equal(hazard.emergency, 'gas_smoke')
+  assert.match(hazard.steps.join(' '), /대피/)
+  assert.doesNotMatch(localizeAdvice(hazard, 'en').steps.join(' '), /landlord|deposit/)
 })
 
 test('danger takes precedence over general advice and contact details are not echoed', async (t) => {

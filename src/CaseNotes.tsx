@@ -3,6 +3,7 @@ import { Scale, ChevronDown, ExternalLink } from 'lucide-react'
 import { issues, suggestCase, type CaseResult, type CaseScope, type Issue, type CaseQuery } from './caseQuery'
 import { useLocale } from './locale'
 import { http, type Entry } from './state'
+import { regionFor } from './residentPlan'
 import { getTrade } from './guide'
 
 function useCaseLabels() {
@@ -327,12 +328,49 @@ function CasePage({ query, go }: { query: CaseQuery; go: (n: number) => void }) 
   )
 }
 
-export function CaseNotes({ e }: { e: Entry }) {
+type RegionProps = { e: Entry; change: (patch: Partial<Entry>) => void }
+
+export function CaseRegion({ e, change }: RegionProps) {
+  const { country, t } = useLocale()
+  const labels = useCaseLabels()
+  const place = regionFor(e, country)
+  if (country === 'KR') return <strong>{labels.KR}</strong>
+  if (country && country !== 'US') return null
+  return (
+    <div
+      className="lawScope"
+      role="group"
+      aria-label={t(
+        '집이 있는 지역',
+        'Property location',
+        '物件の所在地',
+        '房屋所在地',
+        'Ubicación de la vivienda',
+        'Nơi có nhà',
+      )}
+    >
+      {(['KR', 'US-CA'] as CaseScope[])
+        .filter((s) => !country || s === 'US-CA')
+        .map((s) => (
+          <button
+            type="button"
+            key={s}
+            aria-pressed={place === s}
+            onClick={() => change({ caseScope: place === s ? undefined : s })}
+          >
+            {labels[s]}
+          </button>
+        ))}
+    </div>
+  )
+}
+
+export function CaseNotes({ e, change }: RegionProps) {
   const { country, t } = useLocale()
   const labels = useCaseLabels()
   const suggested = suggestCase(getTrade(e.kind, e.answer), e.note, e.advice?.topic)
   const [open, toggle] = useState(false)
-  const [place, choose] = useState<CaseScope | ''>(country === 'KR' ? 'KR' : '')
+  const place = regionFor(e, country)
   const [selection, set] = useState<'' | Issue>('')
   if (country && country !== 'KR' && country !== 'US') return null
   const issue = selection || suggested?.issue
@@ -361,19 +399,7 @@ export function CaseNotes({ e }: { e: Entry }) {
       </summary>
       {open && (
         <div className="lawBody">
-          {!country || country === 'US' ? (
-            <div className="lawScope">
-              {(['KR', 'US-CA'] as const)
-                .filter((s) => !country || s === 'US-CA')
-                .map((s) => (
-                  <button type="button" key={s} aria-pressed={place === s} onClick={() => choose(s)}>
-                    {labels[s]}
-                  </button>
-                ))}
-            </div>
-          ) : (
-            <strong>{labels.KR}</strong>
-          )}
+          <CaseRegion e={e} change={change} />
           {place && (
             <>
               <select

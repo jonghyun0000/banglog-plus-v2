@@ -25,6 +25,10 @@ export type Entry = {
   texture?: string
   hex?: string
   room?: string
+  residentRole?: 'tenant' | 'owner'
+  repairCause?: 'unknown' | 'wear' | 'accident' | 'shared' | 'neighbor' | 'defect'
+  residentProof?: string[]
+  caseScope?: import('./caseQuery').CaseScope
   actualCost?: number
   currency?: string
   moved?: boolean

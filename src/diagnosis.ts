@@ -111,6 +111,7 @@ export const topicIds = [
   'silicone',
   'internet',
   'fixture',
+  'deposit',
   'other_home',
 ] as const
 

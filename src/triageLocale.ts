@@ -81,6 +81,26 @@ function urgentWords(data: Diagnosis | Advice, lang: NonKorean) {
   return { title, trade, question, observation, first, second, third }
 }
 
+// Rebuild only the bounded location and timing labels. Never copy a private note into a draft.
+export function reportedDetails(a: Advice | undefined, lang: Lang) {
+  const ai = areaIds.indexOf(a?.area ?? '미상')
+  const pi = patternIds.indexOf(a?.pattern ?? '미상')
+  return {
+    area:
+      ai < 0 || ai === areaIds.length - 1
+        ? ''
+        : lang === 'ko'
+          ? areaIds[ai]
+          : areaText[index[lang]].split('|')[ai],
+    pattern:
+      pi < 0 || pi === patternIds.length - 1
+        ? ''
+        : lang === 'ko'
+          ? patternIds[pi]
+          : patternText[index[lang]].split('|')[pi],
+  }
+}
+
 export function localizeAdvice(a: Advice, lang: Lang): Advice {
   if (lang === 'ko')
     return {
@@ -98,8 +118,24 @@ export function localizeAdvice(a: Advice, lang: Lang): Advice {
   const i = index[lang]
   const topic = a.topic && Object.hasOwn(adviceText, a.topic) ? (a.topic as Topic) : legacyTopic(a)
   const [title, trade, question, first, second] = adviceText[topic][i].split('|')
-  const area = areaText[i].split('|')[areaIds.indexOf(a.area ?? '미상')]
-  const pattern = patternText[i].split('|')[patternIds.indexOf(a.pattern ?? '미상')]
+  if (topic === 'deposit') {
+    const observation = [
+      'Check the reasons and amounts for each deduction against your records.',
+      '敷金から引かれる費用の理由と金額を手元の記録と照らし合わせましょう。',
+      '对照手里的记录，核实每项押金扣款的理由和金额。',
+      'Comprueba el motivo y el importe de cada descuento con tus documentos.',
+      'Đối chiếu lý do và số tiền của từng khoản khấu trừ với hồ sơ của bạn.',
+    ][i]
+    const contact = [
+      'Ask your landlord in writing for an itemized list of charges, reasons and estimates or receipts.',
+      '大家さんに各項目の理由と金額、見積書や領収書を書面で求めましょう。',
+      '书面向房东索要每项扣款的理由、金额和报价单或收据。',
+      'Pide por escrito al arrendador el motivo y el importe de cada descuento y los presupuestos o recibos.',
+      'Đề nghị chủ nhà cung cấp bằng văn bản lý do, số tiền từng khoản và báo giá hoặc hóa đơn.',
+    ][i]
+    return { ...a, title, trade, observation, question, steps: [first, second, contact] }
+  }
+  const { area, pattern } = reportedDetails(a, lang)
   const description = [
     'Based on the symptoms you described. The cause needs to be checked on site.',
     'ご説明の症状をもとに整理しました。原因は現場での確認が必要です。',

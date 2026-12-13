@@ -138,6 +138,7 @@ export function suggestCase(
   topic?: Advice['topic'],
 ): Omit<CaseQuery, 'jurisdiction'> | null {
   const matches = selectors.filter(([, p]) => p.test(note)).map(([key]) => key)
+  if (topic === 'deposit') return { issue: 'deposit', specific: 'deposit', facts: factTags(note) }
   const explicit = matches.find((key) =>
     ['deposit', 'disclosure', 'contract', 'injury', 'fire'].includes(key),
   )

@@ -21,7 +21,7 @@ import { guideFor } from './guideLocale'
 import { printable } from './RepairSheet'
 import { genuine } from './House'
 import { standalone } from './standalone'
-import { draft } from './draft'
+import { draft, isTailored } from './draft'
 import type { Entry } from './state'
 import type { Access, Room } from './workModel'
 
@@ -695,12 +695,11 @@ function Request({ e, current, onSent }: OfficeProps & { current: Connection }) 
   const [ready, setReady] = useState<Access | undefined>(() => connectedRoom(e))
   const [stats, agree] = useState(false)
   const { profile, key } = current
-  const generated = [e.room, draft(e, lang, profile.country, !!e.advice, false, true)]
-    .filter(Boolean)
-    .join('\n')
+  const generated = draft(e, lang, profile.country, isTailored(e), false, 'office')
+  const context = JSON.stringify([lang, e.kind, e.answer, e.follow, e.residentRole, e.repairCause, generated])
   const kind = getTrade(e.kind, e.answer)
-  const [custom, edit] = useState<string>()
-  const brief = custom ?? generated
+  const [custom, edit] = useState<{ context: string; text: string }>()
+  const brief = custom?.context === context ? custom.text : generated
   async function submit() {
     if (!brief.trim() || connection()?.key !== key) throw Error('403')
     const room = await api<Room>('homeSend', key, {
@@ -767,7 +766,7 @@ function Request({ e, current, onSent }: OfficeProps & { current: Connection }) 
               maxLength={1000}
               rows={6}
               value={brief}
-              onChange={(ev) => edit(ev.target.value)}
+              onChange={(ev) => edit({ context, text: ev.target.value })}
             />
             <label className="consent">
               <input type="checkbox" checked={stats} onChange={(ev) => agree(ev.target.checked)} />

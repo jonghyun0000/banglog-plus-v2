@@ -13,6 +13,7 @@ import { currencies } from './countries'
 import { Modal } from './Home'
 import type { Entry } from './state'
 import { draft } from './draft'
+import { planForResident, type Recipient } from './residentPlan'
 import { QuoteReview } from './QuoteReview'
 import { RepairSheet } from './RepairSheet'
 
@@ -278,23 +279,57 @@ type DraftProps = {
   contactOnly: boolean
   requestId?: number
   managerFirst?: boolean
+  target?: Recipient
 }
 
-export function Quotes({ e, tailored, contactOnly, managerFirst = false, requestId = 0 }: DraftProps) {
+export function Quotes({
+  e,
+  tailored,
+  contactOnly,
+  target: preferred,
+  managerFirst = false,
+  requestId = 0,
+}: DraftProps) {
   const { t, lang, country } = useLocale()
   const [target, setTarget] = useState<Lang>()
-  const scenario = [e.id, e.kind, e.answer, requestId].join('/')
-  const [recipient, setRecipient] = useState<{ scenario: string; manager: boolean }>()
-  // A changed symptom may need a different first contact. Discard the old
-  // override, but keep each recipient's text for when that issue is revisited.
+  const { issue, role, cause, recipients } = planForResident(e, country)
+  const isp = contactOnly && (e.advice?.trade === '통신사 고객센터' || e.advice?.topic === 'internet')
+  const available: Recipient[] = []
+  if (!isp && role !== 'owner') available.push('landlord')
+  if (!isp) available.push('office')
+  if ((!contactOnly && issue !== 'deposit') || isp) available.push('provider')
+  const labels = {
+    landlord: t('집주인', 'Landlord', '大家さん', '房东', 'Propietario', 'Chủ nhà'),
+    office: t('관리실', 'Manager', '管理室', '物业', 'Gestión', 'Ban quản lý'),
+    provider: t('수리 업체', 'Repair pro', '修理業者', '维修公司', 'Técnico', 'Thợ sửa'),
+  }
+  // Keep the quick quote for a repair without a selected role or cause.
+  const first = recipients[0]
+  const initial =
+    issue === 'deposit'
+      ? 'landlord'
+      : managerFirst
+        ? 'office'
+        : !role && cause === 'unknown' && first === 'landlord'
+          ? 'provider'
+          : first
+  const conditions = [e.id, e.kind, e.answer, e.advice?.topic, issue, role, cause, tailored, contactOnly]
+  const scenario = JSON.stringify([...conditions, requestId, preferred, managerFirst])
+  const [recipient, setRecipient] = useState<{ scenario: string; to: Recipient }>()
+  // A direct link from the action plan overrides a previous manual selection once.
   if (recipient && recipient.scenario !== scenario) setRecipient(undefined)
   const [edits, setEdits] = useState<Record<string, string>>({})
   const language = target ?? lang
-  const toManager = !contactOnly && (recipient?.scenario === scenario ? recipient.manager : managerFirst)
-  const auto = draft(e, language, country, tailored, contactOnly, toManager)
-  // Don't carry edited text into a different request. Returning to the same
-  // language, recipient and repair details restores its in-memory edits.
-  const context = JSON.stringify([e.id, language, toManager, auto])
+  const requested = recipient?.scenario === scenario ? recipient.to : preferred
+  const to =
+    requested && available.includes(requested)
+      ? requested
+      : available.includes(initial)
+        ? initial
+        : available[0]
+  const auto = draft(e, language, country, tailored, contactOnly, to)
+  // Restore edits only for the same recipient, language and repair details.
+  const context = JSON.stringify([...conditions, e.follow, language, country, to, auto])
   const text = edits[context] ?? auto
   function update(value: string) {
     setEdits((previous) => {
@@ -306,7 +341,7 @@ export function Quotes({ e, tailored, contactOnly, managerFirst = false, request
   }
   return (
     <section id="repair-draft">
-      {!contactOnly && (
+      {available.length > 1 && (
         <fieldset className="draftRecipient noPrint">
           <legend className="draftHidden">
             {t(
@@ -319,33 +354,14 @@ export function Quotes({ e, tailored, contactOnly, managerFirst = false, request
             )}
           </legend>
           <div>
-            {[true, false].map((isManager) => (
+            {available.map((id) => (
               <button
                 type="button"
-                key={String(isManager)}
-                aria-pressed={isManager === toManager}
-                onClick={() => {
-                  setRecipient({ scenario, manager: isManager })
-                }}
+                key={id}
+                aria-pressed={id === to}
+                onClick={() => setRecipient({ scenario, to: id })}
               >
-                {isManager === toManager && <Check size={16} aria-hidden />}
-                {isManager
-                  ? t(
-                      '관리실·집주인',
-                      'Manager or landlord',
-                      '管理会社・大家',
-                      '物业或房东',
-                      'Administración o propietario',
-                      'Ban quản lý hoặc chủ nhà',
-                    )
-                  : t(
-                      '수리 업체',
-                      'Repair service',
-                      '修理業者',
-                      '维修公司',
-                      'Servicio técnico',
-                      'Thợ sửa chữa',
-                    )}
+                {labels[id]}
               </button>
             ))}
           </div>
@@ -390,7 +406,7 @@ export function Quotes({ e, tailored, contactOnly, managerFirst = false, request
               language={language}
               country={country}
               text={text}
-              contactOnly={contactOnly || toManager}
+              contactOnly={contactOnly || to !== 'provider'}
             />
           </>
         }

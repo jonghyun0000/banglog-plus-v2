@@ -1,0 +1,92 @@
+{
+  "kr-242117": {
+    "court": "서울북부지법",
+    "number": "2023가단4254",
+    "date": "2024-08-29",
+    "url": "https://www.law.go.kr/precInfoP.do?precSeq=242117"
+  },
+  "kr-212189": {
+    "court": "서울지법 동부지원",
+    "number": "99가단22374",
+    "date": "2000-02-17",
+    "url": "https://www.law.go.kr/precInfoP.do?precSeq=212189"
+  },
+  "kr-199673": {
+    "court": "대법원",
+    "number": "94다34692, 94다34708",
+    "date": "1994-12-09",
+    "url": "https://www.law.go.kr/precInfoP.do?precSeq=199673"
+  },
+  "kr-165781": {
+    "court": "대법원",
+    "number": "2012다49490",
+    "date": "2012-09-27",
+    "url": "https://www.law.go.kr/precInfoP.do?precSeq=165781"
+  },
+  "kr-174940": {
+    "court": "서울중앙지법",
+    "number": "2014나13609",
+    "date": "2014-06-20",
+    "url": "https://www.law.go.kr/precInfoP.do?precSeq=174940"
+  },
+  "kr-238711": {
+    "court": "서울북부지법",
+    "number": "2022가합21884",
+    "date": "2023-05-18",
+    "url": "https://www.law.go.kr/precInfoP.do?precSeq=238711"
+  },
+  "kr-614527": {
+    "court": "서울북부지법",
+    "number": "2023가단124967",
+    "date": "2024-05-21",
+    "url": "https://www.law.go.kr/precInfoP.do?precSeq=614527"
+  },
+  "kr-147381": {
+    "court": "대법원",
+    "number": "2008다16851",
+    "date": "2010-12-09",
+    "url": "https://www.law.go.kr/precInfoP.do?precSeq=147381"
+  },
+  "ca-cap-4231325": {
+    "court": "Court of Appeal of the State of California",
+    "number": "193 Cal. App. 3d 718",
+    "date": "1987-07-14",
+    "url": "https://static.case.law/cal-app-3d/193/html/0718-01.html"
+  },
+  "ca-cap-4226131": {
+    "court": "Court of Appeal of the State of California",
+    "number": "189 Cal. App. 4th 930",
+    "date": "2010-10-29",
+    "url": "https://static.case.law/cal-app-4th/189/html/0930-01.html"
+  },
+  "ca-cap-4228870": {
+    "court": "Court of Appeal of the State of California",
+    "number": "191 Cal. App. 4th 123",
+    "date": "2010-11-24",
+    "url": "https://static.case.law/cal-app-4th/191/html/0123-01.html"
+  },
+  "ca-cap-2299792": {
+    "court": "Supreme Court of California",
+    "number": "10 Cal. 3d 616",
+    "date": "1974-01-15",
+    "url": "https://static.case.law/cal-3d/10/html/0616-01.html"
+  },
+  "ca-cap-1989432": {
+    "court": "Supreme Court of California",
+    "number": "9 Cal. 4th 738",
+    "date": "1995-03-06",
+    "url": "https://static.case.law/cal-4th/9/html/0738-01.html"
+  },
+  "ca-cap-4295004": {
+    "court": "California Court of Appeal",
+    "number": "234 Cal. App. 4th 705",
+    "date": "2015-01-29",
+    "url": "https://static.case.law/cal-app-4th/234/html/0705-01.html"
+  },
+  "ca-cap-12461930": {
+    "court": "Court of Appeal of the State of California",
+    "number": "8 Cal. App. 5th 521",
+    "date": "2017-02-10",
+    "url": "https://static.case.law/cal-app-5th/8/html/0521-01.html"
+  }
+}

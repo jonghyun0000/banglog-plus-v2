@@ -1,0 +1,238 @@
+.residentGuide {
+  margin: 16px 0;
+  background: #fff;
+  border: 1px solid #d4e2ef;
+  border-radius: 18px;
+  color: var(--text);
+  font-size: 0.975rem;
+  overflow-wrap: anywhere;
+  line-height: 1.55;
+}
+.residentGuide button {
+  color: inherit;
+  font: inherit;
+  font-weight: 650;
+}
+.residentGuide p,
+.residentGuide h3 {
+  margin: 0;
+  color: inherit;
+  font-size: inherit;
+  line-height: inherit;
+}
+.residentGuide h3,
+.residentToggle strong {
+  font-size: 1.04rem;
+  font-weight: 710;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.residentGuide .residentToggle {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  width: 100%;
+  text-align: start;
+  gap: 6px;
+  padding: 15px 18px;
+  border-radius: 18px;
+  font-weight: 450;
+}
+.residentMore,
+.residentToggle strong svg,
+.residentSteps h3 span,
+.residentGuide a {
+  color: var(--accent);
+}
+.residentMore {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-weight: 660;
+  font-size: 0.92rem;
+}
+.residentGuide[data-open='true'] .residentMore svg {
+  transform: rotate(180deg);
+}
+.residentGuide #resident-detail {
+  padding: 0 18px 16px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+}
+.residentRole,
+.residentPick label,
+.residentContact > div:first-of-type {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.residentPick {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+}
+.residentPick label {
+  font-weight: 580;
+  align-items: center;
+  font-size: 0.93rem;
+}
+.residentPick select,
+.residentRole button,
+.residentContact button,
+.residentGuide .lawScope button {
+  min-height: 44px;
+  min-width: 0;
+  background: white;
+  color: var(--text);
+  border: 1px solid #c9d6e8;
+  border-radius: 12px;
+  flex: 1 1 115px;
+  padding: 9px;
+  font-size: 0.93rem;
+}
+.residentPick select {
+  flex: 1 1 172px;
+  font: inherit;
+  padding: 8px;
+}
+.residentGuide button[aria-pressed='true'] {
+  border-color: var(--accent);
+  background: #eff5ff;
+  color: #114db6;
+}
+.residentSteps,
+.residentContact {
+  border-top: 1px solid #e5ebf2;
+  padding-top: 15px;
+}
+.residentSteps h3 span {
+  font-size: 0.86rem;
+  font-weight: 600;
+  margin-left: auto;
+}
+.residentSteps label {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  min-height: 44px;
+  cursor: pointer;
+  padding: 9px 0;
+}
+.residentSteps label:last-child {
+  padding-bottom: 0;
+  min-height: 36px;
+}
+.residentSteps input[type='checkbox'] {
+  width: 20px;
+  height: 20px;
+  margin: 2px 0 0;
+  accent-color: var(--accent);
+  flex: none;
+  cursor: pointer;
+}
+.residentSteps input:checked + span {
+  color: #576981;
+}
+.residentContact p {
+  margin: 6px 0 12px;
+}
+.residentContact button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  flex-basis: 137px;
+  color: var(--accent);
+  border-color: #b9d1fa;
+}
+.residentContact button:first-child {
+  color: white;
+  background: var(--accent);
+  border-color: var(--accent);
+}
+.residentFollow {
+  margin-top: 14px;
+  font-size: 0.91rem;
+  color: var(--quiet);
+}
+.residentFollow strong {
+  color: var(--text);
+}
+.residentGuide a {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.residentFollow a {
+  display: block;
+  width: fit-content;
+  padding: 6px 0;
+}
+.residentReference {
+  display: grid;
+  gap: 9px;
+  border-radius: 12px;
+  padding: 14px;
+  background: #f4f7fb;
+  font-size: 0.9rem;
+  color: var(--quiet);
+}
+.residentReference > span,
+.residentReference > strong {
+  font-weight: 650;
+  color: var(--text);
+}
+.residentReference small {
+  display: block;
+  font-size: 0.855rem;
+}
+.residentReference p {
+  color: #2b405c;
+  margin-bottom: 6px;
+}
+.residentLinks {
+  display: flex;
+  gap: 0 14px;
+  flex-wrap: wrap;
+  margin: 0 0 8px;
+}
+.residentLinks a {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 0.87rem;
+  min-height: 36px;
+}
+.residentLinks a svg {
+  flex: none;
+}
+@media (max-width: 480px) {
+  .residentGuide .residentToggle {
+    padding: 13px 14px;
+    gap: 4px;
+  }
+  .residentGuide #resident-detail {
+    padding: 0 14px 14px;
+  }
+  .residentContact button {
+    padding: 9px 5px;
+  }
+}
+@media print {
+  .residentGuide .residentMore,
+  .residentContact button,
+  .residentPick,
+  .residentReference .lawScope {
+    display: none;
+  }
+}
+
+.residentToggle {
+  scroll-margin-top: 12px;
+}
+.residentSteps small {
+  display: block;
+  margin-top: 6px;
+  color: var(--quiet);
+  font-size: 0.86rem;
+}

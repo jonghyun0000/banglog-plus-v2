@@ -1,3 +1,6 @@
+import { ResidentGuide } from './ResidentGuide'
+import { residentIssue, type Recipient } from './residentPlan'
+import { isTailored } from './draft'
 import { CaseNotes } from './CaseNotes'
 import { roomName } from './roomNames'
 import { entryLink, roomAddress } from './LinkLedger'
@@ -212,21 +215,8 @@ export function Report({
     advice?.title ??
     (d?.sign === 'ceiling_water_mark' || d?.sign === 'drain_pool' ? d.observation : d?.title) ??
     g.name
-  const tailored =
-    !!advice &&
-    (['하수구 냄새', '변기 작동 이상'].includes(e.advice!.title) ||
-      ['drain_odor', 'toilet', 'supply', 'cooling'].includes(e.advice!.topic || '') ||
-      ![
-        'wallpaper',
-        'leak',
-        'drain',
-        'heating',
-        'electric',
-        'moisture',
-        'floor',
-        'tile',
-        'silicone',
-      ].includes(kind))
+  const tailored = !!advice && isTailored(e)
+  const deposit = residentIssue(e) === 'deposit'
   const instructions = override
     ? [override[1]]
     : advice?.urgent
@@ -240,7 +230,7 @@ export function Report({
           : tailored
             ? advice.steps
             : planFor(kind, answer, lang)
-  const contactOnly = e.advice?.trade === '관리사무소' || e.advice?.trade === '통신사 고객센터'
+  const contactOnly = deposit || e.advice?.trade === '관리사무소' || e.advice?.trade === '통신사 고객센터'
 
   const [restoring, setRestoring] = useState(false)
 
@@ -256,6 +246,7 @@ export function Report({
   const profile = connectedHome()
   const canFile = !!(
     profile &&
+    !deposit &&
     !trial &&
     !e.done &&
     (!linked || connectedRoom(e)) &&
@@ -328,7 +319,7 @@ export function Report({
   const choose = (i: number) => {
     setChanging(false)
     if (answer !== i) {
-      change({ answer: i, follow: undefined })
+      change({ answer: i, follow: undefined, repairCause: undefined, residentProof: undefined })
       setRestoring(false)
       reset()
     } else top()
@@ -509,7 +500,11 @@ export function Report({
   const requestVisible =
     screen === 'request' || (contactOnly && !canFile) || (screen === 'office' && !canFile)
   const [requestId, setRequestId] = useState(0)
-  const switchToMessage = () => {
+  const scenario = [e.id, kind, answer, e.residentRole, e.repairCause].join('/')
+  const [destination, route] = useState<{ key: string; to: Recipient }>()
+  const switchToMessage = () => sendTo('provider')
+  const sendTo = (to: Recipient) => {
+    route({ key: scenario, to })
     setRequestId((id) => id + 1)
     go('request', true)
   }
@@ -680,6 +675,14 @@ export function Report({
 
           {waiting && correct}
           {instructionsView}
+          {actionable &&
+            e.advice?.trade !== '통신사 고객센터' &&
+            e.advice?.topic !== 'internet' &&
+            e.advice?.topic !== 'unrelated' &&
+            e.advice?.topic !== 'out_of_scope' && (
+              <ResidentGuide key={[e.id, kind, answer].join('/')} e={e} change={change} contact={sendTo} />
+            )}
+
           {actionable && !trial && (
             <>
               {!e.done && !linked && (profile || history.some((h) => h.room)) && (
@@ -942,6 +945,7 @@ export function Report({
                 tailored={tailored}
                 contactOnly={contactOnly}
                 managerFirst={messageFirst}
+                target={destination?.key === scenario ? destination.to : undefined}
                 requestId={requestId}
               />
 
@@ -1105,7 +1109,7 @@ export function Report({
           !waiting &&
           e.advice?.topic !== 'unrelated' &&
           (actionable || e.advice?.topic === 'out_of_scope') && (
-            <CaseNotes key={[e.id, country, e.answer, e.kind].join('-')} e={e} />
+            <CaseNotes change={change} key={[e.id, country, e.answer, e.kind].join('-')} e={e} />
           )}
         {advice && !danger && (
           <div className="noteBox">

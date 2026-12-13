@@ -7,6 +7,28 @@ import type { Entry } from './state'
 import { localizeAdvice, localizeDiagnosis } from './triageLocale'
 import { copyFor } from './marketText'
 import { wallpapers } from './pricing'
+import { noticeText } from './noticeText'
+import type { Recipient } from './residentPlan'
+
+// Keep the QR request and the on-screen draft on the same questionnaire.
+export function isTailored(e: Entry) {
+  return (
+    !!e.advice &&
+    (['하수구 냄새', '변기 작동 이상'].includes(e.advice.title) ||
+      ['drain_odor', 'toilet', 'supply', 'cooling', 'deposit'].includes(e.advice.topic || '') ||
+      ![
+        'wallpaper',
+        'leak',
+        'drain',
+        'heating',
+        'electric',
+        'moisture',
+        'floor',
+        'tile',
+        'silicone',
+      ].includes(e.kind))
+  )
+}
 
 // Only confirmed fields enter outgoing drafts. Free text, contact data and photos stay out by default.
 export function draft(
@@ -15,13 +37,15 @@ export function draft(
   country: string,
   tailored: boolean,
   contactOnly: boolean,
-  toManager = false,
+  recipient: Recipient | boolean = false,
 ) {
   const t = translator(lang),
     guide = guideFor(e.kind, lang)
+  // Legacy callers pass true for management, false for a service quote.
+  const to = recipient === true ? 'office' : recipient === false ? 'provider' : recipient
   const issue = e.advice
     ? localizeAdvice(e.advice, lang).title
-    : e.diagnosis
+    : e.diagnosis && to === 'provider'
       ? localizeDiagnosis(e.diagnosis, lang).observation
       : guide.name
   const water = getTrade(e.kind, e.answer) === 'leak'
@@ -30,39 +54,7 @@ export function draft(
     e.answer >= 0 && !tailored ? guide.options[e.answer] : '',
     !tailored && e.follow !== undefined ? followQuestion(e, lang)?.selected : '',
   ]
-  if (toManager && !contactOnly) {
-    return [
-      t(
-        '안녕하세요. 집에 문제가 생겨 연락드립니다.',
-        'Hello, I’m reporting a problem in my home.',
-        'お世話になっております。住まいの不具合についてご連絡します。',
-        '您好，家中出现以下问题。',
-        'Hola, les escribo para avisar de un problema en mi vivienda.',
-        'Xin chào, tôi muốn báo sự cố trong nhà.',
-      ),
-      ...symptoms,
-      water
-        ? t(
-            '어디서 물이 새는지 먼저 확인해 주실 수 있을까요?',
-            'Could you arrange a check for the source of the water first?',
-            'まず水がどこから来ているか調べていただけますか。',
-            '可以先安排检查水是从哪里渗进来的吗？',
-            '¿Podrían revisar primero de dónde viene el agua?',
-            'Anh chị có thể cho kiểm tra nguồn nước rò rỉ trước được không?',
-          )
-        : '',
-      t(
-        '점검 가능한 시간과 수리 절차를 알려 주세요. 비용이 들 경우 미리 상의 부탁드립니다.',
-        'Please let me know when an inspection is possible and how repairs are arranged. Please discuss any costs with me in advance.',
-        '点検可能な日時と修理の流れを教えてください。費用が発生する場合は事前にご相談ください。',
-        '请告知可上门检查的时间和维修流程。如涉及费用，请事先与我沟通。',
-        '¿Cuándo pueden hacer una revisión y cómo se tramita la reparación? Por favor, consulten conmigo cualquier gasto por adelantado.',
-        'Xin cho biết thời gian kiểm tra và quy trình sửa chữa. Nếu có chi phí, xin trao đổi trước với tôi.',
-      ),
-    ]
-      .filter(Boolean)
-      .join('\n')
-  }
+  if (to !== 'provider') return noticeText(e, lang, to, symptoms)
   const paper =
     e.kind === 'wallpaper' && e.answer === 0 && (!e.diagnosis || e.diagnosis.condition === 'clear')
   const code = country === 'KR' && paper ? wallpapers.find((w) => w.id === e.selected)?.code : undefined
@@ -157,12 +149,12 @@ export function draft(
           'Xin cho biết thủ tục báo sự cố và kiểm tra.',
         )
       : t(
-          '방문 가능 시간과 출장비, 점검비, 자재비, 철거비를 구분한 견적을 부탁드립니다. 추가 비용이 생기는 조건도 알려 주세요.',
-          'Please send available times and an itemized quote for travel, inspection, labor, materials and removal. When would extra charges apply?',
-          '訪問可能な日時と、出張・点検・作業・材料・撤去の費用を分けた見積もりをお願いします。追加料金がかかる条件も教えてください。',
-          '请提供可上门的时间，并列明上门、检查、人工、材料和拆除费用，以及可能加收费用的情况。',
-          'Indiquen su disponibilidad y un presupuesto con desplazamiento, revisión, mano de obra, materiales y retirada por separado. ¿En qué casos habría cargos adicionales?',
-          'Xin cho biết lịch hẹn và báo giá riêng chi phí đi lại, kiểm tra, nhân công, vật tư và tháo dỡ. Khi nào sẽ phát sinh phụ phí?',
+          '방문 가능한 시간과 출장비, 점검비, 인건비, 자재비, 철거비를 나눠 알려 주세요. 점검 후 확인된 원인은 문자로 남겨 주시고 추가 비용은 작업 전 상의 부탁드립니다.',
+          'Please send available times and an itemized quote for travel, inspection, labor, materials and removal. Please text me your findings and check with me before any extra charges.',
+          '訪問可能な日時と、出張・点検・作業・材料・撤去の費用を分けた見積もりをお願いします。点検結果はメッセージでお知らせいただき、追加料金は作業前にご相談ください。',
+          '请提供可上门的时间，并列明上门、检查、人工、材料和拆除费用。请用短信告知检查结果，额外收费请事先与我商量。',
+          'Indiquen su disponibilidad y un presupuesto con desplazamiento, revisión, mano de obra, materiales y retirada por separado. Envíenme los resultados por mensaje y consulten conmigo antes de cualquier cargo extra.',
+          'Xin cho biết lịch hẹn và báo giá riêng chi phí đi lại, kiểm tra, nhân công, vật tư và tháo dỡ. Vui lòng nhắn kết quả kiểm tra và trao đổi với tôi trước khi tính thêm phí.',
         ),
   ]
     .filter(Boolean)

@@ -186,6 +186,13 @@ export const adviceText = {
     'Avería en muebles o equipos|Técnico de reparación|¿Hay rotura, inestabilidad o fallo de funcionamiento?|Deja de usar objetos inestables o averiados y no los fuerces.|Registra el inicio del fallo y el estado visible de las piezas.',
     'Hỏng đồ đạc hoặc thiết bị|Thợ sửa thiết bị|Bị vỡ, lỏng hay không hoạt động?|Ngừng dùng đồ lỏng hoặc hỏng, không cố di chuyển.|Ghi riêng thời điểm phát sinh và tình trạng nhìn thấy.',
   ],
+  deposit: [
+    'Repair deductions from your deposit|Landlord|Has your landlord explained each deduction and its amount?|Compare photos and inspection records of the same area at move-in and move-out.|Keep the repair terms in your lease and any deposit statements together.',
+    '敷金から引かれる修理費|大家さん|何にいくら差し引かれるか、説明を受けましたか？|入居時と退去時に同じ場所を撮った写真や点検記録を見比べましょう。|契約書の修繕・原状回復の条項と敷金の精算書を保管しましょう。',
+    '押金中扣除的维修费|房东|房东说明了每项扣款的金额和原因吗？|对比入住和退租时同一位置的照片和验房记录。|保存租约中的维修和恢复原状条款以及押金结算单。',
+    'Reparaciones descontadas del depósito|Arrendador|¿Te han explicado el motivo y el importe de cada descuento?|Compara las fotos y las actas de inspección de la misma zona al entrar y al salir.|Guarda las cláusulas de reparación del contrato y la liquidación del depósito.',
+    'Tiền sửa chữa trừ vào tiền cọc|Chủ nhà|Chủ nhà đã giải thích lý do và số tiền của từng khoản khấu trừ chưa?|So sánh ảnh cùng vị trí và biên bản bàn giao khi nhận và trả nhà.|Giữ điều khoản sửa chữa trong hợp đồng cùng bảng quyết toán tiền cọc.',
+  ],
   other_home: [
     'More details needed|Building management|What changed, where and when did it start?|Stop using the affected area if you are unsure it is safe.|Describe what changed, when it happens and which rooms are affected.',
     '住まいの状況を確認|管理会社|いつから、どこで何が変わりましたか？|安全か分からない場合は使用を止め、その場を離れてください。|普段との違い、時間帯、影響がある場所を記録しましょう。',
