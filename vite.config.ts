@@ -8,13 +8,15 @@ function api(server: ViteDevServer | PreviewServer) {
   server.middlewares.use((req, res, next) => {
     if (!req.url?.startsWith('/api/')) return next()
     const handler =
-      req.url === '/api/work'
-        ? import('./server/work.ts').then((m) => m.handleWork(req, res))
-        : req.url === '/api/estimate'
-          ? import('./server/estimate.ts').then((m) => m.handleEstimate(req, res))
-          : req.url.split('?')[0] === '/api/places'
-            ? import('./server/places.ts').then((m) => m.handlePlaces(req, res))
-            : handleDiagnosis(req, res)
+      req.url === '/api/document'
+        ? import('./server/documentScan.ts').then((m) => m.handleDocument(req, res))
+        : req.url === '/api/work'
+          ? import('./server/work.ts').then((m) => m.handleWork(req, res))
+          : req.url === '/api/estimate'
+            ? import('./server/estimate.ts').then((m) => m.handleEstimate(req, res))
+            : req.url.split('?')[0] === '/api/places'
+              ? import('./server/places.ts').then((m) => m.handlePlaces(req, res))
+              : handleDiagnosis(req, res)
     handler.catch(() => {
       if (!res.headersSent) res.writeHead(500, { 'Content-Type': 'application/json; charset=utf-8' })
       res.end(JSON.stringify({ error: '처리 중 오류가 발생했어요. 다시 시도해 주세요.' }))

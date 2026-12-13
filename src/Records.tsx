@@ -1,3 +1,8 @@
+import { entryLink } from './LinkLedger'
+import { AreaButtons } from './Timeline'
+import { guessArea } from './journey'
+import { ProofPanel } from './Proof'
+import { connectedHome } from './connection'
 import { labels } from './workText'
 import { kinds, type Kind } from './guide'
 import { guideFor } from './guideLocale'
@@ -46,11 +51,11 @@ export function SaveDialog({
   close: () => void
   save: (record: Entry) => Promise<void>
 }) {
-  const [copy, setCopy] = useState(e),
+  const { t, recordError, country, saveLabel, lang } = useLocale()
+  const [copy, setCopy] = useState<Entry>(() => ({ ...e, room: e.room ?? guessArea(e.note, lang) })),
     [photo, setPhoto] = useState(previouslySavedPhotos),
     [error, setError] = useState(''),
     [saving, setSaving] = useState(false)
-  const { t, recordError, country, saveLabel, lang } = useLocale()
   const l = labels(lang)
   const currency = entryCurrency(copy, country)
   return (
@@ -66,8 +71,8 @@ export function SaveDialog({
               ...copy,
               outcome: copy.done ? copy.outcome : undefined,
               currency: currency || undefined,
-              image: photo || e.source === 'example' ? e.image : undefined,
-              afterPhoto: photo ? e.afterPhoto : undefined,
+              image: photo || e.source === 'example' ? copy.image : undefined,
+              afterPhoto: photo ? copy.afterPhoto : undefined,
             })
           } catch {
             setError(recordError)
@@ -93,18 +98,29 @@ export function SaveDialog({
             onChange={(ev) => setCopy({ ...copy, room: ev.target.value })}
           />
         </label>
-        <label>
-          {t('메모', 'Notes', 'メモ', '备注', 'Notas', 'Ghi chú')}
-          <textarea
-            maxLength={500}
-            value={copy.memo || ''}
-            onChange={(ev) => setCopy({ ...copy, memo: ev.target.value })}
-          />
-        </label>
+        <AreaButtons
+          value={copy.room}
+          recent={[connectedHome()?.room || '']}
+          change={(room) => setCopy({ ...copy, room })}
+        />
+        <details className="optionalNotes">
+          <summary>
+            {t('메모 추가', 'Add a note', 'メモを追加', '添加备注', 'Añadir nota', 'Thêm ghi chú')}
+          </summary>
+          <label>
+            {t('메모', 'Notes', 'メモ', '备注', 'Notas', 'Ghi chú')}
+            <textarea
+              maxLength={500}
+              value={copy.memo || ''}
+              onChange={(ev) => setCopy({ ...copy, memo: ev.target.value })}
+            />
+          </label>
+        </details>
         <label className="consent">
           <input
             type="checkbox"
             checked={!!copy.done}
+            disabled={!!entryLink(e)}
             onChange={(ev) => setCopy({ ...copy, done: ev.target.checked })}
           />
           {t(
@@ -170,6 +186,13 @@ export function SaveDialog({
                 </>
               )}
             </details>
+            {e.source !== 'example' && !e.run?.sample && (
+              <ProofPanel
+                value={copy}
+                currency={currency}
+                update={(patch) => setCopy((item) => ({ ...item, ...patch }))}
+              />
+            )}
             <Currency e={copy} change={(patch) => setCopy({ ...copy, ...patch })} />
             <label>
               {t('실제 지출', 'Amount paid', '支払額', '实际支出', 'Importe pagado', 'Chi phí thực tế')}{' '}
@@ -207,7 +230,7 @@ export function SaveDialog({
             </label>
           </>
         )}
-        {((e.image && e.source !== 'example') || e.afterPhoto) && (
+        {((copy.image && e.source !== 'example') || copy.afterPhoto) && (
           <>
             <label className="consent">
               <input type="checkbox" checked={photo} onChange={(ev) => setPhoto(ev.target.checked)} />

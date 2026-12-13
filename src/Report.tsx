@@ -1,3 +1,10 @@
+import { roomName } from './roomNames'
+import { entryLink, roomAddress } from './LinkLedger'
+import { connectedHome } from './connection'
+import { commonRooms } from './journey'
+import { OfficeRequest, connectedRoom } from './Connection.tsx'
+import type { Room } from './workModel'
+import { LocalCheck } from './Timeline'
 import { Followup } from './Followup'
 import { labels as workLabels } from './workText'
 import { WorkStart } from './Work'
@@ -15,6 +22,7 @@ import {
   ChevronDown,
   ZoomIn,
   MessageSquareText,
+  Building2,
   Camera,
   Pencil,
   BookOpen,
@@ -163,6 +171,7 @@ export function Report({
   leaveLabel,
   chooseKorea,
   onNew,
+  onLinked,
 }: {
   leave?: () => void
   leaveLabel?: string
@@ -175,6 +184,7 @@ export function Report({
   retry: () => void
   manual: () => void
   onNew?: (e: Entry) => void
+  onLinked?: (r: Room) => void
 } & Edit) {
   const { t, lang, country, countryLabel, openSettings, doneLabel, saveLabel, retryLabel, textLabel } =
     useLocale()
@@ -240,7 +250,22 @@ export function Report({
   const actionable = !danger && !waiting && (ready || tailored)
   const hasPhoto = !!e.image && !danger
   const messageFirst = contactOnly || trade === 'leak' || (trade === 'drain' && answer === 1)
-  const initial = messageFirst || tailored ? 'request' : 'costs'
+  const trial = illustrative || !!e.run?.sample
+  const linked = !trial ? entryLink(e) : undefined
+  const profile = connectedHome()
+  const canFile = !!(
+    profile &&
+    !trial &&
+    !e.done &&
+    (!linked || connectedRoom(e)) &&
+    e.advice?.trade !== '통신사 고객센터'
+  )
+  const initial =
+    canFile && (messageFirst || tailored || linked)
+      ? 'office'
+      : messageFirst || tailored
+        ? 'request'
+        : 'costs'
   const { screen, go, titleRef, actionRef, top, reset } = useResultNavigation(e.id, answer, initial)
   const request = t('보낼 문자', 'Message', '依頼文', '发消息', 'Mensaje', 'Tin nhắn')
   const costs = t('수리비', 'Costs', '修理費', '费用', 'Costes', 'Chi phí')
@@ -249,7 +274,13 @@ export function Report({
     ? t('그림과 순서', 'All steps', '図と手順', '图解步骤', 'Ver pasos', 'Các bước')
     : t('그림 보기', 'See diagram', '図を見る', '查看示意图', 'Ver esquema', 'Xem sơ đồ')
   const correct = !danger && onNew && !illustrative && !e.run?.sample && <ChangeIssue e={e} onNew={onNew} />
-  const trial = illustrative || !!e.run?.sample
+  const rooms = [
+    ...new Set(
+      [e.room, profile?.room, ...history.map((h) => h.room), ...commonRooms(lang)]
+        .map((r) => roomName(r, lang))
+        .filter((r): r is string => !!r?.trim()),
+    ),
+  ]
   const back = t(
     '결과로 돌아가기',
     'Back to results',
@@ -458,6 +489,15 @@ export function Report({
     </section>
   )
   const actions = [
+    ...(canFile
+      ? [
+          {
+            step: 'office' as const,
+            label: t('관리실', 'Manager', '管理室', '物业', 'Gestión', 'Quản lý'),
+            Icon: Building2,
+          },
+        ]
+      : []),
     ...(!contactOnly && !tailored ? [{ step: 'costs' as const, label: costs, Icon: Calculator }] : []),
     { step: 'request' as const, label: request, Icon: MessageSquareText },
     ...(!contactOnly ? [{ step: 'nearby' as const, label: providers, Icon: MapPin }] : []),
@@ -465,7 +505,8 @@ export function Report({
   const questionView = canChoose && !ready
   const openCosts = () => go('details', true)
   const showCosts = screen === 'costs' || screen === 'details'
-  const requestVisible = screen === 'request' || contactOnly
+  const requestVisible =
+    screen === 'request' || (contactOnly && !canFile) || (screen === 'office' && !canFile)
   const [requestId, setRequestId] = useState(0)
   const switchToMessage = () => {
     setRequestId((id) => id + 1)
@@ -638,6 +679,52 @@ export function Report({
 
           {waiting && correct}
           {instructionsView}
+          {actionable && !trial && (
+            <>
+              {!e.done && !linked && (profile || history.some((h) => h.room)) && (
+                <label className="issueArea">
+                  {t(
+                    '어디에서 생겼나요?',
+                    'Where is the issue?',
+                    'どこですか？',
+                    '发生在哪里？',
+                    '¿Dónde ocurrió?',
+                    'Xảy ra ở đâu?',
+                  )}
+                  <select value={roomName(e.room, lang)} onChange={(ev) => change({ room: ev.target.value })}>
+                    <option value="">
+                      {t(
+                        '공간 선택 (선택 사항)',
+                        'Room (optional)',
+                        '場所（任意）',
+                        '房间（选填）',
+                        'Zona (opcional)',
+                        'Phòng (tùy chọn)',
+                      )}
+                    </option>
+                    {rooms.map((name) => (
+                      <option key={name}>{name}</option>
+                    ))}
+                  </select>
+                </label>
+              )}
+              <HouseHint e={e} history={history} />
+              {linked && !canFile && (
+                <a className="btn linkedProgress" href={roomAddress(linked.access)}>
+                  {t(
+                    '접수 내역과 진행 상황',
+                    'Track this repair',
+                    '受付・進捗を見る',
+                    '查看报修进度',
+                    'Seguir reparación',
+                    'Theo dõi sửa chữa',
+                  )}{' '}
+                  <ChevronRight size={18} />
+                </a>
+              )}
+            </>
+          )}
+          {actionable && e.done && onNew && <LocalCheck e={e} onOpen={onNew} />}
         </div>
 
         {actionable && (
@@ -667,6 +754,11 @@ export function Report({
                     <span>{label}</span>
                   </button>
                 ))}
+              </div>
+            )}
+            {canFile && (
+              <div id="task-office" className="taskBody" hidden={screen !== 'office'}>
+                <OfficeRequest e={e} onSent={onLinked} />
               </div>
             )}
             {!contactOnly && !tailored && (
@@ -998,7 +1090,13 @@ export function Report({
               </div>
             </details>
             {country && <WorkStart prices e={e} key={country + trade + e.scope + String(e.answer)} />}
-            <WorkStart e={e} key={country + trade + e.scope + String(e.answer) + lang} />
+            {!linked && !e.done && (
+              <WorkStart
+                e={e}
+                onCreated={onLinked}
+                key={country + trade + e.scope + String(e.answer) + lang}
+              />
+            )}
           </>
         )}
         {advice && !danger && (
@@ -1142,10 +1240,7 @@ export function Report({
         )}
 
         {actionable && (
-          <>
-            <HouseHint e={e} history={history} />
-            {e.image && ready && e.source !== 'example' && <Tracking e={e} change={change} />}
-          </>
+          <>{e.image && ready && e.source !== 'example' && <Tracking e={e} change={change} />}</>
         )}
       </div>
     </div>

@@ -10,7 +10,19 @@ import { entry, type Entry } from './state'
 // marker or emergency judgement across trades. No network or file picker.
 export function correctedEntry(previous: Entry, kind: Kind): Entry {
   const next = entry(kind, 'manual', previous.note)
-  return { ...next, image: previous.image, room: previous.room }
+  // Keep the original signed class solely for the optional field comparison.
+  const initialPrediction =
+    previous.source === 'example' || previous.run?.sample
+      ? undefined
+      : (previous.initialPrediction ??
+        (previous.run?.prediction
+          ? {
+              kind: previous.diagnosis?.kind ?? previous.advice?.kind ?? previous.kind,
+              model: previous.run.model,
+              proof: previous.run.prediction,
+            }
+          : undefined))
+  return { ...next, initialPrediction, image: previous.image, room: previous.room }
 }
 
 export function ChangeIssue({ e, onNew }: { e: Entry; onNew: (entry: Entry) => void }) {

@@ -85,7 +85,7 @@ export const phrases = {
   none: '아직 기록이 없어요.|No records yet.|記録はまだありません。|暂无记录。|No hay registros.|Chưa có hồ sơ.',
   localRates:
     '이 지역에서 실제로 지불한 비용|Local costs paid|近隣の実費|当地实付价格|Precios locales pagados|Chi phí thực tế gần đây',
-  few: '같은 지역·공종·범위·통화의 검증된 사례가 5건 이상이면 표시합니다.|Requires 5 verified cases in the same city, trade, scope and currency.|同地域・同工種・同範囲・同通貨の確認済み事例5件から表示。|同市、工种、范围及币种的已核实样本至少5例后显示。|Mínimo 5 casos verificados con ciudad, oficio, alcance y moneda iguales.|Cần 5 ca xác nhận cùng thành phố, loại, phạm vi và tiền tệ.',
+  few: '같은 지역·공종·범위·통화에서 업체 금액과 결제액, 영수증이 일치하는 단일 작업이 5건 이상 검토되면 표시합니다.|Shown after 5 reviewed single jobs in the same city, trade, scope and currency where invoice, payment and receipt match.|同地域・工種・範囲・通貨で請求・支払・領収額が一致する単独工事を5件以上確認後に表示。|同地区、工种、范围及币种的单项维修经审核满5例，且报价结算金额、实付额与收据一致后显示。|Se necesitan 5 trabajos individuales revisados de la misma ciudad, oficio, alcance y moneda con factura, pago y recibo coincidentes.|Cần 5 việc riêng lẻ đã duyệt cùng thành phố, loại, phạm vi và tiền tệ với số tiền trên hóa đơn, thanh toán và biên lai khớp nhau.',
   median:
     '중앙값 · 중간 50% 범위|Median and middle 50%|中央値・中央50%|中位数和中间50%|Mediana y 50 % central|Trung vị và khoảng 50% giữa',
   check: '조회|Look up|検索|查询|Buscar|Tìm',

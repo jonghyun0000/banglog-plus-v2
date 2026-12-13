@@ -1,3 +1,10 @@
+import { ConnectionPage } from './Connection.tsx'
+import { connectedHome, connectionStorageKey, type Profile } from './connection'
+import { houseFile, profileHouse } from './House'
+import { cacheTicket } from './LinkLedger'
+import { HomeStatus } from './Timeline'
+import { guessArea } from './journey'
+import { withCompletion } from './fieldReview'
 import { AdminPage, WorkRoom, RoomLinks } from './Work'
 import { createRoot } from 'react-dom/client'
 import { useState, useEffect, useRef, type ChangeEvent } from 'react'
@@ -53,6 +60,10 @@ import './Capture.css'
 import './EstimateTools.css'
 import './follow.css'
 import './work.css'
+import './stages.css'
+import './connection.css'
+import './documentScan.css'
+import './journey.css'
 import './result.css'
 import './costEase.css'
 import './quoteEase.css'
@@ -63,7 +74,7 @@ import { labels } from './workText'
 import { ShieldUser } from 'lucide-react'
 import { asset, standalone } from './standalone'
 
-type Page = 'home' | 'gallery' | 'records' | 'nearby' | 'report' | 'house' | 'admin' | 'work'
+type Page = 'home' | 'gallery' | 'records' | 'nearby' | 'report' | 'house' | 'admin' | 'work' | 'connect'
 const pageIds = ['home', 'gallery', 'nearby', 'records', 'house'] as const
 function linkedExample() {
   const kind = pictures.find((k) => '#' + k === location.hash)
@@ -71,6 +82,7 @@ function linkedExample() {
 }
 const path = (): Page => {
   const hash = location.hash.slice(1)
+  if (hash.startsWith('connect/') || hash.startsWith('desk/')) return 'connect'
   if (hash === 'admin') return 'admin'
   if (hash.startsWith('work/')) return 'work'
   return pageIds.some((id) => id === hash)
@@ -121,12 +133,12 @@ function App() {
   const menu = t('메뉴', 'Menu', 'メニュー', '菜单', 'Menú', 'Trình đơn')
   const removeLabel = t('기록 삭제', 'Delete report', '記録を削除', '删除记录', 'Borrar informe', 'Xóa hồ sơ')
   const headline = t(
-    '우리 집 AI 수리 가이드',
-    'AI home repair guide',
-    '住まいのAI修理ガイド',
-    'AI 家庭维修指南',
-    'Guía de reparaciones con IA',
-    'Hướng dẫn sửa nhà bằng AI',
+    '우리 집 수리와 관리',
+    'Home repairs and history',
+    '住まいの修理と履歴',
+    '家庭维修与记录',
+    'Reparaciones e historial de tu hogar',
+    'Sửa chữa và lịch sử nhà ở',
   )
   useEffect(() => {
     document.documentElement.lang = tag(lang)
@@ -170,9 +182,28 @@ function App() {
   const current = useRef<AbortController | null>(null)
   const previous = useRef<Page>('home')
   useEffect(() => {
-    records('list')
-      .then(setSaved)
-      .catch(() => setToast(recordError))
+    const storageError = () => setToast(recordError)
+    const refresh = () => {
+      const id = connectedHome()?.id
+      records('list')
+        .then((items) => {
+          if (id === connectedHome()?.id) {
+            setSaved(items)
+            setReport((prev) => {
+              const persisted = items.find((x) => x.id === prev?.id)
+              return prev && persisted?.followUp ? { ...prev, followUp: persisted.followUp } : prev
+            })
+          }
+        })
+        .catch(storageError)
+    }
+    const switchHome = (ev: StorageEvent) => {
+      if (ev.key === connectionStorageKey || ev.key === null) location.reload()
+    }
+    refresh()
+    window.addEventListener('storage', switchHome)
+    window.addEventListener('banglog-records', refresh)
+    window.addEventListener('banglog-store-error', storageError)
     const navigate = () => {
       close()
       setReport(linkedExample())
@@ -180,7 +211,12 @@ function App() {
       window.scrollTo(0, 0)
     }
     window.addEventListener('hashchange', navigate)
-    return () => window.removeEventListener('hashchange', navigate)
+    return () => {
+      window.removeEventListener('hashchange', navigate)
+      window.removeEventListener('storage', switchHome)
+      window.removeEventListener('banglog-records', refresh)
+      window.removeEventListener('banglog-store-error', storageError)
+    }
   }, [])
   useEffect(() => {
     if (!toast) return
@@ -208,12 +244,32 @@ function App() {
     window.scrollTo(0, 0)
   }
   function open(e: Entry) {
-    setReport(e)
+    const area = e.source === 'example' || e.run?.sample ? undefined : guessArea(e.note, lang)
+    setReport(!e.room && area ? { ...e, room: area } : e)
     navigate('report', e.source === 'example' && page !== 'records' ? e.kind : 'report')
   }
   function updateRegion(value: string, areaCountry = country) {
     setRegion(value)
     if (!setSetting('region', value) || !setSetting('regionCountry', areaCountry)) setToast(recordError)
+  }
+  async function connect(p: Profile) {
+    setSaved([])
+    setReport(undefined)
+    setCountry(p.country)
+    setSetting('country', p.country)
+    updateRegion(p.city, p.country)
+    try {
+      const file = await houseFile()
+      if (connectedHome()?.id !== p.id) return
+      await houseFile(profileHouse(file, p))
+      setSaved(await records('list'))
+    } catch {
+      setToast(recordError)
+    }
+    if (connectedHome()?.id === p.id) {
+      history.replaceState(null, '', '#house')
+      navigate('house')
+    }
   }
   function write(value = '') {
     close()
@@ -331,7 +387,11 @@ function App() {
     setError('')
     try {
       if (image) {
-        const { diagnosis: d, model } = await http<{ diagnosis: Diagnosis; model: string }>(
+        const {
+          diagnosis: d,
+          model,
+          prediction,
+        } = await http<{ diagnosis: Diagnosis; model: string; prediction?: string }>(
           'diagnose',
           { image, detailImage: zoom || undefined, note, language: lang, consent: true },
           controller.signal,
@@ -341,19 +401,19 @@ function App() {
           ...entry(d.kind, 'photo', note),
           diagnosis: d,
           image,
-          run: { model, ms: Math.round(performance.now() - start), sample },
+          run: { model, prediction, ms: Math.round(performance.now() - start), sample },
         })
       } else {
-        const { advice, model } = await http<{ advice: Advice; model: string }>(
-          'advice',
-          { note, language: lang, consent: true },
-          controller.signal,
-        )
+        const { advice, model, prediction } = await http<{
+          advice: Advice
+          model: string
+          prediction?: string
+        }>('advice', { note, language: lang, consent: true }, controller.signal)
         if (controller.signal.aborted) return
         open({
           ...entry(advice.kind, 'advice', note),
           advice,
-          run: { model, ms: Math.round(performance.now() - start) },
+          run: { model, prediction, ms: Math.round(performance.now() - start) },
         })
       }
     } catch (err) {
@@ -535,8 +595,15 @@ function App() {
           </button>
         )}
         {page === 'home' && (
-          <Hero photo={openPhoto} write={() => write()} open={open} more={() => navigate('gallery')} />
+          <Hero
+            photo={openPhoto}
+            write={() => write()}
+            open={open}
+            more={() => navigate('gallery')}
+            status={<HomeStatus history={saved} onOpen={open} house={() => navigate('house')} />}
+          />
         )}
+        {!standalone && page === 'connect' && <ConnectionPage key={location.hash} onConnected={connect} />}
         {!standalone && page === 'admin' && <AdminPage />}
         {!standalone && page === 'work' && <WorkRoom key={location.hash} />}
         {page === 'house' && <HouseView history={saved} onClose={() => navigate('home')} onOpen={open} />}
@@ -654,6 +721,7 @@ function App() {
                 region={region}
                 setRegion={updateRegion}
                 onNew={open}
+                onLinked={(room) => void cacheTicket(room, report)}
                 retry={() => {
                   openPhoto()
                   if (report.source !== 'example' && !report.run?.sample) setNote(report.note)
@@ -1001,8 +1069,13 @@ function App() {
           )}
           close={close}
           save={async (item) => {
+            item = withCompletion(item)
             setSaved(await records('save', item))
-            setReport({ ...item, image: report.image, afterPhoto: report.afterPhoto })
+            setReport({
+              ...item,
+              image: item.image ?? report.image,
+              afterPhoto: item.afterPhoto ?? report.afterPhoto,
+            })
             close()
             setToast(
               t(

@@ -111,12 +111,15 @@ test('price aggregation requires five matching, non-demo, reviewed and opted-in 
     ...base,
     id: String(i),
     visit: { ...check, trade: base.kind, total },
+    evidence: { paid: total, receipt: total, currency: base.currency, pair: true, at: Date.now() },
   }))
   assert.deepEqual(rates(items, base), { n: 5, mid: 80, low: 70, high: 90 })
   for (const patch of [
     { stats: false },
     { trial: true },
     { reviewed: false },
+    { evidence: undefined },
+    { evidence: { ...items[0].evidence, receipt: 79 } },
     { confirmed: false },
     { currency: 'KRW' },
     { country: 'CA' },

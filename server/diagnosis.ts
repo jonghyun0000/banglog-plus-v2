@@ -1,3 +1,4 @@
+import { issuePrediction } from './prediction.js'
 import { reserve } from './store.js'
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import OpenAI from 'openai'
@@ -498,7 +499,8 @@ export function createDiagnosisHandler(options: { apiKey?: string; transport?: t
       })
       if (textOnly) {
         const advice = await requestAdvice(client, note, language, controller.signal)
-        return reply(res, 200, { advice, model })
+        const prediction = advice.urgent ? undefined : issuePrediction(model, advice.kind)
+        return reply(res, 200, { advice, model, prediction })
       }
       const response = await client.responses.parse(
         {
@@ -527,7 +529,11 @@ export function createDiagnosisHandler(options: { apiKey?: string; transport?: t
       const reading = readingSchema.parse(response.output_parsed)
       const { sign, quality, reported, hazard } = reading
       const diagnosis: Diagnosis = { ...interpret(reading, note), sign, quality, reported, hazard }
-      reply(res, 200, { diagnosis, model })
+      const prediction =
+        diagnosis.urgent || diagnosis.condition === 'retake'
+          ? undefined
+          : issuePrediction(model, diagnosis.kind)
+      reply(res, 200, { diagnosis, model, prediction })
     } catch (err) {
       if (controller.signal.aborted) return
       if (err instanceof RequestError) return reply(res, err.status, { error: err.message })

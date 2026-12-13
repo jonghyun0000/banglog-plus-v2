@@ -212,6 +212,16 @@ export function Privacy({ close }: { close: () => void }) {
             'Phòng chung mã hóa yêu cầu, khu vực, loại việc, tin nhắn, báo giá và kết quả tại Mỹ. Quản trị và khách mời xem theo quyền. Dừng truy cập sau 90 ngày không đổi, xóa khi ghi tiếp. Cư dân có thể xóa phòng. Báo giá và nội dung dịch gửi OpenAI khi đồng ý.',
           )}
         </p>
+        <p>
+          {t(
+            '관리실 QR에는 임의의 연결 키가 들어 있어요. QR을 가진 사람은 건물과 호실, 등록된 자재를 확인하고 접수할 수 있어요. 세대 정보는 관리자가 QR을 해제할 때까지 보관합니다. 기기 연결을 해제해도 기존 기록은 남습니다. 공유한 접수 내역, 결제액 대조와 재발 응답은 작업실 보관 기간을 따릅니다. 보증서와 영수증은 동의 후 원본 파일 전체 또는 처리한 사진을 OpenAI에 보냅니다.',
+            'The QR grants access to unit details, materials and requests until revoked by the administrator. Disconnecting keeps device records. Shared reports, payment checks and follow-ups use the room retention period. If approved, the entire PDF or processed image goes to OpenAI.',
+            'QR保持者は管理者による解除まで住戸・資材の確認と受付ができます。接続解除後も端末の記録は残ります。共有内容・支払確認・再発回答はルームと同じ保存期間です。同意後PDF全体または処理した写真をOpenAIに送信します。',
+            '持有二维码者可查看房号和材料并报修，直至管理员停用。断开后本机记录保留。报修、金额和回访按协作空间期限保存。同意后将完整PDF或处理过的图片发送至OpenAI。',
+            'El QR da acceso a vivienda, materiales y avisos hasta que se revoque. Al desconectar se conservan registros locales. Avisos, importes y seguimiento tienen el plazo de la sala. Con permiso se envía a OpenAI el PDF entero o la imagen procesada.',
+            'Mã QR cho phép xem căn hộ, vật tư và gửi yêu cầu đến khi quản trị viên thu hồi. Ngắt kết nối vẫn giữ hồ sơ trên máy. Yêu cầu, số tiền và phản hồi được giữ theo thời hạn phòng. Khi đồng ý, toàn bộ PDF hoặc ảnh đã xử lý được gửi tới OpenAI.',
+          )}
+        </p>
         <a href="https://platform.openai.com/docs/guides/your-data" target="_blank" rel="noreferrer">
           {t(
             'OpenAI 데이터 처리 안내',

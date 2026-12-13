@@ -1,0 +1,119 @@
+.docScan {
+  min-width: 0;
+  padding: 0;
+  border: 1px solid #d9e5f6;
+  border-radius: 13px;
+  background: #f7faff;
+  color: #1e3658;
+  overflow-wrap: anywhere;
+}
+.docScan summary,
+.docScan button,
+.docName {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.docScan > summary {
+  min-height: 48px;
+  padding: 10px 14px;
+  color: #1e54be;
+  font-size: 15px;
+  font-weight: 650;
+  list-style: none;
+}
+.docScan input[hidden],
+.docScan summary::-webkit-details-marker {
+  display: none;
+}
+.docScan svg {
+  flex: none;
+}
+.docScan summary span,
+.docName > span {
+  flex: 1;
+  min-width: 0;
+}
+.docScan[open] > summary svg:last-child {
+  transform: rotate(180deg);
+}
+.docFields {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+  padding: 0 14px 14px;
+  font-size: 15px;
+  line-height: 1.55;
+}
+.docFields p {
+  color: #465b77;
+  font-size: 15px;
+  line-height: 1.55;
+  margin: 0;
+}
+.docFields [role='alert'] {
+  color: #963712;
+}
+.docFields button,
+.docFields .btn.slim {
+  min-width: 0;
+  min-height: 44px;
+  white-space: normal;
+  padding: 8px;
+  justify-content: center;
+  font-size: 15px;
+  font-weight: 620;
+}
+.docPick {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 120px), 1fr));
+  gap: 8px;
+}
+.docPick button {
+  background: white;
+  border: 1px solid #cbdaf1;
+  border-radius: 10px;
+  color: #1d4ea4;
+}
+.docName > span {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.docName button {
+  color: #224e96;
+}
+.docFields .docPreview {
+  padding: 0;
+  background: white;
+  border-radius: 10px;
+  overflow: hidden;
+}
+.docPreview img {
+  max-width: 100%;
+  max-height: 140px;
+  object-fit: contain;
+}
+.docPreview[aria-expanded='true'] img {
+  max-height: none;
+}
+.docFields dl {
+  margin: 0;
+  padding: 10px 12px;
+  background: white;
+  border-radius: 10px;
+}
+.docFields dl > div {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 2px 12px;
+  padding: 4px 0;
+}
+.docFields dt {
+  color: #485f7e;
+}
+.docFields dd {
+  margin: 0 0 0 auto;
+  font-weight: 650;
+}

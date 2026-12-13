@@ -1,4 +1,7 @@
-import { translationSource } from '../src/workModel.js'
+import { verifiedPrediction } from './prediction.js'
+import { processConnection } from './connection.js'
+import { fieldAction } from '../src/fieldReview.js'
+import { restorationSteps, nextStage, translationSource } from '../src/workModel.js'
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import { randomUUID, randomBytes } from 'node:crypto'
 import OpenAI from 'openai'
@@ -40,6 +43,8 @@ const create = zone
   .extend({
     brief: str(1000),
     predicted: kind.optional(),
+    model: str(80).optional(),
+    prediction: z.string().max(128).optional(),
     trial: z.boolean(),
     stats: z.boolean(),
     consent: z.literal(true),
@@ -49,11 +54,15 @@ const access = z.object({ id: z.uuid(), role: z.enum(['admin', 'owner', 'manager
 const money = z.number().nonnegative().max(99999999999)
 const visit = z.object({ trade: kind, cause: str(160), fix: str(240), total: money }).strict()
 const bid = z.object({ name: str(48), scope: str(220), date: z.iso.date(), price: money.positive() }).strict()
-type Store = { tickets: Ticket[]; api?: string }
+type Store = { tickets: Ticket[]; api?: string; receipts?: { ticketId: string }[] }
 const empty = (): Store => ({ tickets: [] })
 const age = 90 * 86400000
 function active(d: Store) {
   d.tickets = d.tickets.filter((x) => Date.now() - x.updated < age)
+  if (d.receipts) {
+    const ids = new Set(d.tickets.map((t) => t.id))
+    d.receipts = d.receipts.filter((r) => ids.has(r.ticketId))
+  }
   return d.tickets
 }
 function admin(v: unknown) {
@@ -65,7 +74,15 @@ export async function partner(v: string) {
 }
 function invite(w: Ticket, role: Role, salt = ''): Access {
   if (role === 'tech' && !salt) salt = randomBytes(9).toString('base64url')
-  const key = mac([w.id, role, role === 'owner' ? 0 : w.epoch, salt].join('/'))
+  // New contractor links for each stage, stable access for the resident and manager.
+  // Keep the original signature when no stage or office has rotated.
+  const suffix =
+    role === 'tech' && w.stage
+      ? '/stage/' + w.stage
+      : role === 'manager' && w.managerEpoch
+        ? '/' + w.managerEpoch
+        : ''
+  const key = mac([w.id, role, role === 'owner' ? 0 : w.epoch, salt].join('/') + suffix)
   return { id: w.id, role, key: salt ? salt + '.' + key : key }
 }
 const techId = (a: Access) => a.key.split('.')[0]
@@ -73,7 +90,7 @@ function verify(w: Ticket, a: Access) {
   if (a.role === 'admin') return admin(a.key)
   const expected = invite(w, a.role, a.role === 'tech' ? techId(a) : '')
   if (!equals(expected.key, a.key)) throw new Limit(403)
-  if (a.role === 'tech' && w.selected && techId(a) !== w.selected) throw new Limit(403)
+  if (a.role === 'tech' && w.status !== 'open' && techId(a) !== w.selected) throw new Limit(403)
 }
 function view(w: Ticket, a: Access) {
   const t = structuredClone(w),
@@ -81,7 +98,15 @@ function view(w: Ticket, a: Access) {
   if (role === 'tech') {
     const id = techId(a)
     t.bids = t.bids.filter((b) => b.id === id)
-    t.messages = t.messages.filter((m) => !m.from || m.from === id)
+    t.messages = t.messages.filter((m) => (m.stage ?? 0) === (w.stage ?? 0) && (!m.from || m.from === id))
+    delete t.history
+    delete t.officeId
+    delete t.managerEpoch
+    delete t.evidence
+    delete t.followUp
+    delete t.predictionId
+    delete t.model
+    delete t.visitProvider
     delete t.building
     if (!t.visit) delete t.predicted
   }
@@ -90,9 +115,9 @@ function view(w: Ticket, a: Access) {
     ticket: t,
     invites:
       role === 'owner' || role === 'admin'
-        ? { manager: invite(w, 'manager'), tech: invite(w, 'tech') }
+        ? { manager: invite(w, 'manager'), tech: w.status === 'open' ? invite(w, 'tech') : undefined }
         : role === 'manager'
-          ? { tech: invite(w, 'tech') }
+          ? { tech: w.status === 'open' ? invite(w, 'tech') : undefined }
           : undefined,
   }
 }
@@ -110,6 +135,7 @@ export async function processWork(input: unknown) {
     .strict()
     .parse(input)
   const { action, auth, payload } = body
+  if (action.startsWith('home')) return processConnection(action, auth, payload, { admin, invite, view })
   if (action === 'dashboard' || action === 'apiKey' || action === 'revoke') {
     admin(auth)
     if (action === 'dashboard') {
@@ -128,11 +154,12 @@ export async function processWork(input: unknown) {
     return state('work', empty, false, (d) => rates(active(d), filter))
   }
   if (action === 'create') {
-    const { consent, ...props } = create.parse(payload)
+    const { consent, prediction, ...props } = create.parse(payload)
     if (!consent || !(await reserve('work'))) throw new Limit(429)
     const ticket: Ticket = {
       ...props,
       stats: props.stats && !props.trial,
+      predictionId: verifiedPrediction(props, prediction),
       id: randomUUID(),
       created: Date.now(),
       updated: Date.now(),
@@ -190,9 +217,28 @@ export async function processWork(input: unknown) {
       lead = admin || a.role === 'owner',
       manager = lead || a.role === 'manager'
     switch (action) {
+      case 'evidence':
+      case 'followUp':
+        if (!fieldAction(w, a.role, action, payload)) throw new Limit(400)
+        break
+      case 'plan': {
+        authorize(manager && w.status === 'open' && !w.bids.length && !w.stage && !w.history?.length)
+        const steps = z.array(z.enum(restorationSteps)).max(restorationSteps.length).parse(payload)
+        if (
+          steps.length === 1 ||
+          steps.some(
+            (step, i) => i && restorationSteps.indexOf(steps[i - 1]) >= restorationSteps.indexOf(step),
+          )
+        )
+          throw new Limit(400)
+        w.plan = steps.length ? steps : undefined
+        w.stage = steps.length ? 0 : undefined
+        break
+      }
       case 'delete':
         authorize(lead)
         d.tickets = d.tickets.filter((t) => t.id !== a.id)
+        if (d.receipts) d.receipts = d.receipts.filter((r) => r.ticketId !== a.id)
         return { deleted: true }
       case 'reissue':
         authorize(lead)
@@ -205,6 +251,7 @@ export async function processWork(input: unknown) {
       case 'message':
         authorize(w.messages.length < 60 && w.status !== 'closed')
         w.messages.push({
+          stage: w.stage,
           role: a.role,
           from: a.role === 'tech' ? techId(a) : undefined,
           text: str(400).parse(payload),
@@ -212,7 +259,7 @@ export async function processWork(input: unknown) {
         })
         break
       case 'group':
-        authorize(manager && a.role !== 'owner')
+        authorize(manager && a.role !== 'owner' && !w.officeId)
         w.building = z.string().trim().max(28).parse(payload)
         break
       case 'bid': {
@@ -232,13 +279,44 @@ export async function processWork(input: unknown) {
       case 'visit':
         authorize(w.status === 'assigned' && a.role === 'tech' && w.selected === techId(a))
         w.visit = visit.parse(payload)
+        w.submittedAt = Date.now()
+        w.visitProvider = w.bids.find((b) => b.id === w.selected)
         w.status = 'finished'
         break
       case 'confirm':
-        authorize(a.role === 'owner' && w.status === 'finished')
+        if (a.role !== 'owner' || w.status !== 'finished' || !w.visit) throw new Limit(403)
         w.confirmed = z.boolean().parse(payload)
-        w.status = w.confirmed ? 'closed' : 'assigned'
-        if (!w.confirmed) delete w.visit
+        if (w.confirmed && !nextStage(w)) {
+          w.status = 'closed'
+          w.completedAt = Date.now()
+          delete w.followUp
+          break
+        }
+        // Preserve the original on-site report, including who submitted it and when.
+        // The active invoice is cleared only after the report is archived.
+        if ((w.history?.length ?? 0) >= 40) throw new Limit(429)
+        ;(w.history ??= []).push({
+          stage: w.stage ?? 0,
+          step: w.plan?.[w.stage ?? 0] ?? 'repair',
+          visit: w.visit,
+          provider: w.visitProvider ?? w.bids.find((b) => b.id === w.selected),
+          at: w.submittedAt ?? w.updated,
+          confirmed: w.confirmed,
+        })
+        delete w.visit
+        delete w.submittedAt
+        delete w.visitProvider
+        delete w.evidence
+        delete w.reviewed
+        if (w.confirmed) {
+          w.stage = (w.stage ?? 0) + 1
+          w.status = 'open'
+          w.bids = []
+          delete w.selected
+          delete w.confirmed
+        } else {
+          w.status = w.selected ? 'assigned' : 'open'
+        }
         break
       case 'review':
         authorize(admin && w.status === 'closed' && !w.trial && w.stats)

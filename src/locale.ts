@@ -1,3 +1,4 @@
+import { connectedHome } from './connection'
 import { createContext, useContext } from 'react'
 import { regions, currencyFor } from './countries'
 import type { Entry } from './state'
@@ -25,16 +26,20 @@ export function selectLanguage(...options: (string | null | undefined)[]): Lang 
   }
   return 'ko'
 }
+function storageKey(key: string) {
+  const home = ['rooms', 'country', 'region', 'regionCountry'].includes(key) && connectedHome()
+  return 'banglog.v3.' + key + (home ? '.' + home.id : '')
+}
 export function getSetting(key: string) {
   try {
-    return localStorage.getItem('banglog.v3.' + key) || ''
+    return localStorage.getItem(storageKey(key)) || ''
   } catch {
     return ''
   }
 }
 export function setSetting(key: string, value: string) {
   try {
-    localStorage.setItem('banglog.v3.' + key, value)
+    localStorage.setItem(storageKey(key), value)
     return true
   } catch {
     return false

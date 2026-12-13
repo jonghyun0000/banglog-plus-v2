@@ -68,11 +68,13 @@ export const pictures: Kind[] = [
   'electric',
 ]
 export function Hero({
+  status,
   photo,
   write,
   open,
   more,
 }: {
+  status?: ReactNode
   photo: () => void
   write: () => void
   open: (e: Entry) => void
@@ -111,12 +113,12 @@ export function Hero({
     ),
   ]
   const title = t(
-    '우리 집 문제,\n사진으로 확인해요',
+    '집에 문제가 생겼나요?\n사진 한 장으로 시작해요',
     'Home repairs start\nwith a photo',
-    '住まいのトラブルを\n写真でチェック',
-    '家里哪里出了问题？\n拍张照片看看',
-    'Revisa los daños en casa con una foto',
-    'Chụp ảnh để biết cách sửa nhà',
+    '住まいの困りごとを\n写真で相談',
+    '家里需要维修？\n拍张照片就能开始',
+    'Repara tu hogar desde una foto',
+    'Chụp ảnh để bắt đầu sửa nhà',
   )
   const items = pictures.slice(0, 3)
   return (
@@ -126,23 +128,23 @@ export function Hero({
           <strong className="kicker">
             <ScanLine size={18} />
             {t(
-              'AI 집 수리 가이드',
-              'AI home repair guide',
-              'AI 住まいの修理ガイド',
-              'AI 家庭维修指南',
-              'Guía de reparaciones con IA',
-              'Hướng dẫn sửa nhà bằng AI',
+              '우리 집 수리 기록',
+              'Your home repair log',
+              '住まいの修理記録',
+              '家庭维修记录',
+              'Historial del hogar',
+              'Nhật ký sửa nhà',
             )}
           </strong>
           <h1>{title}</h1>
           <p>
             {t(
-              'AI가 사진을 보고 지금 할 일과 수리 방법을 알려드려요.\n업체에 보낼 요청서도 만들어 드려요.',
-              'See what to do next and get a repair request you can send to a professional.',
-              '今すべきことと修理方法を確認し、業者への依頼文も作れます。',
-              '了解现在该怎么做、如何维修，还能生成给维修人员的报修单。',
-              'Descubre qué hacer y prepara una solicitud de reparación para un profesional.',
-              'Biết cần làm gì trước và soạn yêu cầu sửa chữa để gửi cho thợ.',
+              '지금 할 일과 예상 비용을 확인하고,\n수리 내역과 보증기간을 한곳에 보관하세요.',
+              'See what to do and what it could cost. Keep repairs and warranties together.',
+              '対処方法と費用を確認し、修理記録と保証期限をまとめて管理。',
+              '了解处理方法和预估费用，集中管理维修记录与保修期限。',
+              'Consulta los pasos y costes. Guarda reparaciones y garantías en un solo lugar.',
+              'Xem cách xử lý và chi phí. Lưu lịch sử sửa chữa và bảo hành.',
             )}
           </p>
         </div>
@@ -198,6 +200,7 @@ export function Hero({
           </button>
         </div>
       </section>
+      {status}
       <section className="samples">
         <div className="line">
           <h2>

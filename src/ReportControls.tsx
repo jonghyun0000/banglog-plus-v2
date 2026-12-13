@@ -90,7 +90,7 @@ export function ReadSteps({ text }: { text: string }) {
   )
 }
 
-type Task = 'costs' | 'request' | 'nearby' | 'details'
+type Task = 'costs' | 'request' | 'nearby' | 'details' | 'office'
 export function useResultNavigation(id: string, answer: number, initial: Task) {
   const [view, setView] = useState<{ step: Task; answer: number }>()
   const screen = view?.answer === answer ? view.step : initial
@@ -114,7 +114,7 @@ export function useResultNavigation(id: string, answer: number, initial: Task) {
     const fromPop = (event: PopStateEvent) => {
       if (event.state?.reportId !== id) return
       const step = event.state.answer === answer ? event.state.view : initial
-      const next = ['costs', 'request', 'nearby', 'details'].includes(step) ? step : initial
+      const next = ['costs', 'request', 'nearby', 'details', 'office'].includes(step) ? step : initial
       setView({ answer, step: next })
       reveal(true)
     }

@@ -1,3 +1,5 @@
+import { roomName } from './roomNames'
+import { connectedHome, type Profile } from './connection'
 import type { Kind } from './guide'
 import type { Entry } from './state'
 
@@ -16,6 +18,7 @@ export type Asset = {
   room: string
   code: string
   provider: string
+  purchased?: string
   warranty: string
   task: string
   next: string
@@ -98,7 +101,7 @@ export function matchingRepairs(history: Entry[], e: Entry) {
   )
 }
 function sameArea(a?: string, b?: string) {
-  return !a?.trim() || !b?.trim() || a.trim().toLowerCase() === b.trim().toLowerCase()
+  return !a?.trim() || !b?.trim() || roomName(a, 'ko').toLowerCase() === roomName(b, 'ko').toLowerCase()
 }
 export function relatedAssets(assets: Asset[], e: Entry) {
   return assets.filter(
@@ -168,7 +171,7 @@ export function calendarEvent(m: Milestone, label: string, now = new Date()) {
 // Isolated from repair history. Hints read only text assets and never open inspection photos.
 export async function houseFile(next?: House, assetsOnly = false): Promise<House> {
   const db = await new Promise<IDBDatabase>((resolve, reject) => {
-    const request = indexedDB.open('banglog-house-v1', 1)
+    const request = indexedDB.open('banglog-house-v1' + (connectedHome()?.id || ''), 1)
     request.onupgradeneeded = () => request.result.createObjectStore('house')
     request.onsuccess = () => resolve(request.result)
     request.onerror = () => reject(request.error)
@@ -222,4 +225,21 @@ export function validPair(move: Comparison, today = localDay()) {
   return (
     snapshotReady(before, today) && (!started || (snapshotReady(after, today) && after.day >= before.day))
   )
+}
+
+export function profileHouse(house: House, p: Profile): House {
+  const nickname = [p.building, p.unit].filter(Boolean).join(' ').slice(0, 44)
+  const item: Asset = {
+    ...newAsset(),
+    id: p.id,
+    kind: p.kind || 'unknown',
+    name: p.asset || p.code || '',
+    room: p.room || '',
+    code: p.code || '',
+  }
+  return {
+    ...house,
+    info: { ...house.info, nickname: house.info.nickname || nickname },
+    assets: item.name && !house.assets.some((a) => a.id === p.id) ? [item, ...house.assets] : house.assets,
+  }
 }

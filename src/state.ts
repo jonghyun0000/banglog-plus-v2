@@ -1,3 +1,4 @@
+import { connectedHome } from './connection'
 import replay from './replay.json'
 import type { Advice, Diagnosis } from './diagnosis'
 import { guides, type Kind } from './guide'
@@ -9,7 +10,8 @@ export type Entry = {
   image?: string
   afterPhoto?: string
   source: 'example' | 'manual' | 'photo' | 'advice'
-  run?: { model: string; ms: number; recorded?: boolean; sample?: boolean }
+  initialPrediction?: { kind: Kind; model: string; proof: string }
+  run?: { prediction?: string; model: string; ms: number; recorded?: boolean; sample?: boolean }
   diagnosis?: Diagnosis
   advice?: Advice
   answer: number
@@ -29,6 +31,14 @@ export type Entry = {
   actualCode?: string
   memo?: string
   done?: boolean
+  completedAt?: number
+  followUp?: { at: number; recurred: boolean }
+  receipt?: import('./documentScan').ScannedReceipt
+  paired?: boolean
+  ticketId?: string
+  ticketRevision?: number
+  visits?: { at: number; fix: string; provider?: string; amount: number; approved?: boolean }[]
+  previousId?: string
   visitPrep?: import('./EstimateTypes').VisitPrep
   outcome?: Omit<import('./workModel').Visit, 'total'>
   follow?: number
@@ -148,7 +158,7 @@ export async function prepare(file: File): Promise<string> {
 }
 export async function records(operation: 'list' | 'save' | 'delete', e?: Entry): Promise<Entry[]> {
   const db = await new Promise<IDBDatabase>((resolve, reject) => {
-    const r = indexedDB.open('banglog-repairs-v2', 1)
+    const r = indexedDB.open('banglog-repairs-v2' + (connectedHome()?.id || ''), 1)
     r.onupgradeneeded = () => r.result.createObjectStore('reports', { keyPath: 'id' })
     r.onsuccess = () => resolve(r.result)
     r.onerror = () => reject(r.error)

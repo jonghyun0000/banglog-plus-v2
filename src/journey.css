@@ -1,0 +1,368 @@
+/* Shared home history, payment comparison and follow-up controls */
+.homePulse,
+.timeline,
+.fieldMetrics,
+.proofPanel,
+.fieldReport,
+.localCheck {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  line-height: 1.5;
+}
+.homePulse {
+  margin: 22px 0 0;
+  display: grid;
+  gap: 12px;
+}
+.pulseLink {
+  display: flex;
+  text-align: start;
+  width: 100%;
+  align-items: center;
+  gap: 13px;
+  padding: 16px 20px;
+  border: 1px solid #d5e1f1;
+  background: #f7faff;
+  color: #12294c;
+  border-radius: 16px;
+}
+.pulseLink:hover {
+  background: #f0f6ff;
+  border-color: #a8c4ec;
+}
+.pulseLink svg {
+  color: #215dda;
+  flex: none;
+  width: 21px;
+  height: 21px;
+}
+.pulseLink > svg:last-child {
+  margin-left: auto;
+  width: 18px;
+}
+.pulseLink span,
+.timeSummary > span {
+  display: grid;
+  gap: 3px;
+}
+.pulseLink strong,
+.timeSummary b {
+  font-weight: 680;
+  line-height: 1.45;
+  font-size: 1rem;
+}
+.pulseLink small,
+.timeline small,
+.proofPanel p,
+.receiptCompare,
+.fieldReport small,
+.timeSummary > span > span,
+.fieldMetrics p {
+  font-size: 0.9rem;
+  font-weight: 450;
+  color: #526782;
+}
+.areaButtons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.areaButtons button,
+.checkQuestion button,
+.timelineLink {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  gap: 6px;
+  min-height: 42px;
+  padding: 9px 12px;
+  font-size: 0.92rem;
+  font-weight: 610;
+  background: #eff4fc;
+  border: 1px solid transparent;
+  border-radius: 11px;
+  color: #264974;
+}
+.areaButtons button[aria-pressed='true'],
+.areaButtons button:hover,
+.checkQuestion button:hover {
+  border-color: #6999eb;
+  background: #eaf2ff;
+  color: #174dc3;
+}
+.timelineLink {
+  background: transparent;
+  color: #1951c2;
+  padding: 6px 0;
+  text-decoration: none;
+}
+.timelineHead,
+.fieldMetrics dl div {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+.timelineHead select {
+  width: auto;
+  max-width: 48%;
+  min-height: 43px;
+  margin: 0;
+}
+.timelineRow {
+  border-left: 2px solid #dfebfc;
+  position: relative;
+  margin-left: 6px;
+  padding: 0 0 16px 22px;
+}
+.timelineRow:before {
+  content: '';
+  position: absolute;
+  left: -7px;
+  top: 20px;
+  border-radius: 100%;
+  background: white;
+  width: 12px;
+  height: 12px;
+  border: 3px solid #5082e6;
+  box-sizing: border-box;
+}
+.timelineHead {
+  margin-bottom: 16px;
+}
+.timeSummary {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  gap: 12px;
+  justify-content: space-between;
+  text-align: start;
+  background: white;
+  border: 1px solid #d7e1ef;
+  border-radius: 15px;
+  padding: 14px 17px;
+  color: #142843;
+}
+.timeSummary:hover {
+  border-color: #85aae8;
+}
+.timeSummary > svg {
+  color: #3161ad;
+  flex: none;
+}
+.checkDate,
+.checkQuestion,
+.localCheck,
+.fieldReport,
+.proofPanel,
+.receiptCompare,
+.fieldMetrics dl {
+  display: grid;
+  gap: 10px;
+}
+.localCheck,
+.receiptCompare,
+.checkDate {
+  background: #f1f6ff;
+  border-radius: 13px;
+  padding: 14px;
+}
+.checkDate {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 5px 10px;
+  font-size: 0.92rem;
+}
+.checkDate span,
+.receiptCompare span {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+.checkDate a,
+.receiptCompare button {
+  display: inline-flex;
+  min-height: 42px;
+  align-items: center;
+  color: #164fb9;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  font-weight: 600;
+  justify-self: start;
+}
+.checkQuestion > div {
+  display: flex;
+  gap: 7px;
+  flex-wrap: wrap;
+}
+.checkQuestion button {
+  background: white;
+  flex: 1;
+  border-color: #c7d9f4;
+  min-width: min(130px, 100%);
+}
+.evidenceBox summary,
+.optionalNotes summary,
+.fieldMetrics summary {
+  color: #2255b6;
+  font-size: 1rem;
+  font-weight: 630;
+  padding: 11px 0;
+  cursor: pointer;
+}
+.proofPair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+.proofPair label {
+  position: relative;
+  cursor: pointer;
+  border: 1px dashed #89a9d4;
+  background: #f4f8fe;
+  min-width: 0;
+  min-height: 108px;
+  display: flex !important;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  border-radius: 12px;
+  overflow: hidden;
+  color: #2755aa;
+  padding: 6px;
+}
+.proofPair label:focus-within {
+  outline: 3px solid #1d60df;
+}
+.proofPair img {
+  width: 100%;
+  height: 132px;
+  object-fit: contain;
+}
+.proofPair input[type='file'] {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+  margin: 0;
+}
+.receiptCompare {
+  border: 1px solid #e6c597;
+  background: #fff9ef;
+  color: #744100;
+}
+.receiptCompare[data-ok='true'] {
+  border-color: #aadaca;
+  background: #edf9f5;
+  color: #12604b;
+}
+.fieldReport details[open],
+.fieldMetrics[open] {
+  display: grid;
+  gap: 12px;
+}
+.fieldMetrics dl div {
+  padding: 10px 0;
+  border-bottom: 1px solid #dce6f2;
+}
+.fieldMetrics dd {
+  font-weight: 680;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.hfTabs button {
+  overflow-wrap: anywhere;
+}
+@media (max-width: 540px) {
+  .pulseLink {
+    padding: 13px 15px;
+    gap: 10px;
+  }
+  .start .introText h1 {
+    font-size: clamp(26px, 7.4vw, 34px);
+  }
+  .homePulse {
+    margin-top: 14px;
+  }
+  .hfTabs {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+  .hfPage:lang(ko) .hfTabs {
+    grid-template-columns: repeat(4, 1fr);
+  }
+  .hfTabs button {
+    padding: 9px 3px;
+  }
+  .timeSummary {
+    padding: 12px;
+  }
+}
+@media print {
+  .homePulse,
+  .checkDate,
+  .proofPanel,
+  .fieldReport {
+    display: none !important;
+  }
+}
+
+.issueArea {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 10px;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 0.95rem;
+  color: #345073;
+}
+.issueArea select {
+  width: auto;
+  max-width: 100%;
+  min-height: 44px;
+  font-size: 0.95rem;
+  margin: 0;
+}
+.easyResult .linkedProgress {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin: 12px 0;
+  width: 100%;
+}
+.easyResult .situation .hfHint {
+  margin: 10px 0;
+}
+.easyResult .situation .officeRequest {
+  margin-top: 12px;
+}
+
+#task-office .officeRequest {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  gap: 8px;
+}
+#task-office .officeRequest > strong {
+  font-size: 1.07rem;
+}
+.easyResult .taskChoices:has([aria-controls='task-office']) button {
+  padding-inline: 3px;
+}
+@media (max-width: 1020px) {
+  .easyResult .taskChoices:has([aria-controls='task-office']) button {
+    flex-direction: column;
+    gap: 6px;
+  }
+}
+@media (max-width: 389px) {
+  .easyResult:lang(ko) .taskChoices:has([aria-controls='task-office']) button {
+    font-size: 14px;
+  }
+}

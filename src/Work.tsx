@@ -21,13 +21,27 @@ import { kinds, getTrade, type Kind } from './guide'
 import { bidText } from './EstimateTools'
 import { standalone } from './standalone'
 import { labels } from './workText'
-import { type Desk, type Room, type Access, type Rates, type Ticket, groupAlerts } from './workModel'
+import { cacheTicket } from './LinkLedger'
+import { fieldMetrics } from './fieldReview'
+import { ConnectionAdmin } from './Connection.tsx'
+import { FieldReport, FieldMetrics } from './FieldReport'
+import { Stages, stageTitle } from './Stages'
+import {
+  type Desk,
+  type Room,
+  type Access,
+  type Rates,
+  type Ticket,
+  groupAlerts,
+  firstVisit,
+  nextStage,
+} from './workModel'
 
 type Words = ReturnType<typeof labels>
 function useWords() {
   return labels(useLocale().lang)
 }
-async function api<T>(action: string, auth?: unknown, payload?: unknown, rev?: number): Promise<T> {
+export async function api<T>(action: string, auth?: unknown, payload?: unknown, rev?: number): Promise<T> {
   const res = await fetch('/api/work', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
@@ -68,10 +82,11 @@ function useTask() {
     ) : null,
   }
 }
-const link = (a: Access) => location.origin + location.pathname + '#work/' + a.id + '/' + a.role + '/' + a.key
+export const link = (a: Access) =>
+  location.origin + location.pathname + '#work/' + a.id + '/' + a.role + '/' + a.key
 const stamp = (ts: number, l: Lang) => new Date(ts).toLocaleDateString(l, { month: 'short', day: 'numeric' })
-type LocalLink = { kind: Kind; date: number; access: Access }
-function savedRooms(): LocalLink[] {
+export type LocalLink = { entryId?: string; kind: Kind; date: number; access: Access }
+export function savedRooms(): LocalLink[] {
   try {
     return (JSON.parse(getSetting('rooms')) as LocalLink[]).filter(
       (x) => x.access.role === 'owner' && kinds.includes(x.kind),
@@ -111,10 +126,20 @@ export function RoomLinks() {
     </details>
   )
 }
-export function WorkStart({ e, prices = false }: { e: Entry; prices?: boolean }) {
+export function WorkStart({
+  e,
+  prices = false,
+  onCreated,
+}: {
+  e: Entry
+  prices?: boolean
+  onCreated?: (room: Room) => void
+}) {
   const { country, lang, openSettings, t } = useLocale(),
     l = useWords()
-  const [city, setCity] = useState(''),
+  const [city, setCity] = useState(() =>
+      country === getSetting('regionCountry') ? getSetting('region').slice(0, 42) : '',
+    ),
     [rates, setRates] = useState<Rates>(),
     [copy, setCopy] = useState<string>(),
     [agree, consent] = useState(false),
@@ -164,18 +189,26 @@ export function WorkStart({ e, prices = false }: { e: Entry; prices?: boolean })
               if (!agreed) return
               const room = await api<Room>('create', undefined, {
                 ...spec,
-                predicted: e.diagnosis?.kind || e.advice?.kind,
+                predicted: stats
+                  ? (e.initialPrediction?.kind ?? e.diagnosis?.kind ?? e.advice?.kind)
+                  : undefined,
+                model: stats ? (e.initialPrediction?.model ?? e.run?.model) : undefined,
+                prediction: stats && !trial ? (e.initialPrediction?.proof ?? e.run?.prediction) : undefined,
                 brief: copy ?? text,
                 consent: true,
                 trial,
                 stats,
               })
               const access = room.access
-              if (saved)
+              if (saved) {
                 setSetting(
                   'rooms',
-                  JSON.stringify([{ kind, date: Date.now(), access }, ...savedRooms()].slice(0, 80)),
+                  JSON.stringify(
+                    [{ kind, date: Date.now(), access, entryId: e.id }, ...savedRooms()].slice(0, 80),
+                  ),
                 )
+                onCreated?.(room)
+              }
               setReady(access)
               location.hash = link(access).split('#')[1]
             })
@@ -247,7 +280,14 @@ export function WorkStart({ e, prices = false }: { e: Entry; prices?: boolean })
               {!trial && (
                 <label className="consent">
                   <input type="checkbox" checked={stats} onChange={(ev) => share(ev.target.checked)} />
-                  {l.stats}
+                  {t(
+                    '검토한 결과를 지역 비용 통계와 AI 공종 평가에 사용합니다 (선택)',
+                    'Use reviewed results for local prices and AI trade evaluation (optional)',
+                    '確認済みの結果を地域の費用統計とAIの工種評価に使う（任意）',
+                    '允许将审核结果用于地区费用统计和 AI 工种评估（可选）',
+                    'Usar los resultados revisados para costes locales y evaluar los oficios sugeridos por IA (opcional)',
+                    'Dùng kết quả đã duyệt để thống kê giá địa phương và đánh giá phân loại AI (tùy chọn)',
+                  )}
                 </label>
               )}
               <label className="consent">
@@ -337,6 +377,13 @@ export function WorkRoom({ admin, exit }: { admin?: Access; exit?: () => void })
     return { id, role: role as Access['role'], key }
   })
 
+  useEffect(() => {
+    if (room?.access.role === 'owner') void cacheTicket(room)
+  }, [room])
+  const inviteVersion = room
+    ? [room.ticket.epoch, room.ticket.stage, room.ticket.managerEpoch, room.ticket.status].join('/')
+    : ''
+  const [linkVersion, setVersion] = useState('')
   const last = useRef(0)
   async function refresh() {
     const result = await api<Room>('read', auth)
@@ -380,6 +427,7 @@ export function WorkRoom({ admin, exit }: { admin?: Access; exit?: () => void })
     })
   async function copy(a: Access) {
     const url = link(a)
+    setVersion(inviteVersion)
     setLink('')
     try {
       await navigator.clipboard.writeText(url)
@@ -425,6 +473,15 @@ export function WorkRoom({ admin, exit }: { admin?: Access; exit?: () => void })
     lead = role === 'owner' || role === 'admin',
     myBid = role === 'tech' ? w.bids[0] : undefined
   const fields = room.invites
+  const step = w.plan?.[w.stage ?? 0]
+  const next = nextStage(w)
+  const first = firstVisit(w)
+  const currentBid = w.bids.find((b) => b.id === w.selected)
+  const updated = (value: Room) => {
+    if (value.ticket.rev < last.current) return
+    last.current = value.ticket.rev
+    setRoom(value)
+  }
   return (
     <section className="desk">
       {bar}
@@ -436,6 +493,7 @@ export function WorkRoom({ admin, exit }: { admin?: Access; exit?: () => void })
         {l[role]} · {w.city}, {w.country} · {stamp(w.created, lang)} {w.trial ? ' · ' + l.demo : ''}
       </p>
       {notice}
+      <Stages key={w.id + '-' + (w.stage ?? 0)} room={room} save={save} busy={busy} />
       <div className="workGrid">
         <div className="wStack">
           <section className="panel workCard">
@@ -444,9 +502,9 @@ export function WorkRoom({ admin, exit }: { admin?: Access; exit?: () => void })
             </h2>
             <RoomText room={room} text={w.brief} index={-1} key={lang} />
           </section>
-          {fields && (
-            <section className="panel workCard">
-              <h2>{l.invites}</h2>
+          {fields && (role === 'owner' || fields.manager || fields.tech) && (
+            <details className="panel workCard" open={w.status === 'open'}>
+              <summary>{l.invites}</summary>
               <small>{l.inviteHint}</small>
               {[role === 'owner' ? auth : null, fields.manager, w.status === 'open' ? fields.tech : null].map(
                 (a) =>
@@ -459,17 +517,18 @@ export function WorkRoom({ admin, exit }: { admin?: Access; exit?: () => void })
                     >
                       <span>{l[a.role]}</span>
                       <span>
-                        <Copy size={15} /> {copied === a.role ? l.copied : l.copy}
+                        <Copy size={15} />{' '}
+                        {linkVersion === inviteVersion && copied === a.role ? l.copied : l.copy}
                       </span>
                     </button>
                   ),
               )}
-              {linkFallback && (
+              {linkVersion === inviteVersion && linkFallback && (
                 <textarea readOnly onFocus={(e) => e.currentTarget.select()} value={linkFallback} />
               )}
-            </section>
+            </details>
           )}
-          {(role === 'manager' || role === 'admin') && (
+          {!w.officeId && (role === 'manager' || role === 'admin') && (
             <form className="panel workCard" onSubmit={(ev) => save('group', visitForm(ev).group)}>
               <label>
                 {l.group}
@@ -555,7 +614,10 @@ export function WorkRoom({ admin, exit }: { admin?: Access; exit?: () => void })
                 save('visit', { ...p, total: Number(p.total) })
               }}
             >
-              <h2>{l.visit}</h2>
+              <h2>
+                {l.visit}
+                {step && ' · ' + stageTitle(step, lang)}
+              </h2>
               <label>
                 {l.trade}
                 <select name="trade" defaultValue="" required>
@@ -580,6 +642,26 @@ export function WorkRoom({ admin, exit }: { admin?: Access; exit?: () => void })
               <label>
                 {l.total} · {w.currency}
                 <input name="total" required type="number" step="any" min="0" max="99999999999" />
+                {currentBid && (
+                  <button
+                    type="button"
+                    className="link blue"
+                    onClick={(ev) => {
+                      const input = ev.currentTarget.form?.elements.namedItem('total')
+                      if (input instanceof HTMLInputElement) input.value = String(currentBid.price)
+                    }}
+                  >
+                    {t(
+                      '견적 금액 사용',
+                      'Use quoted amount',
+                      '見積額を使う',
+                      '使用报价',
+                      'Usar el presupuesto',
+                      'Dùng số tiền báo giá',
+                    )}{' '}
+                    · {amount(currentBid.price, w.currency, lang)}
+                  </button>
+                )}
               </label>
               <button className="btn" disabled={busy}>
                 {l.visit}
@@ -589,10 +671,10 @@ export function WorkRoom({ admin, exit }: { admin?: Access; exit?: () => void })
           {w.visit && (
             <section className="panel workCard">
               <h2>{l.audit}</h2>
-              {w.predicted && (
+              {w.predictionId && w.predicted && first && (role !== 'tech' || !w.stage) && (
                 <small>
                   {l.raw} · {guideFor(w.predicted, lang).name} ·{' '}
-                  {w.predicted === w.visit.trade ? l.matched : l.different}
+                  {w.predicted === first.trade ? l.matched : l.different}
                 </small>
               )}
               <b>
@@ -604,10 +686,22 @@ export function WorkRoom({ admin, exit }: { admin?: Access; exit?: () => void })
                 key={lang + w.visit.cause + w.visit.fix}
                 text={[w.visit.cause, w.visit.fix].join('\n')}
               />
+              {role !== 'tech' && !next && <FieldReport room={room} onUpdated={updated} />}
               {role === 'owner' && w.status === 'finished' && (
                 <>
                   <button disabled={busy} className="btn" onClick={() => save('confirm', true)}>
-                    {l.confirm}
+                    {next
+                      ? t(
+                          '확인 후 다음 단계로',
+                          'Confirm and continue',
+                          '確認して次へ',
+                          '确认并继续',
+                          'Confirmar y seguir',
+                          'Xác nhận và tiếp tục',
+                        ) +
+                        ' · ' +
+                        stageTitle(next, lang)
+                      : l.confirm}
                   </button>
                   <button className="link" disabled={busy} onClick={() => save('confirm', false)}>
                     {l.reopen}
@@ -616,7 +710,18 @@ export function WorkRoom({ admin, exit }: { admin?: Access; exit?: () => void })
               )}
               {role === 'admin' && w.status === 'closed' && w.stats && !w.trial && (
                 <button disabled={busy} className="btn secondary" onClick={() => save('review', !w.reviewed)}>
-                  {w.reviewed ? l.undo : l.verify}
+                  {w.reviewed
+                    ? l.undo
+                    : w.plan?.length
+                      ? t(
+                          '현장 결과 검토 완료',
+                          'Mark field report reviewed',
+                          '現場結果を確認済みにする',
+                          '标记现场结果已审核',
+                          'Marcar informe como revisado',
+                          'Đánh dấu đã duyệt kết quả',
+                        )
+                      : l.verify}
                 </button>
               )}
             </section>
@@ -638,8 +743,11 @@ export function WorkRoom({ admin, exit }: { admin?: Access; exit?: () => void })
             {w.messages.map((m, i) => (
               <div className="wMsg" key={m.at + lang}>
                 <b>
-                  {w.bids.find((b) => b.id === m.from)?.name || l[m.role]} ·{' '}
-                  {new Date(m.at).toLocaleTimeString(lang, { hour: '2-digit', minute: '2-digit' })}
+                  {w.plan && stageTitle(w.plan[m.stage ?? 0], lang) + ' · '}
+                  {w.bids.find((b) => b.id === m.from)?.name ||
+                    w.history?.find((h) => m.from && h.provider?.id === m.from)?.provider?.name ||
+                    l[m.role]}{' '}
+                  · {new Date(m.at).toLocaleTimeString(lang, { hour: '2-digit', minute: '2-digit' })}
                 </b>
                 <RoomText room={room} text={m.text} index={i} />
               </div>
@@ -710,6 +818,7 @@ function Results({ w, l, lang }: { w: Ticket; l: Words; lang: Lang }) {
           {guideFor(w.kind, lang).name} {w.trial && <small>{l.demo}</small>}
         </b>
         <small>
+          {w.plan && stageTitle(w.plan[w.stage ?? 0], lang) + ' · '}
           {w.city} · {stamp(w.created, lang)} · {w.id.slice(0, 6)} {w.building ? ' · ' + w.building : ''}
         </small>
       </span>
@@ -805,10 +914,7 @@ export function AdminPage() {
     )
   const cases = desk.tickets,
     alerts = groupAlerts(cases)
-  const verified = cases.filter(
-    (x) => !x.trial && x.stats && x.reviewed && x.confirmed && x.visit && x.predicted,
-  )
-  const matched = verified.filter((x) => x.visit!.trade === x.predicted)
+  const metrics = fieldMetrics(cases)
   const rows = cases.filter(
     (w) =>
       (stage === 'all' || stage === w.status) &&
@@ -834,7 +940,7 @@ export function AdminPage() {
       <div className="wStats">
         {deskMetric(l.count, cases.length)}
         {deskMetric(l.closed, cases.filter((x) => !x.trial && x.confirmed).length)}
-        {deskMetric(l.matched, verified.length ? matched.length + ' / ' + verified.length : '—')}
+        {deskMetric(l.matched, metrics.n ? metrics.matched + ' / ' + metrics.n : '—')}
         {deskMetric(l.today, desk.today + ' / ' + desk.limit)}
       </div>
       <small>
@@ -847,11 +953,13 @@ export function AdminPage() {
           'Không tính ví dụ trong kết quả và mức khớp. So sánh xác nhận với phân loại ban đầu.',
         )}
       </small>
+      <ConnectionAdmin code={code} />
+      <FieldMetrics tickets={desk.tickets} />
       {alerts.map(([key, ids]) => (
         <div className="wBanner" key={key}>
           <b>{l.related}</b>
           <p>
-            {key} · {ids.length}
+            {key.replace(/ · [a-f0-9-]{36}$/i, '')} · {ids.length}
           </p>
           {ids.map((id) => (
             <button key={id} className="link blue" onClick={() => setActive(id)}>

@@ -77,7 +77,7 @@ const instructions = [
   'visit=call-out or inspection, detection=locating leak, source=leak fix, dry=drying, restore=finish restoration, clear=unblocking, flow=flow test, clean=cleanup/disposal, prep=removal or preparation, material=parts or materials, labor=work fees, test=post-work inspection, moisture=moisture investigation, other=taxes, combined rows or uncertain.',
 ].join('\n')
 
-async function attachment(data: string) {
+export async function attachment(data: string) {
   const jpeg = 'data:image/jpeg;base64,',
     pdf = 'data:application/pdf;base64,'
   const prefix = data.startsWith(jpeg) ? jpeg : data.startsWith(pdf) ? pdf : null

@@ -1,3 +1,8 @@
+import { roomName } from './roomNames'
+import { HouseConnection } from './Connection.tsx'
+import { ScanAsset } from './ScanAsset'
+import { Timeline } from './Timeline'
+import { standalone } from './standalone'
 import { useEffect, useState } from 'react'
 import {
   CalendarDays,
@@ -136,17 +141,15 @@ function HomeEditor(props: EditProps<HomeInfo>) {
         className="hfForm"
         onSubmit={(ev) => {
           ev.preventDefault()
-          if (data.nickname.trim() && !pending && !props.busy)
-            props.onSave({ ...data, nickname: data.nickname.trim() })
+          if (!pending && !props.busy) props.onSave({ ...data, nickname: data.nickname.trim() || w.title })
         }}
       >
         <label>
           {t('집 별명', 'Nickname', '家の名前', '住宅昵称', 'Nombre de la casa', 'Tên nhà')}
           <input
             autoComplete="off"
-            required
-            pattern=".*\S.*"
             maxLength={44}
+            placeholder={w.title}
             value={data.nickname}
             onChange={(ev) => set({ ...data, nickname: ev.target.value })}
           />
@@ -218,7 +221,10 @@ function AssetEditor(props: EditProps<Asset> & { schedule: boolean }) {
     w = useText()
   const [a, set] = useState(props.initial)
   const field = (
-    name: keyof Pick<Asset, 'name' | 'room' | 'code' | 'provider' | 'warranty' | 'task' | 'next'>,
+    name: keyof Pick<
+      Asset,
+      'name' | 'room' | 'code' | 'provider' | 'purchased' | 'warranty' | 'task' | 'next'
+    >,
     label: string,
     mode: 'text' | 'date' = 'text',
   ) => {
@@ -235,7 +241,7 @@ function AssetEditor(props: EditProps<Asset> & { schedule: boolean }) {
           min={mode === 'date' ? '1800-01-01' : undefined}
           max={mode === 'date' ? '9998-12-31' : undefined}
           required={required}
-          value={a[name]}
+          value={a[name] || ''}
           onChange={(ev) => set({ ...a, [name]: ev.target.value })}
         />
       </label>
@@ -318,6 +324,11 @@ function AssetEditor(props: EditProps<Asset> & { schedule: boolean }) {
             'Proveedor o empresa',
             'Nhà cung cấp hoặc đơn vị sửa chữa',
           ),
+        )}
+        {field(
+          'purchased',
+          t('구입일', 'Purchase date', '購入日', '购买日期', 'Fecha de compra', 'Ngày mua'),
+          'date',
         )}
         {field('warranty', w.warranty, 'date')}
         {!props.schedule && dates}
@@ -409,7 +420,9 @@ type Dialog =
 export function HouseView({ history, onClose, onOpen }: HouseProps) {
   const { t, lang, recordError, cancel } = useLocale(),
     w = useText()
-  const [tab, setTab] = useState<'store' | 'care' | 'move'>('store')
+  const [picked, setTab] = useState<'store' | 'care' | 'move' | 'timeline'>()
+  const tab = picked ?? (history.some(genuine) ? 'timeline' : 'store')
+  const timeline = t('수리 이력', 'Timeline', '修理履歴', '维修历史', 'Historial', 'Lịch sử')
   const [house, setHouse] = useState<House>()
   const [dialog, setDialog] = useState<Dialog | null>(null),
     [error, setError] = useState(''),
@@ -538,6 +551,7 @@ export function HouseView({ history, onClose, onOpen }: HouseProps) {
       {!dialog && err && <p role="alert">{err}</p>}
       {house && (
         <>
+          {!standalone && <HouseConnection />}
           {alerts.length > 0 && tab !== 'care' && (
             <button className="hfAlert" onClick={() => setTab('care')}>
               <CalendarDays size={17} />
@@ -554,19 +568,31 @@ export function HouseView({ history, onClose, onOpen }: HouseProps) {
             </button>
           )}
           <div className="hfTabs">
+            <button aria-pressed={tab === 'timeline'} onClick={() => setTab('timeline')}>
+              {timeline}
+            </button>
             {(['store', 'care', 'move'] as const).map((id) => (
               <button key={id} aria-pressed={tab === id} onClick={() => setTab(id)}>
                 {w[id]}
               </button>
             ))}
           </div>
-          <div className="hfLine">
-            <h3>{w[tab]}</h3>
-            <button className="btn slim" onClick={create}>
-              <Plus size={17} />
-              {w.add}
-            </button>
-          </div>
+          {tab === 'timeline' ? (
+            <Timeline history={repairs} assets={file.assets} onOpen={onOpen} onAsset={editItem} />
+          ) : (
+            <>
+              <div className="hfLine">
+                <h3>{w[tab]}</h3>
+                <button className="btn slim" onClick={create}>
+                  <Plus size={17} />
+                  {w.add}
+                </button>
+              </div>
+              {tab === 'store' && !standalone && (
+                <ScanAsset onAsset={(a) => editItem({ ...a, room: roomName(a.room, lang) })} />
+              )}
+            </>
+          )}
           {empty && (
             <div className="hfEmpty">
               <Icon size={30} />
@@ -579,12 +605,18 @@ export function HouseView({ history, onClose, onOpen }: HouseProps) {
               return (
                 <div className="hfCard" key={a.id}>
                   <div className="hfLine">
-                    <h3>{[a.room, a.name].filter(Boolean).join(' · ')}</h3>
+                    <h3>{[roomName(a.room, lang), a.name].filter(Boolean).join(' · ')}</h3>
                     <button className="hfAction" onClick={() => editItem(a)}>
                       {w.edit}
                     </button>
                   </div>
                   {(a.code || a.provider) && <p>{[a.code, a.provider].filter(Boolean).join(' · ')}</p>}
+                  {a.purchased && (
+                    <small>
+                      {t('구입일', 'Purchase date', '購入日', '购买日期', 'Fecha de compra', 'Ngày mua')} ·{' '}
+                      {a.purchased}
+                    </small>
+                  )}
                   {a.warranty && (
                     <div>
                       {w.warranty} <Deadline day={a.warranty} />
@@ -819,7 +851,7 @@ export function HouseView({ history, onClose, onOpen }: HouseProps) {
 }
 
 export function HouseHint({ e, history = [] }: { e: Entry; history?: Entry[] }) {
-  const { t } = useLocale(),
+  const { t, lang } = useLocale(),
     w = useText()
   const [assets, setAssets] = useState<Asset[]>([])
   const visible = genuine(e) && printable(e) && e.kind !== 'unknown'
@@ -840,7 +872,7 @@ export function HouseHint({ e, history = [] }: { e: Entry; history?: Entry[] }) 
   const older = matchingRepairs(history, e)
   if (!items.length && !older.length) return null
   return (
-    <details className="hfHint noPrint">
+    <details className="hfHint noPrint" open={!!e.room && items.length + older.length <= 2}>
       <summary>
         {t(
           '우리 집 관련 기록',
@@ -864,7 +896,7 @@ export function HouseHint({ e, history = [] }: { e: Entry; history?: Entry[] }) 
       </small>
       {items.map((a) => (
         <p key={a.id}>
-          {[a.room, a.name, a.code].filter(Boolean).join(' · ')}{' '}
+          {[roomName(a.room, lang), a.name, a.code].filter(Boolean).join(' · ')}{' '}
           {a.warranty && (
             <>
               {w.warranty} <Deadline day={a.warranty} />
@@ -873,7 +905,9 @@ export function HouseHint({ e, history = [] }: { e: Entry; history?: Entry[] }) 
         </p>
       ))}
       {older.map((r) => (
-        <p key={r.id}>{[r.room, localDay(new Date(r.created)), r.actualCode].filter(Boolean).join(' · ')}</p>
+        <p key={r.id}>
+          {[roomName(r.room, lang), localDay(new Date(r.created)), r.actualCode].filter(Boolean).join(' · ')}
+        </p>
       ))}
     </details>
   )

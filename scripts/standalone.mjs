@@ -24,6 +24,8 @@ const licenses = [
   'react-dom/LICENSE',
   'scheduler/LICENSE',
   'lucide-react/LICENSE',
+  'qrcode/license',
+  'dijkstrajs/LICENSE.md',
   'pretendard/dist/LICENSE.txt',
 ]
   .map((p) => p + '\n' + readFileSync('node_modules/' + p, 'utf8'))
