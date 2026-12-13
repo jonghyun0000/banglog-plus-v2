@@ -1,3 +1,5 @@
+import { scopes, caseForReadout, type CaseScope } from '../src/caseQuery.js'
+import { searchCases } from './caseLibrary.js'
 import { issuePrediction } from './prediction.js'
 import { reserve } from './store.js'
 import type { IncomingMessage, ServerResponse } from 'node:http'
@@ -30,6 +32,7 @@ const languageInput = z.enum(['ko', 'en', 'ja', 'zh', 'es', 'vi']).optional()
 const requestSchema = z
   .object({
     language: languageInput,
+    jurisdiction: z.enum(scopes).optional(),
     image: z.string(),
     detailImage: z.string().optional(),
     note: z.string().trim().max(500).optional(),
@@ -80,7 +83,12 @@ async function cleanImage(image: string): Promise<string> {
 }
 
 const adviceInput = z
-  .object({ language: languageInput, note: z.string().trim().min(2).max(500), consent: z.literal(true) })
+  .object({
+    language: languageInput,
+    jurisdiction: z.enum(scopes).optional(),
+    note: z.string().trim().min(2).max(500),
+    consent: z.literal(true),
+  })
   .strict()
 
 async function readRequest(req: IncomingMessage, textOnly: boolean) {
@@ -113,7 +121,12 @@ async function readRequest(req: IncomingMessage, textOnly: boolean) {
   if (textOnly) {
     const parsed = adviceInput.safeParse(input)
     if (!parsed.success) throw new RequestError(400, 'AI 분석에 동의하고 증상을 2~500자로 적어 주세요.')
-    return { note: parsed.data.note, images: [], language: parsed.data.language ?? 'ko' }
+    return {
+      note: parsed.data.note,
+      images: [],
+      language: parsed.data.language ?? 'ko',
+      jurisdiction: parsed.data.jurisdiction,
+    }
   }
   const parsed = requestSchema.safeParse(input)
   if (!parsed.success)
@@ -121,7 +134,12 @@ async function readRequest(req: IncomingMessage, textOnly: boolean) {
   const { image, detailImage, note } = parsed.data
   const images = [await cleanImage(image)]
   if (detailImage !== undefined) images.push(await cleanImage(detailImage))
-  return { images, note: note ?? '', language: parsed.data.language ?? 'ko' }
+  return {
+    images,
+    note: note ?? '',
+    language: parsed.data.language ?? 'ko',
+    jurisdiction: parsed.data.jurisdiction,
+  }
 }
 
 // There are no unrestricted model-generated fields. In particular a price,
@@ -434,6 +452,12 @@ function reply(res: ServerResponse, status: number, data: object) {
   res.end(JSON.stringify(data))
 }
 
+// Look up evidence only after the independent safety triage has completed.
+function references(jurisdiction: CaseScope | undefined, note: string, answer: Diagnosis | Advice) {
+  const query = caseForReadout(jurisdiction, note, answer)
+  return query ? searchCases(query) : undefined
+}
+
 function positiveLimit(raw: string | undefined, fallback: number) {
   const n = Number(raw)
   return Number.isSafeInteger(n) && n > 0 ? n : fallback
@@ -476,7 +500,7 @@ export function createDiagnosisHandler(options: { apiKey?: string; transport?: t
     res.once('close', abort)
     pending++
     try {
-      const { images, note, language } = await readRequest(req, textOnly)
+      const { images, note, language, jurisdiction } = await readRequest(req, textOnly)
       if (controller.signal.aborted) return
       // Several uploads may have finished concurrently. Re-check just before
       // consuming the shared budget, without an await between check and debit.
@@ -500,7 +524,12 @@ export function createDiagnosisHandler(options: { apiKey?: string; transport?: t
       if (textOnly) {
         const advice = await requestAdvice(client, note, language, controller.signal)
         const prediction = advice.urgent ? undefined : issuePrediction(model, advice.kind)
-        return reply(res, 200, { advice, model, prediction })
+        return reply(res, 200, {
+          advice,
+          model,
+          prediction,
+          references: references(jurisdiction, note, advice),
+        })
       }
       const response = await client.responses.parse(
         {
@@ -533,7 +562,7 @@ export function createDiagnosisHandler(options: { apiKey?: string; transport?: t
         diagnosis.urgent || diagnosis.condition === 'retake'
           ? undefined
           : issuePrediction(model, diagnosis.kind)
-      reply(res, 200, { diagnosis, model, prediction })
+      reply(res, 200, { diagnosis, model, prediction, references: references(jurisdiction, note, diagnosis) })
     } catch (err) {
       if (controller.signal.aborted) return
       if (err instanceof RequestError) return reply(res, err.status, { error: err.message })

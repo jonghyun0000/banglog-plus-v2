@@ -1,0 +1,73 @@
+[
+  {
+    "id": "ca-cl-10933020",
+    "topic": "water",
+    "number": "A172217",
+    "date": "2026-07-20",
+    "title": "Quinn v. Coulton",
+    "court": "California Court of Appeal",
+    "source": "CourtListener · DocketX",
+    "url": "https://law.justia.com/cases/california/court-of-appeal/2026/a172217.html",
+    "excerpt": "After a 100-year storm dropped over five inches of rain on San Francisco in 24 hours, a retaining wall—which separated the backyards of two uphill neighbors from the backyards of two downhill neighbors—failed, “causing soils from the uphill properties to crash down into the backyards of the downhill properties,” filling the downhill properties with mud and debris. The uphill neighbors sued the downhill neighbors, proceeding in part on a theory of strict liability; the downhill neighbors countersued.",
+    "locality": "california",
+    "hash": "f452d3055e223f491ed78b5e7c890a11174f8e335abbbe9224d4c6a9110957bc",
+    "published": "2026-07-20"
+  },
+  {
+    "id": "ca-cl-10934163",
+    "topic": "water",
+    "number": "A173097",
+    "date": "2026-06-30",
+    "title": "Kumar v. Mid-Century Insurance Co.",
+    "court": "California Court of Appeal",
+    "source": "CourtListener · DocketX",
+    "url": "https://law.justia.com/cases/california/court-of-appeal/2026/a173097.html",
+    "excerpt": "“discovered water damage and mold in the garage at the Property, apparently caused by a leaking or burst water heater.”",
+    "locality": "california",
+    "hash": "18da16264d77fa92e901276896a63190e77f5b3b6911eab7ed1d10cfe35f6f28",
+    "published": "2026-07-22"
+  },
+  {
+    "id": "ca-cl-4852589",
+    "topic": "disclosure",
+    "number": "B300552",
+    "date": "2021-01-07",
+    "title": "Nagel v. Westen",
+    "court": "California Court of Appeal",
+    "source": "CourtListener · DocketX",
+    "url": "https://law.justia.com/cases/california/court-of-appeal/2021/b300552m.html",
+    "excerpt": "In the ensuing arbitration, the arbitrator found that Sellers had failed to disclose material facts regarding the water damage, that the house was worthless and its only value was the land.",
+    "locality": "california",
+    "hash": "dedacdae918118d1787162d2d78bf1cad1a99b60838ba20bb2041072cb43d9a5",
+    "published": "2021-01-07",
+    "modified": "2021-02-01"
+  },
+  {
+    "id": "ca-cl-4884994",
+    "topic": "defects",
+    "number": "D076775",
+    "date": "2021-05-20",
+    "title": "Smart Corner Owners Assn. v. CJUF Smart Corner LLC",
+    "court": "California Court of Appeal",
+    "source": "CourtListener · DocketX",
+    "url": "https://law.justia.com/cases/california/court-of-appeal/2021/d076775.html",
+    "excerpt": "Plaintiff Smart Corner Owners Association (the Association), a California nonprofit mutual benefit corporation, filed a construction defect action against the developers of a residential condominium tower.",
+    "locality": "california",
+    "hash": "c6ff94c2133a284f9bf22455d8c60c9c9f5b41508c9d9dd96a6b77a5dc4a1152",
+    "published": "2021-05-20"
+  },
+  {
+    "id": "ca-cl-4879788",
+    "topic": "lease-end",
+    "number": "S253783",
+    "date": "2021-05-03",
+    "title": "Stancil v. Superior Court",
+    "court": "Supreme Court of California",
+    "source": "CourtListener · DocketX",
+    "url": "https://supreme.courts.ca.gov/sites/default/files/supremecourt/default/2022-08/S253783.pdf",
+    "excerpt": "At the center of this dispute is the use of a motion to quash service of summons under section 418.10 to challenge an unlawful detainer complaint.",
+    "locality": "san-mateo",
+    "hash": "2d6e9e8c45eb919f8e751b9a39b700a792e3b18e726b18c4477f9989337d4634",
+    "published": "2021-05-03"
+  }
+]

@@ -1,3 +1,4 @@
+import { CaseNotes } from './CaseNotes'
 import { roomName } from './roomNames'
 import { entryLink, roomAddress } from './LinkLedger'
 import { connectedHome } from './connection'
@@ -11,7 +12,7 @@ import { WorkStart } from './Work'
 import { HouseHint } from './HouseView'
 import { CapturePreview } from './CaptureTools'
 import { EstimateTools } from './EstimateTools'
-import { asset } from './standalone'
+import { asset, standalone } from './standalone'
 import { Modal } from './Home'
 import { More, ReadSteps, useResultNavigation } from './ReportControls'
 import { PatchGuide } from './PatchGuide'
@@ -1099,6 +1100,13 @@ export function Report({
             )}
           </>
         )}
+        {!standalone &&
+          !danger &&
+          !waiting &&
+          e.advice?.topic !== 'unrelated' &&
+          (actionable || e.advice?.topic === 'out_of_scope') && (
+            <CaseNotes key={[e.id, country, e.answer, e.kind].join('-')} e={e} />
+          )}
         {advice && !danger && (
           <div className="noteBox">
             <b>

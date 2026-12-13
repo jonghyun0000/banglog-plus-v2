@@ -1,0 +1,124 @@
+.lawNotes,
+.lawBody,
+.lawResult,
+.lawSource,
+.lawSource span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.lawBody,
+.lawResult {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: minmax(0, 1fr);
+}
+.lawBody {
+  padding: 4px 0 18px;
+  line-height: 1.6;
+}
+.lawBody select {
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  font: inherit;
+  border: 1px solid #ccd8e6;
+  background: white;
+  color: #10233b;
+  padding: 10px;
+  border-radius: 12px;
+}
+.lawScope {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.lawNotes button,
+.lawSource a {
+  color: #1856bf;
+  font-weight: 600;
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  text-align: left;
+}
+.lawScope button,
+.lawNotes .lawAsk {
+  border: 1px solid #c9d8f5;
+  background: #fff;
+  border-radius: 12px;
+  flex: 1;
+  padding: 8px 12px;
+}
+.lawScope button[aria-pressed='true'],
+.lawNotes .lawAsk {
+  background: #eaf1ff;
+}
+.lawNotes p,
+.lawNotes blockquote {
+  font-size: 0.93rem;
+  line-height: 1.65;
+  color: #3e506b;
+  margin: 0;
+}
+.lawSource {
+  border: 1px solid #d8e1eb;
+  border-radius: 12px;
+  background: #fff;
+  padding: 0 14px;
+}
+.lawSource > summary {
+  list-style: none;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 12px 0;
+  font-weight: 620;
+}
+.lawSource > summary::-webkit-details-marker {
+  display: none;
+}
+.lawSource > summary > svg {
+  flex-shrink: 0;
+}
+.lawSource[open] > summary > svg {
+  transform: rotate(180deg);
+}
+.lawSource small {
+  font-weight: 460;
+  color: #465d79;
+  display: block;
+  font-size: 0.87rem;
+}
+.lawNotes blockquote {
+  border-left: 3px solid #acc8f4;
+  padding: 0 0 0 10px;
+  margin: 10px 0;
+  word-break: normal;
+}
+.lawAdvice {
+  border-radius: 12px;
+  background: #edf4ff;
+  padding: 14px;
+}
+.lawAdvice strong {
+  color: #154ba2;
+}
+
+.lawPager {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 0.9rem;
+  color: #405570;
+}
+.lawPager button:disabled {
+  opacity: 0.5;
+}
+.lawSource b + small {
+  margin-top: 4px;
+}

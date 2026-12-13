@@ -1,3 +1,4 @@
+import { handleCases } from '../server/caseReview.js'
 import { handleDocument } from '../server/documentScan.js'
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import { handleDiagnosis } from '../server/diagnosis.js'
@@ -13,7 +14,7 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
     res.end(JSON.stringify({ error }))
   }
   const path = req.url?.split('?')[0]
-  if (!path || !/^\/api\/(status|diagnose|advice|places|estimate|document|work)$/.test(path)) {
+  if (!path || !/^\/api\/(status|cases|diagnose|advice|places|estimate|document|work)$/.test(path)) {
     return fail(404, '지원하지 않는 경로예요.')
   }
   if (
@@ -32,7 +33,8 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
   }
   req.url = path
   try {
-    if (path === '/api/document') await handleDocument(req, res)
+    if (path === '/api/cases') await handleCases(req, res)
+    else if (path === '/api/document') await handleDocument(req, res)
     else if (path === '/api/work') await handleWork(req, res)
     else if (path === '/api/estimate') await handleEstimate(req, res)
     else if (path === '/api/places') await handlePlaces(req, res)
