@@ -89,6 +89,10 @@ test('English US reports and manager drafts translate internal fields after a sa
   }
   assert.match(checkReport(typed), /Bedroom · At night/)
   assert.match(checkReport(JSON.parse(JSON.stringify(typed))), /property manager/)
-  checkReport(photo)
+  assert.match(checkReport(photo), /water stain on the ceiling/)
+  const notice = (room: string, answer: number) =>
+    draft({ ...photo, answer, room }, 'en', 'US', false, false, 'office')
+  assert.match(notice('거실', 1), /possible ceiling leak in the living room\. The area stays wet or drips\./)
+  assert.doesNotMatch(notice('Private address', 0), /Private address|right away|brown stain/)
   checkReport(JSON.parse(JSON.stringify({ ...photo, answer: 1 })))
 })

@@ -63,7 +63,7 @@ export const surfaces = {
 
 export const seen = {
   ceiling_water_mark: [
-    'A water-like stain is visible on the ceiling.',
+    'This looks like a water stain on the ceiling.',
     '天井に水が染みたような跡が見えます。',
     '天花板上有疑似水渍的痕迹。',
     'Se aprecia una posible mancha de agua en el techo.',

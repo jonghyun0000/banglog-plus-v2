@@ -152,7 +152,7 @@ export function noticeText(
     issue === 'leak' && e.kind === 'leak' && e.answer === 1
       ? t(
           '피해가 번지지 않도록 바로 점검을 부탁드립니다.',
-          'Can someone inspect it right away?',
+          'Can you send someone to check it right away?',
           '被害の拡大を防ぐため、至急点検をお願いします。',
           '为避免损失扩大，请尽快安排检查。',
           'Les agradecería una revisión urgente para evitar más daños.',
@@ -171,7 +171,7 @@ export function noticeText(
         )
       : t(
           '물이 어디서 들어오는지 먼저 점검하고 원인 수리와 마감 복구를 나눠 진행할 수 있을까요?',
-          'Could you arrange to trace the water first, then address the source separately from restoring the finishes?',
+          'Could you have someone find and fix the leak before repairing the damaged surfaces?',
           'まず水の浸入経路を調べ、原因箇所の修理と内装復旧を分けて進めていただけますか。',
           '能否先查明渗水来源，再将源头维修和表面修复分开处理？',
           '¿Podría localizar primero el origen del agua y separar su reparación de la restauración de los acabados?',
@@ -208,7 +208,7 @@ export function noticeText(
     ? t(
         '접수 후 점검 일정과 확인된 원인을 문자로 알려 주세요. 비용이 든다면 작업 전에 얼마인지, 누가 부담할지 먼저 상의해 주세요.',
         issue === 'leak'
-          ? 'Please text me the visit time and findings. Can we confirm costs and who pays before work starts?'
+          ? 'Please text me when to expect maintenance and what they find. Can we confirm the cost and who will pay before work starts?'
           : 'Please confirm the report, inspection time and findings by text. Before any paid work, let’s discuss the estimate and who would pay.',
         '受付後、点検日時と確認できた原因をメッセージでお知らせください。有料作業の前に概算と費用負担をご相談ください。',
         '请受理后发短信告知检查时间和查明的原因。收费作业前，请与我商量预计费用及由谁承担。',
@@ -228,5 +228,19 @@ export function noticeText(
     cause && causesFor(issue).includes(cause) && !(issue === 'defect' && cause === 'defect')
       ? checkCause(cause, lang)
       : ''
+  if (
+    lang === 'en' &&
+    issue === 'leak' &&
+    e.kind === 'leak' &&
+    !e.advice &&
+    condition &&
+    (e.answer === 0 || e.answer === 1)
+  ) {
+    // Only preset rooms are eligible. Never interpolate a private note or a custom address.
+    const location = place ? ' in the ' + place.toLowerCase() : ''
+    const leak = e.diagnosis?.sign === 'ceiling_water_mark' ? 'ceiling leak' : 'leak'
+    const opening = `Hi, I’m reporting a possible ${leak}${location}. ${condition}.`
+    return [opening, prompt, follow, action, request, close].filter(Boolean).join('\n')
+  }
   return [greeting, details, prompt, follow, action, request, close].filter(Boolean).join('\n')
 }

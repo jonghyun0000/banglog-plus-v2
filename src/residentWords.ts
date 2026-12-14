@@ -4,7 +4,7 @@ import type { ResidentPlan, Recipient, Cause } from './residentPlan'
 export const payerText: Record<ResidentPlan['payer'], Words> = {
   leak: [
     '천장이 젖어도 윗집 책임이라고 단정할 수 없어요. 공용관이면 건물 관리 주체, 다른 집 전용관이면 해당 세대의 책임을 확인해요.',
-    'A wet ceiling alone does not identify who pays. Check building responsibility for shared pipes and the other unit’s responsibility for its own pipes.',
+    'A photo alone can’t tell you who pays. Ask management where the leak started and who maintains that part of the building. Check your lease or building rules.',
     '天井が濡れても上階の責任とは限りません。共用管なら管理側、専用管なら該当住戸の責任を確認します。',
     '天花板漏水不能直接认定楼上负责。共用管查管理方责任，专用管查相应住户责任。',
     'Una mancha no prueba que pague el vecino. Si la tubería es común, consulta a la administración. Si es privada, revisa la responsabilidad de esa vivienda.',
@@ -151,7 +151,7 @@ export const proofText: Record<ResidentPlan['proof'][number], Words> = {
   ],
   pipe: [
     '누수 지점과 공용·전용 여부가 적힌 점검서',
-    'Report locating the leak and identifying shared or private parts',
+    'An inspection report showing where the leak started and whether the affected part serves one unit or several',
     '漏水箇所と共用・専有の区分が分かる報告書',
     '注明漏点和共用或专用部位的检查报告',
     'Informe del origen de la fuga y si la instalación es común o privada',

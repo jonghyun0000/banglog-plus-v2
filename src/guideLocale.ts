@@ -40,7 +40,7 @@ const en: Record<Kind, Guide> = {
     'Water stains, drips or discoloration',
     'Leak detection service',
     'Is water dripping or is the wet area spreading?',
-    ['Only a dry stain remains', 'It stays wet or drips', 'A light is wet or the ceiling is sagging'],
+    ['Only a dry stain remains', 'The area stays wet or drips', 'A light is wet or the ceiling is sagging'],
     [
       'Note the edges of the stain and when you noticed it. Ask building management to investigate.',
       'Stay clear of the wet area and notify the building manager immediately.',

@@ -42,7 +42,7 @@ function specificStep(quote: string, issue: ResidentPlan['issue']): Words | unde
   if (issue === 'leak' && /배관|pipe|plumbing/i.test(quote))
     return [
       '이 판결문에는 배관 문제가 나와요. 관리실에 물이 처음 샌 곳과 피해 범위를 따로 기록해 달라고 하세요.',
-      'This passage mentions plumbing. Ask management to record where the leak started separately from the damage it caused.',
+      'This case mentions plumbing. Ask your property manager to document both the source of the leak and the damage it caused.',
       '配管に言及した事例です。漏水源と被害範囲を分けて記録するよう管理者に依頼してください。',
       '这段判例提到管道问题。请物业分别记录漏水源头和受损范围。',
       'El texto menciona tuberías. Pide a la administración que distinga el origen de la fuga de los daños causados.',
@@ -138,14 +138,14 @@ function CaseReason({ result, plan }: { result: CaseResult; plan: ResidentPlan }
         )}
       </p>
       <div className="guideProof">
-        <b>{t('챙길 자료', 'Keep', '残す資料', '保留材料', 'Guarda', 'Cần giữ')}</b> ·{' '}
+        <b>{t('챙길 자료', 'Records to keep', '残す資料', '保留材料', 'Guarda', 'Cần giữ')}</b> ·{' '}
         {t(...proofText[proof])}
       </div>
       <details>
         <summary>
           {t(
             '인용문과 판단 한계',
-            'Passage and limits',
+            'Read the excerpt and its limits',
             '引用と注意点',
             '引文与限制',
             'Extracto y límites',
