@@ -1,3 +1,4 @@
+import { usState } from './geo'
 import { useEffect, useRef, useState } from 'react'
 import { Scale, ChevronDown, ExternalLink } from 'lucide-react'
 import { issues, suggestCase, type CaseResult, type CaseScope, type Issue, type CaseQuery } from './caseQuery'
@@ -271,10 +272,16 @@ function CasePage({ query, go }: { query: CaseQuery; go: (n: number) => void }) 
 type RegionProps = { e: Entry; change: (patch: Partial<Entry>) => void }
 
 export function CaseRegion({ e, change }: RegionProps) {
-  const { country, t } = useLocale()
+  const { country, t, region, openSettings } = useLocale()
   const labels = useCaseLabels()
   const place = regionFor(e, country)
   if (country === 'KR') return <strong>{labels.KR}</strong>
+  if (country === 'US' && usState(region))
+    return (
+      <button type="button" className="areaLink" onClick={openSettings}>
+        {region} · {t('변경', 'Change', '変更', '更改', 'Cambiar', 'Đổi')}
+      </button>
+    )
   if (country && country !== 'US') return null
   return (
     <div
@@ -306,13 +313,17 @@ export function CaseRegion({ e, change }: RegionProps) {
 }
 
 export function CaseNotes({ e, change }: RegionProps) {
-  const { country, t } = useLocale()
+  const { country, t, region: district } = useLocale()
   const labels = useCaseLabels()
   const suggested = suggestCase(getTrade(e.kind, e.answer), e.note, e.advice?.topic)
   const [open, toggle] = useState(false)
   const place = regionFor(e, country)
   const [selection, set] = useState<'' | Issue>('')
-  if (country && country !== 'KR' && country !== 'US') return null
+  if (
+    (country && country !== 'KR' && country !== 'US') ||
+    (country === 'US' && usState(district) && usState(district) !== 'CA')
+  )
+    return null
   const issue = selection || suggested?.issue
   const specific = selection ? undefined : suggested?.specific
   const topicLabel = t(

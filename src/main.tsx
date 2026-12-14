@@ -1,3 +1,4 @@
+import { lookupUs, usIndex, usState, type Area, type UsArea } from './geo'
 import { ConnectionPage } from './Connection.tsx'
 import { connectedHome, connectionStorageKey, type Profile } from './connection'
 import { houseFile, profileHouse } from './House'
@@ -79,6 +80,9 @@ import { asset, standalone } from './standalone'
 type Page = 'home' | 'gallery' | 'records' | 'nearby' | 'report' | 'house' | 'admin' | 'work' | 'connect'
 const pageIds = ['home', 'gallery', 'nearby', 'records', 'house'] as const
 function forCurrentHome(e: Entry): Entry {
+  const state =
+    getCountry() === 'US' && getSetting('regionCountry') === 'US' ? usState(getSetting('region')) : undefined
+  if (state && !e.done) return { ...e, caseScope: state === 'CA' ? 'US-CA' : undefined }
   if (e.caseScope || e.done) return e
   const place = getSetting('caseScope')
   const country = getCountry()
@@ -112,7 +116,27 @@ function App() {
   const [region, setRegion] = useState(() =>
     country && country === getSetting('regionCountry') ? getSetting('region') : '',
   )
-  const locale = makeLocale(lang, country, () => setModal('settings'))
+  const [area, setArea] = useState<UsArea>()
+  useEffect(() => {
+    if (country !== 'US' || !region || standalone) return
+    let active = true
+    void usIndex()
+      .then((data) => {
+        if (active) setArea(lookupUs(region, data))
+      })
+      .catch(() => {})
+    return () => {
+      active = false
+    }
+  }, [country, region])
+  const locale = makeLocale(
+    lang,
+    country,
+    () => setModal('settings'),
+    region,
+    applyArea,
+    country === 'US' && area?.region === region ? area : undefined,
+  )
   const {
     t,
     brand,
@@ -262,12 +286,18 @@ function App() {
     setRegion(value)
     if (!setSetting('region', value) || !setSetting('regionCountry', areaCountry)) setToast(recordError)
   }
+  function applyArea({ country: next, region: district }: Area) {
+    const scope = next === 'US' && usState(district) === 'CA' ? 'US-CA' : undefined
+    const stored = setSetting('country', next)
+    if (!setSetting('caseScope', scope ?? '') || !stored) setToast(recordError)
+    setCountry(next)
+    updateRegion(district, next)
+    setReport((s) => (s ? { ...s, caseScope: scope } : s))
+  }
   async function connect(p: Profile) {
     setSaved([])
     setReport(undefined)
-    setCountry(p.country)
-    setSetting('country', p.country)
-    updateRegion(p.city, p.country)
+    applyArea({ country: p.country, region: p.city })
     try {
       const file = await houseFile()
       if (connectedHome()?.id !== p.id) return
@@ -550,13 +580,8 @@ function App() {
           close={close}
           apply={(id, next, district) => {
             setLang(id)
-            if (country !== next) {
-              setSetting('caseScope', '')
-              setReport((s) => (s ? { ...s, caseScope: undefined } : s))
-            }
-            setCountry(next)
-            updateRegion(next === country && next !== 'KR' ? region : district, next)
-            if (!setSetting('lang', id) || !setSetting('country', next)) setToast(recordError)
+            if (country !== next || district !== region) applyArea({ country: next, region: district })
+            if (!setSetting('lang', id)) setToast(recordError)
             const url = new URL(location.href)
             if (url.searchParams.has('lang')) {
               url.searchParams.set('lang', id)
@@ -723,16 +748,13 @@ function App() {
                 key={report.id}
                 leave={() => navigate(back)}
                 leaveLabel={pages[back as keyof typeof pages] || pages.home}
-                chooseKorea={() => {
-                  setSetting('caseScope', '')
-                  setCountry('KR')
-                  updateRegion('', 'KR')
-                  if (!setSetting('country', 'KR')) setToast(recordError)
-                }}
+                chooseKorea={() => applyArea({ country: 'KR', region: '' })}
                 e={report}
                 change={(patch) => {
-                  if ('caseScope' in patch && !setSetting('caseScope', patch.caseScope ?? ''))
-                    setToast(recordError)
+                  if (patch.caseScope === 'KR') applyArea({ country: 'KR', region: '' })
+                  else if (patch.caseScope === 'US-CA')
+                    applyArea({ country: 'US', region: usState(region) === 'CA' ? region : 'CA' })
+                  else if ('caseScope' in patch) applyArea({ country, region: '' })
                   setReport((s) => (s ? { ...s, ...patch } : s))
                 }}
                 history={saved}

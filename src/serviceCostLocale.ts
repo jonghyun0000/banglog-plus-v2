@@ -1,3 +1,4 @@
+import { usCosts } from './usCosts'
 import type { Kind } from './guide'
 import type { Lang } from './locale'
 import { serviceCosts } from './serviceCosts'
@@ -261,13 +262,7 @@ const copy: Record<string, Copy> = {
     source: 'Soomgo',
   },
   '실리콘 코킹': {
-    title: [
-      'Silicone sealing',
-      'シリコンコーキング',
-      '硅胶密封',
-      'Sellado de silicona',
-      'Trám silicone',
-    ],
+    title: ['Silicone sealing', 'シリコンコーキング', '硅胶密封', 'Sellado de silicona', 'Trám silicone'],
     note: [
       'Average for indoor and exterior work. Locate any leak before resealing.',
       '室内外の作業の平均です。水漏れがあれば先に原因を調べてください。',
@@ -311,15 +306,13 @@ export function localPrice(word: string, lang: Lang) {
     .map((part) => {
       const parts = part.match(/^(?:(\d+)만)?(?:(\d+)천)?(\d+)?$/)
       if (!parts) throw Error('Invalid catalog amount')
-      return money(
-        lang,
-        Number(parts[1] || 0) * 10000 + Number(parts[2] || 0) * 1000 + Number(parts[3] || 0),
-      )
+      return money(lang, Number(parts[1] || 0) * 10000 + Number(parts[2] || 0) * 1000 + Number(parts[3] || 0))
     })
   return [local(lang, prefix), units.join('–')].filter(Boolean).join(' ')
 }
 
 export function costsFor(kind: Kind, answer: number, country: string, lang: Lang) {
+  if (country === 'US') return usCosts(kind, answer, lang)
   if (!koreanMarket(country) || (kind === 'drain' && answer > 0) || (kind === 'window' && answer === 1))
     return []
   return (serviceCosts[kind] ?? [])

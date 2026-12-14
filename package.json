@@ -17,6 +17,7 @@
     "test:e2e": "node tests/flow.mjs"
   },
   "dependencies": {
+    "@rapideditor/country-coder": "^6.0.0",
     "@vercel/blob": "2.9.0",
     "lucide-react": "^1.90.0",
     "openai": "^7.34.0",

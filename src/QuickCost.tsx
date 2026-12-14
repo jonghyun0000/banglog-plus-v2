@@ -1,3 +1,5 @@
+import { Locate } from './Locate'
+import { UsPrice } from './UsPrice'
 import { useState } from 'react'
 import { Modal } from './Home'
 import { Material } from './LocalCosts'
@@ -28,6 +30,7 @@ export function QuickCost({ e, change, history, chooseKorea, openCosts, openRequ
   if (!country)
     return (
       <div className="quickCost quickCountry">
+        <Locate />
         {chooseKorea && (
           <button type="button" onClick={chooseKorea}>
             {t('대한민국', 'South Korea', '韓国', '韩国', 'Corea del Sur', 'Hàn Quốc')}
@@ -52,22 +55,28 @@ export function QuickCost({ e, change, history, chooseKorea, openCosts, openRequ
     <div className="quickCost">
       {offer ? (
         <>
-          <div className="quickPair">
-            <span>{offer.label}</span>
-            <b>{offer.price}</b>
-          </div>
-          <p>{offer.note}</p>
-          <a className="quickSource" href={offer.url} target="_blank" rel="noreferrer">
-            {t(
-              '공개 사례',
-              'Published example',
-              '公開事例',
-              '公开案例',
-              'Ejemplo publicado',
-              'Ví dụ công khai',
-            )}{' '}
-            · {offer.source} <ArrowUpRight size={16} aria-hidden />
-          </a>
+          {country === 'US' ? (
+            <UsPrice kind={trade} answer={trade === e.kind ? e.answer : 1} />
+          ) : (
+            <>
+              <div className="quickPair">
+                <span>{offer.label}</span>
+                <b>{offer.price}</b>
+              </div>
+              <p>{offer.note}</p>
+              <a className="quickSource" href={offer.url} target="_blank" rel="noreferrer">
+                {t(
+                  '공개 사례',
+                  'Published example',
+                  '公開事例',
+                  '公开案例',
+                  'Ejemplo publicado',
+                  'Ví dụ công khai',
+                )}{' '}
+                · {offer.source} <ArrowUpRight size={16} aria-hidden />
+              </a>
+            </>
+          )}
           <button type="button" className="quickDetail" onClick={openCosts}>
             {t(
               '다른 비용 사례 보기',

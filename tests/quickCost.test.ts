@@ -48,7 +48,7 @@ test('젖은 벽지는 원인 점검 사례만, 불확실한 벽지는 현장 �
   assert.doesNotMatch(inspect, /quickRows|[0-9]원/)
 })
 
-test('미선택 지역에는 선택지만, 해외에는 현지 견적 경로만 제공한다', () => {
+test('미선택 지역에는 위치 동의와 수동 선택, 미국은 달러 견적을 제공한다', () => {
   const paper = example('wallpaper')
   const noCountry = summary(paper, '')
   assert.match(noCountry, /대한민국/)
@@ -58,7 +58,8 @@ test('미선택 지역에는 선택지만, 해외에는 현지 견적 경로만 
     for (const country of countries) {
       for (const e of [paper, example('drain'), example('leak')]) {
         const html = summary(e, country, lang)
-        if (!country) assert.equal(html.match(/<button /g)?.length, 2)
+        if (!country) assert.equal(html.match(/<button /g)?.length, 3)
+        if (country === 'US') assert.match(html, /USD/)
         if (lang !== 'ko') assert.doesNotMatch(html, /[가-힣]/)
         if (country !== 'KR') assert.doesNotMatch(html, /KRW|₩|quickRows|[0-9]원|soomgo.com/)
         assert.doesNotMatch(html, /NaN|undefined/)

@@ -1,3 +1,8 @@
+import { Locate } from './Locate'
+import { UsPrice } from './UsPrice'
+import { usState } from './geo'
+import { getTrade } from './guide'
+import { usCosts } from './usCosts'
 import { useEffect, useState } from 'react'
 import { ExternalLink, MessageSquareText, Scale } from 'lucide-react'
 import { CaseRegion, useCaseLabels } from './CaseNotes'
@@ -168,7 +173,7 @@ function CaseReason({ result, plan }: { result: CaseResult; plan: ResidentPlan }
 
 const cache = new Map<string, { expires: number; value: CaseResult }>()
 function Comparison({ query, plan }: { query: string; plan: ResidentPlan }) {
-  const { t, retryLabel } = useLocale()
+  const { t } = useLocale()
   const [result, setResult] = useState<CaseResult | null>()
   const [attempt, retry] = useState(0)
   useEffect(() => {
@@ -239,7 +244,7 @@ function Comparison({ query, plan }: { query: string; plan: ResidentPlan }) {
               retry((n) => n + 1)
             }}
           >
-            {retryLabel}
+            {t('다시 비교', 'Retry comparison', '再照合', '重新对比', 'Volver a comparar', 'So sánh lại')}
           </button>
         )}
       </small>
@@ -276,10 +281,19 @@ function Comparison({ query, plan }: { query: string; plan: ResidentPlan }) {
 }
 
 export function NextAction({ e, change, contact }: Props) {
-  const { t, country } = useLocale()
+  const { t, country, region, lang, openSettings } = useLocale()
   const plan = planForResident(e, country)
   const to = plan.recipients[0]
-  const askRegion = !plan.place && (!country || country === 'US') && !!guideRequest(e, 'KR')
+  const trade = getTrade(e.kind, e.answer)
+  const showPrice =
+    country === 'US' &&
+    plan.issue !== 'deposit' &&
+    !!usCosts(trade, trade === e.kind ? e.answer : 1, lang).length
+  const askRegion =
+    !(country === 'US' && usState(region)) &&
+    !plan.place &&
+    (!country || country === 'US') &&
+    !!guideRequest(e, 'KR')
   const query = guideRequest(e, country)
   const key = query && JSON.stringify(query)
   const labels = useCaseLabels()
@@ -296,6 +310,13 @@ export function NextAction({ e, change, contact }: Props) {
           </button>
         )}
       </div>
+      {showPrice ? (
+        <UsPrice kind={trade} answer={trade === e.kind ? e.answer : 1} brief />
+      ) : !country || (country === 'US' && !region) ? (
+        <Locate />
+      ) : (
+        <Locate compact />
+      )}
       {!standalone && (askRegion || key) && (
         <div className="guideMatch" aria-live="polite">
           {askRegion && (
@@ -326,12 +347,8 @@ export function NextAction({ e, change, contact }: Props) {
           {key && (
             <>
               <Comparison key={key} query={key} plan={plan} />
-              {country !== 'KR' && (
-                <button
-                  type="button"
-                  className="guideRegion"
-                  onClick={() => change({ caseScope: undefined })}
-                >
+              {country !== 'KR' && !region && (
+                <button type="button" className="guideRegion" onClick={openSettings}>
                   {labels[plan.place!]} · {t('변경', 'Change', '変更', '更改', 'Cambiar', 'Đổi')}
                 </button>
               )}

@@ -1,3 +1,4 @@
+import { Locate } from './Locate'
 import { asset } from './standalone'
 import {
   Camera,
@@ -198,6 +199,7 @@ export function Hero({
               'Mô tả bằng lời',
             )}
           </button>
+          <Locate compact />
         </div>
       </section>
       {status}

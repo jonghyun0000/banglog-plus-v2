@@ -1,4 +1,6 @@
-import { useMemo, useState } from 'react'
+import { Locate } from './Locate'
+import { lookupUs, usIndex } from './geo'
+import { useEffect, useRef, useMemo, useState } from 'react'
 import { Check, Phone } from 'lucide-react'
 import { Modal } from './Home'
 import { names, langs, useLocale, makeLocale, tag, type Lang } from './locale'
@@ -15,10 +17,18 @@ export function Settings({
   apply: (lang: Lang, country: string, region: string) => void
 }) {
   const current = useLocale()
+  const version = useRef(0)
+  useEffect(
+    () => () => {
+      version.current++
+    },
+    [],
+  )
   const [lang, setLang] = useState(current.lang),
     [country, setCountry] = useState(current.country),
     [district, setDistrict] = useState(region),
-    [error, setError] = useState(false)
+    [error, setError] = useState(false),
+    [busy, setBusy] = useState(false)
   const { t, settingsLabel } = makeLocale(lang, country, close)
   const options = useMemo(() => {
     const n = new Intl.DisplayNames([tag(lang)], { type: 'region' }),
@@ -33,10 +43,25 @@ export function Settings({
       <form
         className="stack settings"
         lang={tag(lang)}
-        onSubmit={(ev) => {
+        onSubmit={async (ev) => {
           ev.preventDefault()
           if (country === 'KR' && district.trim() && !validRegion(district.trim())) return setError(true)
-          apply(lang, country, country === 'KR' ? district.trim() : '')
+          if (country === 'US' && district.trim() && district !== region) {
+            const id = ++version.current
+            setBusy(true)
+            try {
+              const match = lookupUs(district, await usIndex())
+              if (id !== version.current) return
+              if (match) return apply(lang, country, match.region)
+              setError(true)
+            } catch {
+              setError(true)
+            } finally {
+              setBusy(false)
+            }
+            return
+          }
+          apply(lang, country, district.trim())
         }}
       >
         <div className="languageList">
@@ -44,6 +69,7 @@ export function Settings({
             <button
               type="button"
               key={id}
+              disabled={busy}
               lang={tag(id)}
               aria-pressed={id === lang}
               onClick={() => setLang(id)}
@@ -53,6 +79,13 @@ export function Settings({
             </button>
           ))}
         </div>
+        {!busy && (
+          <Locate
+            key={country + district + lang}
+            lang={lang}
+            onPick={(a) => apply(lang, a.country, a.region)}
+          />
+        )}
         <label>
           {t(
             '거주 국가 또는 지역',
@@ -63,9 +96,11 @@ export function Settings({
             'Quốc gia hoặc khu vực cư trú',
           )}
           <select
+            disabled={busy}
             value={country}
             onChange={(ev) => {
               setCountry(ev.target.value)
+              setDistrict(ev.target.value === current.country ? region : '')
               setError(false)
             }}
           >
@@ -77,6 +112,28 @@ export function Settings({
             ))}
           </select>
         </label>
+        {country === 'US' && (
+          <label>
+            {t(
+              '도시, 주 또는 ZIP 코드 · 선택',
+              'City, state or ZIP code · optional',
+              '都市・州またはZIPコード（任意）',
+              '城市、州或邮编（可选）',
+              'Ciudad y estado o código ZIP · opcional',
+              'Thành phố, bang hoặc mã ZIP · tùy chọn',
+            )}
+            <input
+              placeholder="San Jose, CA · 95113"
+              maxLength={65}
+              value={district}
+              disabled={busy}
+              onChange={(ev) => {
+                setError(false)
+                setDistrict(ev.target.value)
+              }}
+            />
+          </label>
+        )}
         {country === 'KR' && (
           <label>
             {t(
@@ -100,27 +157,44 @@ export function Settings({
         )}
         {error && (
           <p role="alert" className="warning">
-            {t(
-              '상세 주소 없이 시·군·구·동을 입력해 주세요.',
-              'Enter only a city or district in Korean.',
-              '市・区名だけを韓国語で入力してください。',
-              '请只用韩文输入城市或区名。',
-              'Escribe solo la ciudad o el barrio en coreano.',
-              'Chỉ nhập tên thành phố hoặc quận bằng tiếng Hàn.',
-            )}
+            {country === 'US'
+              ? t(
+                  '도시와 주 약자 또는 5자리 ZIP 코드를 확인해 주세요.',
+                  'Check your city and state abbreviation or five-digit ZIP.',
+                  '都市と州略号か5桁のZIPを確認してください。',
+                  '请检查城市和州缩写或五位邮编。',
+                  'Revisa ciudad y estado o los cinco dígitos del ZIP.',
+                  'Kiểm tra tên thành phố và bang hoặc mã ZIP 5 số.',
+                )
+              : t(
+                  '상세 주소 없이 시·군·구·동을 입력해 주세요.',
+                  'Enter only a city or district in Korean.',
+                  '市・区名だけを韓国語で入力してください。',
+                  '请只用韩文输入城市或区名。',
+                  'Escribe solo la ciudad o el barrio en coreano.',
+                  'Chỉ nhập tên thành phố hoặc quận bằng tiếng Hàn.',
+                )}
           </p>
         )}
         <small>
           {t(
-            '거주 지역에 따라 비용과 업체 찾기, 긴급 연락처가 달라져요. 위치를 자동 추적하지 않아요.',
-            'Costs, provider search and emergency contacts depend on your region. We don’t track your location.',
-            '地域に応じて費用、業者検索、緊急連絡先が変わります。位置情報は自動取得しません。',
-            '所在地区决定费用、商家搜索和紧急联系方式。我们不会自动定位。',
-            'Los precios, las búsquedas y los teléfonos de emergencia dependen de tu región. No rastreamos tu ubicación.',
-            'Chi phí, tìm thợ và số khẩn cấp tùy theo khu vực. Chúng tôi không theo dõi vị trí của bạn.',
-          )}
+            '근처 도시 기준이에요. 집과 다르면 수정하세요.',
+            'Approximate area. Change it if your home is elsewhere.',
+            '近くの地域を使用します。自宅と異なる場合は修正してください。',
+            '估算附近地区，如与住所不同请修改。',
+            'Zona aproximada. Corrígela si tu vivienda está en otra zona.',
+            'Khu vực gần đúng. Hãy sửa nếu nhà bạn ở nơi khác.',
+          )}{' '}
+          ·{' '}
+          <a href="https://www.geonames.org/" target="_blank" rel="noreferrer">
+            GeoNames
+          </a>{' '}
+          ·{' '}
+          <a href="/area-credits.txt" target="_blank" rel="noreferrer">
+            CC BY 4.0
+          </a>
         </small>
-        <button className="btn">
+        <button className="btn" disabled={busy}>
           {t('저장하기', 'Save settings', '設定を保存', '保存设置', 'Guardar ajustes', 'Lưu cài đặt')}
         </button>
       </form>

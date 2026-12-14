@@ -1,3 +1,4 @@
+import type { Area, UsArea } from './geo'
 import { connectedHome } from './connection'
 import { createContext, useContext } from 'react'
 import { regions, currencyFor } from './countries'
@@ -63,12 +64,22 @@ export function amount(value: number, code: string, lang: Lang) {
     currencyDisplay: 'code',
   }).format(value)
 }
-export function makeLocale(lang: Lang, country: string, openSettings: () => void) {
+export function makeLocale(
+  lang: Lang,
+  country: string,
+  openSettings: () => void,
+  region = '',
+  applyArea: (area: Area) => void = () => {},
+  area?: UsArea,
+) {
   const t = translator(lang)
   return {
     lang,
     country,
     openSettings,
+    region,
+    applyArea,
+    area,
     t,
     brand: lang === 'ko' ? '방로그' : 'Banglog',
     countryLabel: country ? new Intl.DisplayNames([tag(lang)], { type: 'region' }).of(country) : '',

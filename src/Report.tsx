@@ -1,3 +1,4 @@
+import { Locate } from './Locate'
 import { NextAction } from './NextAction'
 import { ResidentGuide } from './ResidentGuide'
 import { residentIssue, type Recipient } from './residentPlan'
@@ -839,7 +840,7 @@ export function Report({
                         )}
                       </>
                     )}
-                    {!tailored && !fullWall && (
+                    {!tailored && (!fullWall || country === 'US') && (
                       <div className="panel">
                         <CostExamples kind={trade} answer={kind === trade ? answer : 1} />
                       </div>
@@ -999,6 +1000,7 @@ export function Report({
                         'Chọn quốc gia để xem giá và dịch vụ địa phương.',
                       )}
                     </p>
+                    <Locate />
                     {chooseKorea && (
                       <button className="btn" onClick={chooseKorea}>
                         {t('대한민국', 'South Korea', '韓国', '韩国', 'Corea del Sur', 'Hàn Quốc')}
@@ -1098,12 +1100,14 @@ export function Report({
                 <QuoteComparison e={e} change={change} />
               </div>
             </details>
-            {country && <WorkStart prices e={e} key={country + trade + e.scope + String(e.answer)} />}
+            {country && (
+              <WorkStart prices e={e} key={country + region + trade + e.scope + String(e.answer)} />
+            )}
             {!linked && !e.done && (
               <WorkStart
                 e={e}
                 onCreated={onLinked}
-                key={country + trade + e.scope + String(e.answer) + lang}
+                key={country + region + trade + e.scope + String(e.answer) + lang}
               />
             )}
           </>
@@ -1113,7 +1117,7 @@ export function Report({
           !waiting &&
           e.advice?.topic !== 'unrelated' &&
           (actionable || e.advice?.topic === 'out_of_scope') && (
-            <CaseNotes change={change} key={[e.id, country, e.answer, e.kind].join('-')} e={e} />
+            <CaseNotes change={change} key={[e.id, country, region, e.answer, e.kind].join('-')} e={e} />
           )}
         {advice && !danger && (
           <div className="noteBox">

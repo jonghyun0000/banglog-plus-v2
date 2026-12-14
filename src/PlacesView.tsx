@@ -1,5 +1,8 @@
+import { lookupUs, usIndex, type UsArea } from './geo'
+import { Locate } from './Locate'
+import { UsPrice } from './UsPrice'
 import { standalone } from './standalone'
-import { useId, useRef, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import { ArrowUpRight, MapPin, Phone, Search } from 'lucide-react'
 import { Busy } from './Home'
 import { http } from './state'
@@ -16,6 +19,7 @@ export function CostExamples({ kind, answer = -1 }: { kind: Kind; answer?: numbe
   const tr = copyFor(lang)
   const costs = costsFor(kind, answer, country, lang)
   if (!costs.length) return <p className="muted costEase">{tr('localQuote')}</p>
+  if (country === 'US') return <UsPrice kind={kind} answer={answer} />
   return (
     <div className="costEx costEase">
       <div className="line">
@@ -67,7 +71,24 @@ function LocalSearch({ region, setRegion, kind: initial = 'wallpaper', compact =
   const areaId = useId()
   const hintId = useId()
   const term = encodeURIComponent(where.trim() + ' ' + placeKeywords[kind])
-  const map = overseasMap(country, where, kind)
+  const [preview, setPreview] = useState<{ query: string; area?: UsArea }>()
+  useEffect(() => {
+    if (country !== 'US' || standalone || !where || where === region) return
+    let active = true
+    const id = setTimeout(() => {
+      void usIndex()
+        .then((data) => {
+          if (active) setPreview({ query: where, area: lookupUs(where, data) })
+        })
+        .catch(() => {})
+    }, 180)
+    return () => {
+      active = false
+      clearTimeout(id)
+    }
+  }, [country, where, region])
+  const match = preview?.query === where ? preview.area : undefined
+  const map = overseasMap(country, match?.region ?? where, kind)
   async function search() {
     if (!country) return openSettings()
     if (!kr) {
@@ -108,9 +129,7 @@ function LocalSearch({ region, setRegion, kind: initial = 'wallpaper', compact =
     <section className={compact ? 'placeBox costEase' : 'narrow page costEase'}>
       {compact ? (
         <h2>
-          {lang === 'ko' && kr
-            ? '주변 ' + placeKeywords[kind] + ' 업체 찾기'
-            : tr('nearby') + ' · ' + trade}
+          {lang === 'ko' && kr ? '주변 ' + placeKeywords[kind] + ' 업체 찾기' : tr('nearby') + ' · ' + trade}
         </h2>
       ) : (
         <>
@@ -118,6 +137,7 @@ function LocalSearch({ region, setRegion, kind: initial = 'wallpaper', compact =
           <p className="subtitle">{tr('intro')}</p>
         </>
       )}
+      <Locate />
       {!country && <p>{tr('chooseHint')}</p>}
       <button className={country ? 'link blue' : 'btn'} onClick={openSettings}>
         <MapPin size={20} />
@@ -146,7 +166,16 @@ function LocalSearch({ region, setRegion, kind: initial = 'wallpaper', compact =
                     'Solo ciudad o distrito en coreano',
                     'Chỉ nhập tên thành phố hoặc quận bằng tiếng Hàn',
                   )
-                : tr('city')}
+                : country === 'US'
+                  ? t(
+                      '도시와 주 또는 ZIP 코드',
+                      'City and state or ZIP',
+                      '都市・州またはZIP',
+                      '城市和州或邮编',
+                      'Ciudad y estado o ZIP',
+                      'Thành phố và bang hoặc ZIP',
+                    )
+                  : tr('city')}
             </label>
             <div className="where">
               <input
@@ -223,7 +252,9 @@ function LocalSearch({ region, setRegion, kind: initial = 'wallpaper', compact =
                 rel="noreferrer"
                 href={map}
                 aria-label={tr('maps')}
-                onClick={() => setRegion(where.trim())}
+                onClick={() => {
+                  if (country !== 'US') setRegion(where.trim())
+                }}
               >
                 <ArrowUpRight size={17} />
                 {tr('maps')}
@@ -279,14 +310,7 @@ function LocalSearch({ region, setRegion, kind: initial = 'wallpaper', compact =
           {kr && validRegion(where) && (
             <div className="links">
               <a target="_blank" rel="noreferrer" href={'https://map.naver.com/p/search/' + term}>
-                {t(
-                  '네이버지도에서 보기',
-                  'Naver Map',
-                  'NAVER 地図',
-                  'Naver 地图',
-                  'Naver Map',
-                  'Naver Map',
-                )}{' '}
+                {t('네이버지도에서 보기', 'Naver Map', 'NAVER 地図', 'Naver 地图', 'Naver Map', 'Naver Map')}{' '}
                 <ArrowUpRight size={15} />
               </a>
               <a target="_blank" rel="noreferrer" href={'https://map.kakao.com/link/search/' + term}>
@@ -306,7 +330,9 @@ function LocalSearch({ region, setRegion, kind: initial = 'wallpaper', compact =
       )}
       {!compact && (
         <div className="panel">
-          {kind === 'wallpaper' ? (
+          {country === 'US' && where !== region && kind !== 'unknown' ? (
+            <UsPrice kind={kind} answer={-1} area={match ?? null} />
+          ) : kind === 'wallpaper' && country !== 'US' ? (
             <>
               <h3>{tr(kr ? 'wallpaperCost' : 'wallpaperArea')}</h3>
               <p>{tr('calc')}</p>

@@ -165,3 +165,98 @@
 .easyResult .paperConfirm .photoDone {
   margin-top: 0;
 }
+.locateArea {
+  display: grid;
+  gap: 2px;
+  justify-items: start;
+  text-align: left;
+}
+.locateArea small,
+.usPrice small {
+  display: block;
+  font-size: 0.83rem;
+  line-height: 1.45;
+  color: #485f7b;
+}
+button.areaLink,
+.quickCost button.areaLink {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 40px;
+  font-size: 0.93rem;
+  line-height: 1.35;
+  color: #134fa8;
+  font-weight: 620;
+  padding: 5px 0;
+  text-align: left;
+}
+.areaLink svg {
+  flex: none;
+}
+.startActions .locateArea,
+.startActions > .areaLink {
+  justify-self: center;
+  justify-items: center;
+  text-align: center;
+}
+.planSteps .locateArea,
+.planSteps .usPrice {
+  margin-top: 14px;
+  border-top: 1px solid #cdddf4;
+  padding-top: 9px;
+}
+.usPrice {
+  display: grid;
+  gap: 6px;
+  color: #17375f;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+.usPrice .usRange {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  flex-wrap: wrap;
+  column-gap: 10px;
+  font-weight: 620;
+  font-size: 0.97rem;
+}
+.usRange b {
+  font-size: 1.08rem;
+  font-variant-numeric: tabular-nums;
+  color: #163e85;
+}
+.usPrice a,
+.usPrice summary {
+  font-size: 0.88rem;
+  color: #144fa6;
+  font-weight: 590;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.usPrice summary {
+  padding: 6px 0;
+  text-decoration: none;
+}
+.usPrice .rateSources {
+  display: grid;
+  gap: 7px;
+  font-size: 0.9rem;
+}
+.usPrice .areaLink {
+  min-height: 34px;
+}
+.usPrice .priceLinks {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+@media print {
+  .noPrint {
+    display: none !important;
+  }
+}

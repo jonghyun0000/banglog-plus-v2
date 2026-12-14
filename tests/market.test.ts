@@ -64,10 +64,10 @@ test('국가와 동네, 현지 업종만 Google 지도 표준 검색어에 포�
   }
 })
 
-test('사용 언어와 무관하게 KR에서만 모든 검증된 비용과 원문 URL을 공개', () => {
+test('사용 언어와 무관하게 한국과 미국의 비용과 원문 URL을 공개', () => {
   for (const lang of langs) {
     for (const kind of kinds) {
-      for (const country of ['', 'US', 'JP', 'VN']) assert.deepEqual(costsFor(kind, -1, country, lang), [])
+      for (const country of ['', 'JP', 'VN']) assert.deepEqual(costsFor(kind, -1, country, lang), [])
       const rows = costsFor(kind, -1, 'KR', lang)
       assert.deepEqual(
         rows.map((x) => x.url),
