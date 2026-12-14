@@ -1,6 +1,18 @@
-import { useState, useEffect, type FormEvent } from 'react'
-import { ArrowRight, Building2, Check, ChevronRight, Download, QrCode, RefreshCw, Send } from 'lucide-react'
+import { useState, useEffect, useRef, type FormEvent } from 'react'
+import {
+  ArrowRight,
+  Building2,
+  Check,
+  ChevronRight,
+  Download,
+  QrCode,
+  RefreshCw,
+  Send,
+  Image as PhotoIcon,
+} from 'lucide-react'
 import QRCode from 'qrcode'
+import { AttachPhoto, suggestedPriority, PriorityBadge, PriorityChoice, type Priority } from './Receipt'
+import { watchOffice } from './officeRefresh'
 import { labels } from './workText'
 import { getSetting, setSetting, useLocale } from './locale'
 import { api, savedRooms } from './Work'
@@ -547,34 +559,40 @@ export function ConnectionPage({ onConnected }: Linked) {
   const key = access?.key,
     manager = access?.manager
   const [failed, setFailed] = useState(false)
-  const [reload, retry] = useState(0)
+  const [offline, setOffline] = useState(false)
+  const monitor = useRef<ReturnType<typeof watchOffice> | null>(null)
   useEffect(() => {
     if (!key || standalone) return
     let disposed = false
     const action = manager ? 'homeDesk' : 'homeProfile'
-    api<Inbox | Profile>(action, key)
-      .then((data) => {
+    const watch = watchOffice(async () => {
+      try {
+        const data = await api<Inbox | Profile>(action, key)
         if (disposed) return
         if ('requests' in data) setInbox(data)
         else setProfile(data)
         setFailed(false)
-      })
-      .catch(() => {
-        if (!disposed) setFailed(true)
-      })
+        setOffline(false)
+      } catch (error) {
+        if (disposed) return
+        if (['400', '403', '404'].includes((error as Error).message)) {
+          setInbox(undefined)
+          setProfile(undefined)
+          setFailed(true)
+          return
+        }
+        setOffline(true)
+      }
+    }, !!manager)
+    monitor.current = watch
     return () => {
       disposed = true
+      monitor.current = null
+      watch.close()
     }
-  }, [key, manager, reload])
+  }, [key, manager])
   const refresh = (
-    <button
-      type="button"
-      className="link blue"
-      onClick={() => {
-        setFailed(false)
-        retry((i) => i + 1)
-      }}
-    >
+    <button type="button" className="link blue" onClick={() => void monitor.current?.load()}>
       <RefreshCw size={16} />
       {words.refresh}
     </button>
@@ -590,7 +608,23 @@ export function ConnectionPage({ onConnected }: Linked) {
   return (
     <section className="homeConnect qrStack panel">
       {key.includes('~') && <small className="wBanner">{words.betaHint}</small>}
-      {!profile && !inbox && <p role="status">•••</p>}
+      {offline ? (
+        <div className="qrRow" role="status">
+          <small>
+            {t(
+              '최신 정보를 불러오지 못했어요.',
+              'Couldn’t load the latest updates.',
+              '最新情報を取得できませんでした。',
+              '无法加载最新信息。',
+              'No se pudo actualizar.',
+              'Không tải được thông tin mới nhất.',
+            )}
+          </small>
+          {!inbox && refresh}
+        </div>
+      ) : (
+        !profile && !inbox && <p role="status">•••</p>
+      )}
       {inbox && (
         <>
           <h1>{inbox.office.building}</h1>
@@ -608,6 +642,16 @@ export function ConnectionPage({ onConnected }: Linked) {
             </strong>
             {refresh}
           </div>
+          <small aria-live="polite">
+            {t(
+              '열어 두면 20초마다 갱신 · 긴급 요청 우선',
+              'Refreshes every 20 seconds while open · Urgent first',
+              '表示中は20秒ごとに更新・緊急を優先',
+              '打开时每20秒刷新 · 紧急优先',
+              'Se actualiza cada 20 segundos al estar visible · Urgentes primero',
+              'Cập nhật mỗi 20 giây khi mở · Ưu tiên khẩn cấp',
+            )}
+          </small>
           {!inbox.requests.length && <p>{words.none}</p>}
           {inbox.requests.map((r) => (
             <a key={r.access.id} href={roomAddress(r.access)} className="qrRequest">
@@ -616,9 +660,24 @@ export function ConnectionPage({ onConnected }: Linked) {
                   {r.unit} · {guideFor(r.kind, lang).name}
                 </strong>
                 <small>
-                  {new Date(r.created).toLocaleDateString(lang)} · {words[r.status]}
+                  {new Date(r.created).toLocaleString(lang, { dateStyle: 'short', timeStyle: 'short' })} ·{' '}
+                  {words[r.status]}
                 </small>
               </span>
+              {r.hasPhoto && (
+                <PhotoIcon
+                  size={16}
+                  aria-label={t(
+                    '첨부 사진',
+                    'Photo attached',
+                    '添付写真',
+                    '附图',
+                    'Foto adjunta',
+                    'Ảnh đính kèm',
+                  )}
+                />
+              )}
+              {r.status !== 'closed' && <PriorityBadge value={r.priority} />}
               <ChevronRight size={16} />
             </a>
           ))}
@@ -702,6 +761,10 @@ function Request({ e, current, onSent }: OfficeProps & { current: Connection }) 
   const { recordError } = useLocale()
   const [ready, setReady] = useState<Access | undefined>(() => connectedRoom(e))
   const [stats, agree] = useState(false)
+  const [priority, setPriority] = useState<Priority>(() => suggestedPriority(e))
+  const [attachment, setAttachment] = useState<{ source: string; photo: string }>()
+  const source = e.image?.startsWith('data:image/jpeg;base64,') ? e.image : ''
+  const photo = source && attachment?.source === source ? attachment.photo : undefined
   const { profile, key } = current
   const generated = draft(e, lang, profile.country, isTailored(e), false, 'office')
   const context = JSON.stringify([lang, e.kind, e.answer, e.follow, e.residentRole, e.repairCause, generated])
@@ -712,6 +775,9 @@ function Request({ e, current, onSent }: OfficeProps & { current: Connection }) 
     if (!brief.trim() || connection()?.key !== key) throw Error('403')
     const room = await api<Room>('homeSend', key, {
       request: e.id,
+      priority,
+      language: lang,
+      ...(photo ? { photoConsent: true, photo } : {}),
       consent: true,
       brief,
       stats,
@@ -789,15 +855,25 @@ function Request({ e, current, onSent }: OfficeProps & { current: Connection }) 
               )}
             </label>
           </details>
+          <PriorityChoice value={priority} change={setPriority} disabled={busy} />
+          {source && (
+            <AttachPhoto
+              source={source}
+              beta={key.includes('~')}
+              photo={photo}
+              change={(next) => setAttachment(next ? { source, photo: next } : undefined)}
+              disabled={busy}
+            />
+          )}
           {key.includes('~') && <small className="wBanner">{words.betaHint}</small>}
           <small>
             {t(
-              '호실과 증상을 관리실에 보내고 이 기기에 접수 기록을 저장해요. 사진과 원본 메모는 제외해요.',
-              'Send the unit and symptoms to management and save this report here. No photos or original notes.',
-              '部屋番号と症状を管理へ送り、端末に保存します。写真や元のメモは除きます。',
-              '将房号和症状发送给物业，在本机保存报修记录，不含照片和原始备注。',
-              'Envía vivienda y síntomas a la administración y guarda el aviso aquí. Sin fotos ni notas originales.',
-              'Gửi căn hộ và triệu chứng cho quản lý, lưu yêu cầu tại đây. Không gửi ảnh hay ghi chú gốc.',
+              '호실, 요청문과 우선순위를 관리실에 보내고 이 기기에 접수 기록을 남겨요. 사진은 직접 첨부한 경우에만 공유해요.',
+              'Share your unit, message and priority with management. Only an attached photo is shared. The receipt stays on this device.',
+              '部屋番号、依頼文、優先度を管理会社に送り、受付記録をこの端末に保存します。添付した写真のみを共有します。',
+              '将房号、请求和优先级发给物业，在本机保存记录。只分享手动附上的照片。',
+              'Envía la unidad, el mensaje y la prioridad a la administración. Solo se comparte la foto adjunta. El comprobante queda en este dispositivo.',
+              'Gửi số căn hộ, yêu cầu và mức ưu tiên cho ban quản lý. Chỉ chia sẻ ảnh đính kèm. Biên nhận được lưu trên máy này.',
             )}
           </small>
           <button

@@ -1,0 +1,95 @@
+.demoInsights .insightTop,
+.demoInsights .insightTop > div,
+.insightLine {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.insightTop button {
+  min-height: 42px;
+  font-size: 14px;
+}
+.insightTop > div button {
+  border: 1px solid #d5dfef;
+  border-radius: 10px;
+  padding: 6px 10px;
+  color: #294568;
+}
+.insightTop > div button[aria-pressed='true'] {
+  background: #e9f1ff;
+  border-color: #aac7fa;
+  font-weight: 650;
+  color: #174fc6;
+}
+.insightSummary,
+.insightColumns {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
+  font-variant-numeric: tabular-nums;
+}
+.insightSummary > div {
+  display: grid;
+  align-content: start;
+  gap: 4px;
+  border-radius: 14px;
+  background: #f3f7fe;
+  padding: 16px;
+  color: #264162;
+  font-size: 14px;
+}
+.insightSummary strong {
+  font-size: 1.48rem;
+  color: #154fbf;
+}
+.insightColumns h3 {
+  font-size: 15px;
+  margin: 0 0 10px;
+}
+.insightLine {
+  padding: 6px 0;
+  font-size: 14px;
+}
+.insightLine b {
+  flex: 1;
+  height: 7px;
+  background: #e9eff8;
+  border-radius: 6px;
+  overflow: hidden;
+}
+.insightLine b i {
+  display: block;
+  background: #3269da;
+  height: 100%;
+}
+.insightLine b + strong {
+  text-align: right;
+  min-width: 3ch;
+}
+.insightColumns > div:first-child span {
+  flex: 0 0 46%;
+}
+.demoInsights > small {
+  display: block;
+  color: #516683;
+  font-size: 0.84rem;
+  line-height: 1.55;
+}
+@media (max-width: 700px) {
+  .insightColumns {
+    grid-template-columns: 1fr;
+  }
+  .insightSummary {
+    gap: 8px;
+  }
+  .insightSummary > div {
+    padding: 12px;
+  }
+}
+@media (max-width: 420px) {
+  .insightSummary {
+    grid-template-columns: 1fr;
+  }
+}

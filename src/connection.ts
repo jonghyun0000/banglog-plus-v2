@@ -25,6 +25,8 @@ export type Inbox = {
     kind: Kind
     created: number
     status: Ticket['status']
+    priority?: Ticket['priority']
+    hasPhoto?: boolean
   }[]
 }
 export type Connection = { profile: Profile; key: string }

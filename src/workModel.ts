@@ -14,6 +14,17 @@ export type StageRecord = {
   confirmed: boolean
 }
 export type Ticket = {
+  unit?: string
+  photo?: string
+  language?: import('./locale').Lang
+  priority?: 'urgent' | 'check' | 'routine'
+  initialPriority?: 'urgent' | 'check' | 'routine'
+  priorityReviewed?: boolean
+  firstReplyAt?: number
+  clarificationCount?: number
+  handlingMinutes?: number
+  appointment?: { date: string; time?: string; response: 'pending' | 'accepted' | 'change' }
+
   officeId?: string
   managerEpoch?: number
   plan?: Stage[]
@@ -47,7 +58,7 @@ export type Ticket = {
   visit?: Visit
   confirmed?: boolean
   reviewed?: boolean
-  messages: { stage?: number; role: Role; from?: string; text: string; at: number }[]
+  messages: { residentOnly?: boolean; stage?: number; role: Role; from?: string; text: string; at: number }[]
 }
 export type Desk = { tickets: Ticket[]; today: number; limit: number; partner: boolean; estimates: number }
 export type Room = { ticket: Ticket; access: Access; invites?: Partial<Record<'tech' | 'manager', Access>> }

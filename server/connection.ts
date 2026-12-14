@@ -1,6 +1,7 @@
 import { verifiedPrediction } from './prediction.js'
 import { randomUUID } from 'node:crypto'
 import { z } from 'zod'
+import sharp from 'sharp'
 import { currencyFor } from '../src/countries.js'
 import type { Office, Profile, Inbox, OfficeListing } from '../src/connection.js'
 import type { Access, Role, Ticket } from '../src/workModel.js'
@@ -8,7 +9,7 @@ import type { Workspace } from './workspace.js'
 import { equals, mac, Limit, reserve } from './store.js'
 
 // All mutations use the same encrypted, revision-checked snapshot as work tickets.
-// Unit names and request nonces live outside Ticket to keep them out of vendor views.
+// Unit labels come from the authenticated QR profile, never the report body.
 type Property = Office & { deskEpoch: number }
 type Unit = Omit<Profile, 'building' | 'country' | 'city'> & { officeId: string }
 type Receipt = { officeId: string; unit: string; ticketId: string; signature: string }
@@ -73,8 +74,40 @@ const report = z
     prediction: z.string().max(128).optional(),
     scope: z.enum(['patch', 'wall', 'room', 'visit']),
     stats: z.boolean().default(false),
+    priority: z.enum(['urgent', 'routine', 'check']).optional(),
+    language: z.enum(['en', 'ko', 'es', 'zh', 'vi', 'ja']).optional(),
+    photoConsent: z.literal(true).optional(),
+    photo: z
+      .string()
+      .max(45000)
+      .regex(/^data:image\/jpeg;base64,[a-zA-Z0-9+/]+={0,2}$/)
+      .optional(),
   })
   .strict()
+// Only persist a freshly encoded preview. Drop EXIF, embedded thumbnails and appended bytes.
+async function cleanPhoto(src: string) {
+  try {
+    const bytes = Buffer.from(src.slice('data:image/jpeg;base64,'.length), 'base64')
+    if (bytes[0] !== 255 || bytes[1] !== 216 || bytes[2] !== 255) throw new Limit(400)
+    const image = sharp(bytes, { limitInputPixels: 512 * 512, failOn: 'warning' })
+    const info = await image.metadata()
+    if (info.format !== 'jpeg' || info.width > 512 || info.height > 512) throw new Limit(400)
+    for (const size of [480, 320, 200]) {
+      const buf = await image
+        .clone()
+        .rotate()
+        .resize({ width: size, height: size, fit: 'inside', withoutEnlargement: true })
+        .jpeg({ quality: 73 })
+        .toBuffer()
+      const preview = 'data:image/jpeg;base64,' + buf.toString('base64')
+      if (preview.length <= 45000) return preview
+    }
+  } catch {
+    throw new Limit(400)
+  }
+  throw new Limit(400)
+}
+
 const deskKey = (o: Property) => mac('desk/' + o.id + '/' + o.deskEpoch)
 const unitKey = (u: Unit) => mac('unit/' + u.id)
 const empty = (): Data => ({ tickets: [] })
@@ -187,14 +220,20 @@ export async function processConnection(action: string, auth: unknown, payload: 
           created: w.created,
           kind: w.kind,
           status: w.status,
+          priority: w.priority ?? 'check',
+          hasPhoto: !!w.photo,
           access: hooks.invite(w, 'manager'),
         })
       }
+      const rank = (r: Inbox['requests'][number]) =>
+        r.status === 'closed' ? 3 : r.priority === 'urgent' ? 0 : r.priority === 'routine' ? 2 : 1
+      requests.sort((a, b) => rank(a) - rank(b) || b.created - a.created)
       return { office: info(office), requests }
     })
   }
   if (action !== 'homeSend') throw new Limit(400)
-  const { request, consent, prediction, ...data } = report.parse(payload)
+  const { request, consent, prediction, photoConsent, photo, ...data } = report.parse(payload)
+  if (!!photo !== !!photoConsent) throw new Limit(400)
   if (!data.stats) {
     delete data.predicted
     delete data.model
@@ -214,6 +253,7 @@ export async function processConnection(action: string, auth: unknown, payload: 
     return ticket && hooks.view(ticket, hooks.invite(ticket, 'owner'))
   })
   if (previousRoom) return previousRoom
+  const preview = photo ? await cleanPhoto(photo) : undefined
   if (!consent || (!space.beta && !(await reserve('work')))) throw new Limit(429)
   return space.store(empty, true, (d) => {
     const { unit, office, ticket, receipts } = previous(d)
@@ -226,6 +266,8 @@ export async function processConnection(action: string, auth: unknown, payload: 
       id: randomUUID(),
       officeId: office.id,
       building: office.building,
+      unit: unit.unit,
+      ...(preview ? { photo: preview } : {}),
       city: office.city,
       country: office.country,
       currency: currencyFor(office.country),

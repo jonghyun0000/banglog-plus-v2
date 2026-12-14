@@ -1,3 +1,6 @@
+import { resetInsights } from './insights'
+import { getSetting, setSetting } from './locale'
+import { standalone } from './standalone'
 import { Locate } from './Locate'
 import { lookupUs, usIndex } from './geo'
 import { useEffect, useRef, useMemo, useState } from 'react'
@@ -243,9 +246,68 @@ export function EmergencyContacts({ police = false }: { police?: boolean }) {
 
 export function Privacy({ close }: { close: () => void }) {
   const { t, privacyLabel } = useLocale()
+  const [off, disable] = useState(() => getSetting('noMetrics') === '1')
+  const [failed, fail] = useState(false)
   return (
     <Modal close={close} title={privacyLabel}>
       <div className="stack">
+        {!standalone && (
+          <>
+            <p>
+              {t(
+                '홈과 체험에서 임시 세션, 첫 표시 언어, 도달 단계와 선택 의견을 30일간 집계합니다. 30분간 사용하지 않으면 새 세션이 됩니다. URL, 사진, 요청문은 통계에 넣지 않습니다. 추적 거부 설정을 지원해요.',
+                'For 30 days we count short-lived sessions, initial language, furthest demo step and optional answers. A new session starts after 30 minutes of inactivity. No URLs, photos or repair text enter these metrics. We honor browser opt-outs.',
+                '利用集計は一時セッション、最初の言語、到達段階、任意回答のみで30日間です。30分未操作で新規セッションになります。URL・写真・依頼文は集計しません。',
+                '统计保留30天，仅包括临时会话、初始语言、演示进度和可选回答。闲置30分钟后会话重置。不收集网址、照片和报修内容。',
+                'Durante 30 días contamos sesiones temporales, idioma inicial, avance y opiniones opcionales. La sesión se reinicia tras 30 minutos sin uso. No medimos URL, fotos ni solicitudes.',
+                'Thống kê 30 ngày gồm phiên tạm thời, ngôn ngữ đầu tiên, bước dùng thử và câu trả lời tự chọn. Phiên mới sau 30 phút không hoạt động. Không ghi URL, ảnh hay nội dung yêu cầu.',
+              )}
+            </p>
+            <label className="consent">
+              <input
+                type="checkbox"
+                checked={off}
+                onChange={(ev) => {
+                  const value = ev.target.checked
+                  if (!setSetting('noMetrics', value ? '1' : '')) return fail(true)
+                  fail(false)
+                  resetInsights()
+                  disable(value)
+                }}
+              />
+              {t(
+                '이 브라우저의 추가 방문·체험 집계 끄기',
+                'Opt out of future visit and demo analytics in this browser',
+                'このブラウザの今後の集計を停止',
+                '关闭此浏览器后续的访问和演示统计',
+                'Desactivar futuras estadísticas en este navegador',
+                'Tắt thống kê lần truy cập sau trên trình duyệt này',
+              )}
+            </label>
+            {failed && (
+              <small role="alert">
+                {t(
+                  '설정을 저장할 수 없어요.',
+                  'Could not save this setting.',
+                  '設定を保存できません。',
+                  '无法保存设置。',
+                  'No se pudo guardar.',
+                  'Không lưu được.',
+                )}
+              </small>
+            )}
+            <p>
+              {t(
+                '관리실 QR 접수 시 별도로 동의한 축소 사진은 암호화됩니다. 입주자와 관리 담당자만 볼 수 있고 업체에는 공개되지 않습니다. 마지막 변경 후 일반 90일, 베타 7일이 지나면 접근이 종료되며 다음 저장 시 정리합니다.',
+                'Only if you opt in, a smaller photo is encrypted with your QR request for the resident and management. Contractors cannot see it. Access expires after 90 days of inactivity (7 in beta). Expired data is purged on the next write.',
+                'QR依頼で別途同意した縮小写真は暗号化し、入居者と管理者のみ閲覧できます。最終更新から90日、ベータでは7日で閲覧終了後、次の保存で削除します。',
+                '仅在另行同意后，二维码报修才会保存加密缩略图，仅住户和管理方可见。无更新90天（测试版7天）后停止访问，下次写入时清理。',
+                'Con permiso, una foto reducida se cifra para residentes y gestores. Los proveedores no la ven. Caduca tras 90 días sin cambios (7 en beta) y se elimina en la siguiente escritura.',
+                'Chỉ khi đồng ý, ảnh thu nhỏ được mã hóa cho cư dân và quản lý. Nhà thầu không xem được. Hết quyền sau 90 ngày không cập nhật (7 ngày bản thử), xóa khi ghi tiếp.',
+              )}
+            </p>
+          </>
+        )}
         <p>
           {t(
             '사진은 기기에서 줄이고 위치 등 메타데이터를 제거해요. 동의 후 분석을 시작할 때만 사진과 설명을 OpenAI Astra에 보내요. 방로그 서버에 원본을 저장하지 않아요.',

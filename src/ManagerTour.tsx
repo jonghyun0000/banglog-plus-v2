@@ -11,7 +11,9 @@ import {
   RotateCcw,
   Wrench,
 } from 'lucide-react'
-import { useState, type Dispatch } from 'react'
+import { useState, type Dispatch, type ReactNode } from 'react'
+import { DemoFeedback } from './DemoFeedback'
+import { canCollect, trackStep } from './insights'
 import { names, tag, translator, useLocale } from './locale'
 import { labels } from './workText'
 import { visitSlot, type DemoTicket, type TourAction } from './tourTicket'
@@ -76,6 +78,26 @@ export function useDeskTitle(ticket: DemoTicket) {
       )
   }
 }
+function History({ closed, children }: { closed: boolean; children: ReactNode }) {
+  const { t } = useLocale()
+  if (!closed) return children
+  return (
+    <details className="deskHistory">
+      <summary>
+        {t(
+          '처리 내역과 요청 원문',
+          'Visit details and original request',
+          '訪問内容と依頼原文',
+          '上门记录和报修原文',
+          'Visita y solicitud original',
+          'Lịch sử xử lý và yêu cầu gốc',
+        )}
+      </summary>
+      {children}
+    </details>
+  )
+}
+
 export function ManagerTour({ ticket, image, dispatch, resident, restart, close, photo }: Props) {
   const { t, lang } = useLocale()
   const l = labels(lang)
@@ -156,11 +178,19 @@ export function ManagerTour({ ticket, image, dispatch, resident, restart, close,
   const escalation = repeat && followUp
   const note = t(
     '모의 체험 · 실제 예약이나 발송은 없어요.',
-    'Demo only. Nothing is sent or booked.',
+    'Demo only. No messages or bookings.',
     'デモです。予約・送信はされません。',
     '仅为演示，不会预约或发消息。',
     'Simulación sin reservas ni envíos.',
     'Mô phỏng, không đặt lịch hay gửi tin thật.',
+  )
+  const measurement = t(
+    '체험 단계는 익명으로 집계돼요.',
+    'Demo steps are counted anonymously.',
+    '体験の進行を匿名で集計します。',
+    '匿名统计体验进度。',
+    'Contamos los pasos de forma anónima.',
+    'Các bước được thống kê ẩn danh.',
   )
   const action = open
     ? t(
@@ -202,7 +232,17 @@ export function ManagerTour({ ticket, image, dispatch, resident, restart, close,
                 'Thử với ảnh của tôi',
               )
   return (
-    <div className="deskTour" data-state={followUp ? 'followUp' : status}>
+    <div
+      className="deskTour"
+      data-state={followUp ? 'followUp' : status}
+      onClickCapture={(event) => {
+        // A direct manager link can be opened by a link preview. Count active use only.
+        if (open && (event.target as Element).closest('summary, label, input, button:not(.deskExit)')) {
+          trackStep('start', lang)
+          trackStep('inbox', lang)
+        }
+      }}
+    >
       <div className="deskMeta">
         <span>{unit} · San Jose, CA</span>
         <span>#{ticket.id}</span>
@@ -381,69 +421,80 @@ export function ManagerTour({ ticket, image, dispatch, resident, restart, close,
             </span>
             <strong>{closed ? l.closed : l.assigned}</strong>
           </div>
-          <ol>
-            <li>
-              <Check />
-              {issue}
-            </li>
-            <li>
-              <Check />
-              {team(selected)} · {ticket.bids.find((b) => b.id === selected)?.date} PT ·{' '}
-              {t('견적', 'Bid', '見積', '报价', 'Oferta', 'Báo giá')} ${bid.price}
-            </li>
-            {repeat && (
-              <>
-                <li>
-                  <ClipboardCheck />
-                  {firstReport}
-                </li>
-                <li>
-                  <Check />
-                  {t('재방문', 'Return visit', '再訪', '复查', 'Segunda visita', 'Tái kiểm tra')} · {visit}
-                </li>
-              </>
-            )}
-            <li>
-              <ClipboardCheck />
-              {outcome}
-            </li>
-            <li>
-              {closed ? <CircleCheck /> : <MessageSquareText />}
-              {escalation
-                ? t(
-                    '재방문 후에도 문제가 남아 관리실의 추가 검토가 필요합니다. 접수는 열린 상태로 유지됩니다.',
-                    'Still unresolved after a second visit. The ticket stays open for manager review.',
-                    '再訪後も未解決です。受付を継続し管理会社が再確認します。',
-                    '复查后仍未解决。工单保持开启，等待物业复核。',
-                    'El problema continúa tras la segunda visita. El caso queda abierto para revisión.',
-                    'Sau lần thứ hai vẫn chưa xong. Yêu cầu vẫn mở để ban quản lý xem xét.',
-                  )
-                : closed
+          {closed && (
+            <div className="deskResolved">
+              {issue} · {team(selected)}
+            </div>
+          )}
+          <History closed={closed}>
+            <ol>
+              <li>
+                <Check />
+                {issue}
+              </li>
+              <li>
+                <Check />
+                {team(selected)} · {ticket.bids.find((b) => b.id === selected)?.date} PT ·{' '}
+                {t('견적', 'Bid', '見積', '报价', 'Oferta', 'Báo giá')} ${bid.price}
+              </li>
+              {repeat && (
+                <>
+                  <li>
+                    <ClipboardCheck />
+                    {firstReport}
+                  </li>
+                  <li>
+                    <Check />
+                    {t('재방문', 'Return visit', '再訪', '复查', 'Segunda visita', 'Tái kiểm tra')} · {visit}
+                  </li>
+                </>
+              )}
+              <li>
+                <ClipboardCheck />
+                {outcome}
+              </li>
+              <li>
+                {closed ? <CircleCheck /> : <MessageSquareText />}
+                {escalation
                   ? t(
-                      '세입자 확인 후 접수를 종료했습니다.',
-                      'Closed after resident confirmation.',
-                      '入居者の確認後に終了しました。',
-                      '住户确认后已关闭。',
-                      'Cerrada tras la confirmación del residente.',
-                      'Đã đóng sau khi cư dân xác nhận.',
+                      '재방문 후에도 문제가 남아 관리실의 추가 검토가 필요합니다. 접수는 열린 상태로 유지됩니다.',
+                      'Still unresolved after a second visit. The ticket stays open for manager review.',
+                      '再訪後も未解決です。受付を継続し管理会社が再確認します。',
+                      '复查后仍未解决。工单保持开启，等待物业复核。',
+                      'El problema continúa tras la segunda visita. El caso queda abierto para revisión.',
+                      'Sau lần thứ hai vẫn chưa xong. Yêu cầu vẫn mở để ban quản lý xem xét.',
                     )
-                  : t(
-                      '세입자가 재점검을 요청해 같은 접수번호로 계속 진행합니다.',
-                      'The resident requested another visit. This ticket stays open with the same team.',
-                      '入居者の再点検依頼により同じ業者が引き続き担当します。',
-                      '住户要求复查，同一团队继续处理此工单。',
-                      'El residente pidió otra visita. El mismo equipo mantiene el caso abierto.',
-                      'Cư dân yêu cầu kiểm tra lại. Đội cũ tiếp tục xử lý cùng yêu cầu.',
-                    )}
-            </li>
-          </ol>
-          {original}
+                  : closed
+                    ? t(
+                        '세입자 확인 후 접수를 종료했습니다.',
+                        'Closed after resident confirmation.',
+                        '入居者の確認後に終了しました。',
+                        '住户确认后已关闭。',
+                        'Cerrada tras la confirmación del residente.',
+                        'Đã đóng sau khi cư dân xác nhận.',
+                      )
+                    : t(
+                        '세입자가 재점검을 요청해 같은 접수번호로 계속 진행합니다.',
+                        'The resident requested another visit. This ticket stays open with the same team.',
+                        '入居者の再点検依頼により同じ業者が引き続き担当します。',
+                        '住户要求复查，同一团队继续处理此工单。',
+                        'El residente pidió otra visita. El mismo equipo mantiene el caso abierto.',
+                        'Cư dân yêu cầu kiểm tra lại. Đội cũ tiếp tục xử lý cùng yêu cầu.',
+                      )}
+              </li>
+            </ol>
+            {original}
+          </History>
         </section>
       )}
-      <small className="deskDisclaimer">{note}</small>
+      {(closed || escalation) && <DemoFeedback wet={wet} />}
+      <small className="deskDisclaimer">
+        {note}
+        {open && canCollect() && ' ' + measurement}
+      </small>
       <div className="tourControls">
         <button
-          className="btn"
+          className={closed ? 'btn secondary' : 'btn'}
           type="button"
           onClick={() =>
             escalation
@@ -489,7 +540,7 @@ export function ManagerTour({ ticket, image, dispatch, resident, restart, close,
               {t('다시 체험', 'Restart demo', '最初から', '重新体验', 'Reiniciar', 'Thử lại')}
             </button>
           )}
-          <button onClick={close}>
+          <button className="deskExit" onClick={close}>
             {t(
               '홈 둘러보기',
               'Explore the app',

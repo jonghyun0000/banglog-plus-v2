@@ -1,3 +1,4 @@
+import { processInsights } from './insights.js'
 import { verifiedPrediction } from './prediction.js'
 import { workspace, type Workspace } from './workspace.js'
 import { processConnection } from './connection.js'
@@ -43,6 +44,7 @@ const zone = z.object({
 const create = zone
   .extend({
     brief: str(1000),
+    language: z.enum(['ko', 'en', 'es', 'ja', 'zh', 'vi']).optional(),
     predicted: kind.optional(),
     model: str(80).optional(),
     prediction: z.string().max(128).optional(),
@@ -55,7 +57,7 @@ const access = z.object({ id: z.uuid(), role: z.enum(['admin', 'owner', 'manager
 const money = z.number().nonnegative().max(99999999999)
 const visit = z.object({ trade: kind, cause: str(160), fix: str(240), total: money }).strict()
 const bid = z.object({ name: str(48), scope: str(220), date: z.iso.date(), price: money.positive() }).strict()
-type Store = { tickets: Ticket[]; api?: string; receipts?: { ticketId: string }[] }
+type Store = { tickets: Ticket[]; api?: string; receipts?: { ticketId: string; unit?: string }[] }
 const empty = (): Store => ({ tickets: [] })
 const age = 90 * 86400000
 function active(d: Store) {
@@ -63,6 +65,8 @@ function active(d: Store) {
   if (d.receipts) {
     const ids = new Set(d.tickets.map((t) => t.id))
     d.receipts = d.receipts.filter((r) => ids.has(r.ticketId))
+    const units = new Map(d.receipts.map((r) => [r.ticketId, r.unit]))
+    for (const w of d.tickets) if (w.officeId && !w.unit) w.unit = units.get(w.id)
   }
   return d.tickets
 }
@@ -98,10 +102,24 @@ function roomView(space: Workspace, w: Ticket, a: Access) {
   const invite = invitation.bind(null, space)
   const t = structuredClone(w),
     role = a.role
+  if (role === 'owner') delete t.unit
+  if (role !== 'manager' && role !== 'admin') {
+    delete t.handlingMinutes
+    delete t.firstReplyAt
+    delete t.clarificationCount
+  }
   if (role === 'tech') {
+    delete t.photo
+    delete t.unit
+    delete t.language
+    delete t.appointment
+    delete t.initialPriority
+    delete t.priorityReviewed
     const id = techId(a)
     t.bids = t.bids.filter((b) => b.id === id)
-    t.messages = t.messages.filter((m) => (m.stage ?? 0) === (w.stage ?? 0) && (!m.from || m.from === id))
+    t.messages = t.messages.filter(
+      (m) => !m.residentOnly && (m.stage ?? 0) === (w.stage ?? 0) && (!m.from || m.from === id),
+    )
     delete t.history
     delete t.officeId
     delete t.managerEpoch
@@ -127,6 +145,13 @@ function roomView(space: Workspace, w: Ticket, a: Access) {
 function authorize(can: boolean) {
   if (!can) throw new Limit(403)
 }
+function listing(d: Store) {
+  return active(d).map((w) => {
+    const copy = { ...w }
+    delete copy.photo
+    return copy
+  })
+}
 export async function processWork(input: unknown) {
   const body = z
     .object({
@@ -138,18 +163,22 @@ export async function processWork(input: unknown) {
     .strict()
     .parse(input)
   const { action, auth, payload } = body
+  if (action === 'insights' || action === 'pulse') {
+    if (action === 'insights') admin(auth)
+    return processInsights(action, auth, payload)
+  }
   const space = workspace(auth)
   const invite = invitation.bind(null, space)
   const view = roomView.bind(null, space)
   if (action.startsWith('home')) return processConnection(action, auth, payload, { space, invite, view })
   if (action === 'dashboard' && space.beta) {
     space.admin(auth)
-    return space.store(empty, false, (d) => ({ tickets: active(d), partner: false }))
+    return space.store(empty, false, (d) => ({ tickets: listing(d), partner: false }))
   }
   if (action === 'dashboard' || action === 'apiKey' || action === 'revoke') {
     admin(auth)
     if (action === 'dashboard') {
-      const data = await state('work', empty, false, (d) => ({ tickets: active(d), partner: !!d.api })),
+      const data = await state('work', empty, false, (d) => ({ tickets: listing(d), partner: !!d.api })),
         counts = await usage()
       return { ...data, today: counts.total, estimates: counts.estimates, limit: daily() }
     }
@@ -257,14 +286,71 @@ export async function processWork(input: unknown) {
         w.selected = undefined
         w.bids = []
         w.messages = []
+        delete w.appointment
         if (w.status === 'assigned') w.status = 'open'
         break
+      case 'priority': {
+        authorize((admin || a.role === 'manager') && w.status !== 'closed')
+        w.initialPriority ??= w.priority ?? 'check'
+        w.priority = z.enum(['urgent', 'routine', 'check']).parse(payload)
+        w.priorityReviewed = true
+        break
+      }
+      case 'handling': {
+        authorize((admin || a.role === 'manager') && w.status === 'closed' && !w.trial && w.stats)
+        if (payload === null) delete w.handlingMinutes
+        else w.handlingMinutes = z.number().min(0.1).max(1440).parse(payload)
+        break
+      }
+      case 'respond': {
+        authorize((admin || a.role === 'manager') && w.status !== 'closed' && w.messages.length < 60)
+        const reply = z
+          .object({
+            text: str(400),
+            clarify: z.boolean(),
+            bid: str(110).optional(),
+            time: z
+              .string()
+              .regex(/^([01][0-9]|2[0-3]):[0-5][0-9]$/)
+              .optional(),
+          })
+          .strict()
+          .parse(payload)
+        if (reply.bid) {
+          const offer = w.bids.find((b) => b.id === reply.bid)
+          if (!offer || (w.status !== 'open' && !(w.status === 'assigned' && w.selected === offer.id)))
+            throw new Limit(409)
+          w.selected = offer.id
+          w.status = 'assigned'
+          w.appointment = { date: offer.date, time: reply.time, response: 'pending' }
+        } else if (reply.time) throw new Limit(400)
+        w.messages.push({
+          role: a.role,
+          stage: w.stage,
+          text: reply.text,
+          at: Date.now(),
+          residentOnly: true,
+        })
+        w.firstReplyAt ??= Date.now()
+        if (reply.clarify) w.clarificationCount = (w.clarificationCount ?? 0) + 1
+        break
+      }
+      case 'appointment': {
+        if (a.role !== 'owner' || w.status !== 'assigned' || w.appointment?.response !== 'pending')
+          throw new Limit(403)
+        w.appointment.response = z.enum(['accepted', 'change']).parse(payload)
+        break
+      }
+      case 'privateMessage':
       case 'message':
+        authorize(action !== 'privateMessage' || a.role !== 'tech')
         authorize(w.messages.length < 60 && w.status !== 'closed')
+        if (admin || a.role === 'manager') w.firstReplyAt ??= Date.now()
         w.messages.push({
           stage: w.stage,
           role: a.role,
           from: a.role === 'tech' ? techId(a) : undefined,
+          ...(action === 'privateMessage' ? { residentOnly: true } : {}),
           text: str(400).parse(payload),
           at: Date.now(),
         })
@@ -319,6 +405,7 @@ export async function processWork(input: unknown) {
         delete w.visitProvider
         delete w.evidence
         delete w.reviewed
+        delete w.appointment
         if (w.confirmed) {
           w.stage = (w.stage ?? 0) + 1
           w.status = 'open'
@@ -360,13 +447,15 @@ export async function handleWork(req: IncomingMessage, res: ServerResponse) {
     let bytes = 0
     for await (const c of req.iterator({ destroyOnReturn: false })) {
       bytes += c.length
-      if (bytes > 13000) {
+      if (bytes > 68000) {
         req.resume()
         throw new Limit(413)
       }
       chunks.push(c)
     }
-    reply(200, await processWork(JSON.parse(Buffer.concat(chunks).toString('utf8'))))
+    const input = JSON.parse(Buffer.concat(chunks).toString('utf8'))
+    if (bytes > 13000 && input?.action !== 'homeSend') throw new Limit(413)
+    reply(200, await processWork(input))
   } catch (err) {
     const status =
       err instanceof Limit ? err.status : err instanceof z.ZodError || err instanceof SyntaxError ? 400 : 503

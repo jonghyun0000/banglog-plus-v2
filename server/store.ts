@@ -32,7 +32,7 @@ function cloud() {
   if (process.env.VERCEL || process.env.NODE_ENV === 'production') throw new Limit(503)
   return false
 }
-// A private, encrypted, revision-checked snapshot for a small pilot. No image data.
+// A private, encrypted, revision-checked snapshot for a small pilot. Only explicitly shared, sanitized thumbnails are permitted.
 export async function state<T, R>(
   name: string,
   initial: () => T,

@@ -1,3 +1,7 @@
+import { Receipt, PriorityBadge } from './Receipt'
+import { Appointment, DispatchReply, Priority } from './Dispatch'
+import { Insights } from './InsightsPanel'
+import { Operations, HandlingTime } from './Operations'
 import { useState, useEffect, useRef, type FormEvent } from 'react'
 import {
   ArrowUpRight,
@@ -195,6 +199,7 @@ export function WorkStart({
                 model: stats ? (e.initialPrediction?.model ?? e.run?.model) : undefined,
                 prediction: stats && !trial ? (e.initialPrediction?.proof ?? e.run?.prediction) : undefined,
                 brief: copy ?? text,
+                language: lang,
                 consent: true,
                 trial,
                 stats,
@@ -367,6 +372,7 @@ export function WorkRoom({ admin, exit }: { admin?: Access; exit?: () => void })
   const l = useWords(),
     { lang, t } = useLocale()
   const [loading, setLoading] = useState(true)
+  const [offline, setOffline] = useState(false)
   const [room, setRoom] = useState<Room>(),
     { run, busy, notice } = useTask()
   const [copied, setCopied] = useState(''),
@@ -387,13 +393,15 @@ export function WorkRoom({ admin, exit }: { admin?: Access; exit?: () => void })
   const last = useRef(0)
   async function refresh() {
     const result = await api<Room>('read', auth)
-    if (result.ticket.rev >= last.current) {
+    setOffline(false)
+    if (result.ticket.rev > last.current) {
       last.current = result.ticket.rev
       setRoom(result)
     }
   }
   useEffect(() => {
     let done = false
+    let pending = false
     void refresh()
       .catch(() => {
         if (!done) setRoom(undefined)
@@ -401,11 +409,27 @@ export function WorkRoom({ admin, exit }: { admin?: Access; exit?: () => void })
       .finally(() => {
         if (!done) setLoading(false)
       })
-    const timer = setInterval(() => {
-      if (document.visibilityState === 'visible' && !done) void refresh().catch(() => setRoom(undefined))
-    }, 30000)
+    const check = () => {
+      if (document.visibilityState !== 'visible' || done || pending) return
+      pending = true
+      void refresh()
+        .catch((err) => {
+          if (!done) {
+            if (String(err.message) === '403') setRoom(undefined)
+            else setOffline(true)
+          }
+        })
+        .finally(() => {
+          pending = false
+        })
+    }
+    const timer = setInterval(check, 15000)
+    window.addEventListener('focus', check)
+    document.addEventListener('visibilitychange', check)
     return () => {
       done = true
+      window.removeEventListener('focus', check)
+      document.removeEventListener('visibilitychange', check)
       clearInterval(timer)
     }
   }, [])
@@ -419,8 +443,10 @@ export function WorkRoom({ admin, exit }: { admin?: Access; exit?: () => void })
         else location.hash = 'records'
         return
       }
-      last.current = next.ticket.rev
-      setRoom(next)
+      if (next.ticket.rev >= last.current) {
+        last.current = next.ticket.rev
+        setRoom(next)
+      }
       setCopied('')
       setLink('')
       after?.()
@@ -469,6 +495,7 @@ export function WorkRoom({ admin, exit }: { admin?: Access; exit?: () => void })
     )
   const w = room.ticket,
     role = auth.role
+  const managing = role === 'manager' || role === 'admin'
   const canAssign = role !== 'tech',
     lead = role === 'owner' || role === 'admin',
     myBid = role === 'tech' ? w.bids[0] : undefined
@@ -496,6 +523,19 @@ export function WorkRoom({ admin, exit }: { admin?: Access; exit?: () => void })
         {l[role]} · {w.city}, {w.country} · {stamp(w.created, lang)} {w.trial ? ' · ' + l.demo : ''}
       </p>
       {notice}
+      {offline && (
+        <p role="alert">
+          {t(
+            '새 정보를 불러오지 못했어요. 자동으로 다시 확인합니다.',
+            'Updates paused. Retrying automatically.',
+            '更新できません。自動で再試行します。',
+            '更新暂停，将自动重试。',
+            'Actualización en pausa. Reintentando.',
+            'Sẽ tự động thử cập nhật lại.',
+          )}
+        </p>
+      )}
+      {role !== 'tech' && <Appointment room={room} busy={busy} save={save} />}
       <Stages key={w.id + '-' + (w.stage ?? 0)} room={room} save={save} busy={busy} />
       <div className="workGrid">
         <div className="wStack">
@@ -503,7 +543,17 @@ export function WorkRoom({ admin, exit }: { admin?: Access; exit?: () => void })
             <h2>
               {l.work} · {w.id.slice(0, 6)}
             </h2>
+            {role !== 'tech' && <Receipt ticket={w} />}
             <RoomText room={room} text={w.brief} index={-1} key={lang} />
+            {managing && w.status !== 'closed' && (
+              <>
+                <Priority ticket={w} busy={busy} save={save} />
+                <DispatchReply ticket={w} busy={busy} save={save} />
+              </>
+            )}
+            {managing && w.status === 'closed' && w.stats && !w.trial && (
+              <HandlingTime ticket={w} busy={busy} save={save} />
+            )}
           </section>
           {fields && (role === 'owner' || fields.manager || fields.tech) && (
             <details className="panel workCard" open={w.status === 'open'}>
@@ -557,7 +607,16 @@ export function WorkRoom({ admin, exit }: { admin?: Access; exit?: () => void })
                   <small>
                     {b.date} {b.id === w.selected ? ' · ' + l.picked : ''}
                   </small>
-                  {canAssign && w.status === 'open' && (
+                  {managing && (w.status === 'open' || (w.status === 'assigned' && w.selected === b.id)) && (
+                    <DispatchReply
+                      ticket={w}
+                      bid={b}
+                      key={b.id + '-' + b.date + '-' + w.status}
+                      save={save}
+                      busy={busy}
+                    />
+                  )}
+                  {canAssign && w.status === 'open' && !managing && (
                     <button
                       disabled={busy}
                       className="link blue"
@@ -735,17 +794,30 @@ export function WorkRoom({ admin, exit }: { admin?: Access; exit?: () => void })
             <h2>{l.messages}</h2>
             <small>
               {t(
-                '업체는 관리사·입주자의 공지와 자기 답변만 봅니다. 30초마다 갱신돼요.',
-                'Pros see notices and their own replies. Refreshes every 30s.',
-                '業者には通知と自分の返信のみ表示。30秒毎更新。',
-                '商家仅可见公告和自己的回复。每30秒更新。',
-                'Los profesionales ven avisos y sus respuestas. Se actualiza cada 30 s.',
-                'Thợ chỉ thấy thông báo và phản hồi của mình. Cập nhật mỗi 30 giây.',
+                '업체는 관리사·입주자의 공지와 자기 답변만 봅니다. 15초마다 갱신돼요.',
+                'Pros see notices and their own replies. Refreshes every 15s.',
+                '業者には通知と自分の返信のみ表示。15秒毎更新。',
+                '商家仅可见公告和自己的回复。每15秒更新。',
+                'Los profesionales ven avisos y sus respuestas. Se actualiza cada 15 s.',
+                'Thợ chỉ thấy thông báo và phản hồi của mình. Cập nhật mỗi 15 giây.',
               )}
             </small>
             {w.messages.map((m, i) => (
               <div className="wMsg" key={m.at + lang}>
                 <b>
+                  {m.residentOnly && (
+                    <span>
+                      {t(
+                        '입주자·관리실 전용',
+                        'Resident & management only',
+                        '入居者・管理側限定',
+                        '仅限住户和管理方',
+                        'Residente y administración',
+                        'Cư dân và quản lý',
+                      )}{' '}
+                      ·{' '}
+                    </span>
+                  )}
                   {w.plan && stageTitle(w.plan[m.stage ?? 0], lang) + ' · '}
                   {w.bids.find((b) => b.id === m.from)?.name ||
                     w.history?.find((h) => m.from && h.provider?.id === m.from)?.provider?.name ||
@@ -760,9 +832,27 @@ export function WorkRoom({ admin, exit }: { admin?: Access; exit?: () => void })
                 className="wStack"
                 onSubmit={(ev) => {
                   const f = ev.currentTarget
-                  save('message', visitForm(ev).text, () => f.reset())
+                  const fields = visitForm(ev)
+                  save(fields.private ? 'privateMessage' : 'message', fields.text, () => f.reset())
                 }}
               >
+                {role !== 'tech' && (
+                  <label className="consent">
+                    <input
+                      name="private"
+                      type="checkbox"
+                      defaultChecked={!!w.officeId || w.messages.some((m) => m.residentOnly)}
+                    />
+                    {t(
+                      '입주자와 관리 담당자만 보기',
+                      'Only share with resident and management',
+                      '入居者と管理側のみ共有',
+                      '仅住户和管理方可见',
+                      'Solo para el residente y la administración',
+                      'Chỉ cư dân và bên quản lý',
+                    )}
+                  </label>
+                )}
                 <textarea aria-label={l.messages} name="text" maxLength={400} rows={3} required />
                 <button className="btn" disabled={busy}>
                   <Send size={16} />
@@ -819,10 +909,12 @@ function Results({ w, l, lang }: { w: Ticket; l: Words; lang: Lang }) {
       <span>
         <b>
           {guideFor(w.kind, lang).name} {w.trial && <small>{l.demo}</small>}
+          {w.status !== 'closed' && w.priority === 'urgent' && <PriorityBadge value={w.priority} />}
         </b>
         <small>
           {w.plan && stageTitle(w.plan[w.stage ?? 0], lang) + ' · '}
           {w.city} · {stamp(w.created, lang)} · {w.id.slice(0, 6)} {w.building ? ' · ' + w.building : ''}
+          {w.unit ? ' · ' + w.unit : ''}
         </small>
       </span>
       <span className="wState">{l[w.status]}</span>
@@ -964,13 +1056,15 @@ function AdminDesk({ beta, switchMode }: { beta: boolean; switchMode: () => void
         }}
       />
     )
-  const cases = desk.tickets,
+  const rank = (w: Ticket) =>
+    w.status === 'closed' ? 4 : w.priority === 'urgent' ? 0 : w.priority === 'routine' ? 2 : 1
+  const cases = [...desk.tickets].sort((a, b) => rank(a) - rank(b) || b.created - a.created),
     alerts = groupAlerts(cases)
   const metrics = fieldMetrics(cases)
   const rows = cases.filter(
     (w) =>
       (stage === 'all' || stage === w.status) &&
-      [w.id, w.building, w.city, guideFor(w.kind, lang).name]
+      [w.id, w.building, w.unit, w.city, guideFor(w.kind, lang).name]
         .join(' ')
         .toLowerCase()
         .includes(filter.trim().toLowerCase()),
@@ -1026,6 +1120,8 @@ function AdminDesk({ beta, switchMode }: { beta: boolean; switchMode: () => void
           </small>
         </>
       )}
+      {!beta && <Insights code={code} />}
+      {!beta && <Operations tickets={desk.tickets} />}
       <ConnectionAdmin code={code} />
       {!beta && <FieldMetrics tickets={desk.tickets} />}
       {alerts.map(([key, ids]) => (

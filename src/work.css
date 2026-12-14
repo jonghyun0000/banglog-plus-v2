@@ -252,6 +252,10 @@
 .workCard label.consent input {
   flex: none;
   margin-top: 1px;
+  width: 20px;
+  height: 20px;
+  min-height: 20px;
+  padding: 0;
 }
 .workCard input:not([type='checkbox']),
 .workCard textarea,
@@ -412,7 +416,8 @@
   background: #edf4ff;
   border-color: var(--blue);
 }
-.wStats > .wMetric:last-child strong, .wStats button .wMetric strong {
+.wStats > .wMetric:last-child strong,
+.wStats button .wMetric strong {
   color: var(--blue);
 }
 .wStats + small {
@@ -504,4 +509,103 @@
   .desk {
     display: none !important;
   }
+}
+
+/* Keep triage and resident-only communication next to the request. */
+.dispatchReply,
+.reviewPriority {
+  border-top: 1px solid var(--line);
+  padding-top: 10px;
+}
+.dispatchReply {
+  color: var(--ink);
+}
+.dispatchReply > summary {
+  color: var(--dark);
+  min-height: 42px;
+  font-weight: 660;
+}
+.dispatchTime {
+  display: flex;
+  gap: 8px;
+  align-items: end;
+  flex-wrap: wrap;
+}
+.dispatchTime label:first-child {
+  flex: 1 1 130px;
+}
+.dispatchTime label + label {
+  flex: 0 1 86px;
+}
+.dispatchReply .wStack {
+  padding: 8px 0;
+}
+.dispatchReply select {
+  max-width: 100%;
+  width: 100%;
+}
+.dispatchChoices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  margin: 5px 0;
+}
+.dispatchChoices button {
+  border: 1px solid #cad6e6;
+  border-radius: 11px;
+  min-height: 44px;
+  padding: 8px 10px;
+  font-size: 0.9rem;
+  color: var(--dark);
+  font-weight: 600;
+  flex: 1 1 auto;
+}
+.dispatchChoices button[aria-pressed='true'] {
+  background: var(--soft);
+  border-color: var(--blue);
+  opacity: 1;
+}
+.reviewPriority small,
+.appointment strong {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+.appointment {
+  display: grid;
+  gap: 8px;
+}
+.opsCard dl {
+  margin-block: 12px;
+}
+.opsCard dl > div {
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 9px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--line);
+}
+.opsCard dd {
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+  margin: 0;
+}
+.opsCompare {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(190px, 100%), 1fr));
+  gap: 12px;
+}
+.opsCompare strong {
+  display: block;
+  padding-block: 10px;
+}
+.opsCard h3 {
+  font-size: 1rem;
+}
+.opsCard small,
+.dispatchReply small {
+  display: block;
+  line-height: 1.5;
+  color: #465c78;
 }

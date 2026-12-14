@@ -1,3 +1,4 @@
+import { flushInsights, trackStep } from './insights'
 import { Welcome } from './Welcome'
 import { welcomeKey, showWelcome } from './welcomePolicy'
 import { lookupUs, usIndex, usState, type Area, type UsArea } from './geo'
@@ -66,6 +67,7 @@ import './Capture.css'
 import './EstimateTools.css'
 import './follow.css'
 import './work.css'
+import './insights.css'
 import './stages.css'
 import './connection.css'
 import './documentScan.css'
@@ -139,13 +141,17 @@ function App() {
   })
   const [report, setReport] = useState<Entry | undefined>(linkedExample)
   const [lang, setLang] = useState(initialLang)
+  const showingTour = modal === 'welcome' || modal === 'managerWelcome'
+  useEffect(() => {
+    if (page === 'home' && !standalone) trackStep('visit', lang)
+  }, [page, lang])
   const [country, setCountry] = useState(getCountry)
   const [region, setRegion] = useState(() =>
     country && country === getSetting('regionCountry') ? getSetting('region') : '',
   )
   const [area, setArea] = useState<UsArea>()
   useEffect(() => {
-    if (country !== 'US' || !region || standalone) return
+    if (showingTour || country !== 'US' || !region || standalone) return
     let active = true
     void usIndex()
       .then((data) => {
@@ -155,7 +161,7 @@ function App() {
     return () => {
       active = false
     }
-  }, [country, region])
+  }, [country, region, showingTour])
   const locale = makeLocale(
     lang,
     country,
@@ -325,6 +331,7 @@ function App() {
     setNote('')
   }
   function navigate(next: Page, slug: string = next) {
+    if (page === 'home' && next !== 'home') flushInsights()
     close()
     if (next === 'report' && page !== 'report') previous.current = page
     if (next !== 'report') setReport(undefined)
@@ -608,7 +615,7 @@ function App() {
           </button>
         </div>
       </header>
-      {(modal === 'welcome' || modal === 'managerWelcome') && page === 'home' && (
+      {showingTour && page === 'home' && (
         <Welcome
           startAtInbox={modal === 'managerWelcome'}
           close={finishTour}
@@ -703,7 +710,7 @@ function App() {
             {pages[back as keyof typeof pages] || pages.home}
           </button>
         )}
-        {page === 'home' && (
+        {page === 'home' && !showingTour && (
           <Hero
             tour={standalone ? undefined : () => setModal('welcome')}
             photo={openPhoto}

@@ -1,6 +1,7 @@
 import { ManagerTour, useDeskTitle } from './ManagerTour'
 import { receiveSample, sampleRequest, nextDemo } from './tourTicket'
-import { useLayoutEffect, useRef, useState, useReducer } from 'react'
+import { canCollect, trackStep } from './insights'
+import { useEffect, useLayoutEffect, useRef, useState, useReducer } from 'react'
 import {
   ArrowLeft,
   ArrowRight,
@@ -36,9 +37,18 @@ export function Welcome({ close, photo, language, startAtInbox }: Props) {
   const [ticket, dispatch] = useReducer(nextDemo, null, () => receiveSample(sample, lang))
   const deskTitle = useDeskTitle(ticket)
   const submitSample = () => {
+    trackStep('start', lang)
+    trackStep('inbox', lang)
     dispatch({ type: 'receive', ticket: receiveSample(sample, lang) })
     setStep(3)
   }
+  useEffect(() => {
+    trackStep('shown', lang)
+  }, [lang])
+  useEffect(() => {
+    if (step !== 3) return
+    if (ticket.status === 'assigned' || ticket.status === 'closed') trackStep(ticket.status, lang)
+  }, [lang, step, ticket.status])
   const stage =
     step < 3 ? 0 : ticket.status === 'open' || (ticket.status === 'assigned' && !ticket.followUp) ? 1 : 2
   const dialog = useRef<HTMLDialogElement>(null)
@@ -289,7 +299,7 @@ export function Welcome({ close, photo, language, startAtInbox }: Props) {
             <p>
               {t(
                 '체험용 초안입니다. 실제로 전송되지 않아요.',
-                'Preview only. Nothing is sent.',
+                'Preview only. No repair request will be sent.',
                 'デモ用の下書きです。送信されません。',
                 '仅供预览，不会发送。',
                 'Vista previa. No se enviará el mensaje.',
@@ -310,7 +320,7 @@ export function Welcome({ close, photo, language, startAtInbox }: Props) {
         )}
         {step === 3 ? (
           <ManagerTour
-            key={ticket.status + lang}
+            key={ticket.status === 'assigned' && !ticket.followUp ? ticket.status + lang : ticket.status}
             ticket={ticket}
             image={sample.image}
             dispatch={dispatch}
@@ -327,7 +337,11 @@ export function Welcome({ close, photo, language, startAtInbox }: Props) {
             <button
               type="button"
               className="btn"
-              onClick={() => (step === 2 ? submitSample() : setStep(step + 1))}
+              onClick={() => {
+                if (step === 2) return submitSample()
+                if (step === 0) trackStep('start', lang)
+                setStep(step + 1)
+              }}
             >
               {step === 2 ? <Inbox size={19} /> : step === 1 ? <MessageSquareText size={19} /> : null}
               {step === 0
@@ -372,14 +386,23 @@ export function Welcome({ close, photo, language, startAtInbox }: Props) {
                   )}
                 </button>
                 <small>
-                  {t(
-                    '가입이나 사진 업로드 없이 체험하세요.',
-                    'No sign-up needed. Nothing is sent.',
-                    '登録・アップロード不要です。',
-                    '无需注册或上传。',
-                    'Sin registro ni carga de fotos.',
-                    'Không cần đăng ký hay tải ảnh lên.',
-                  )}
+                  {canCollect()
+                    ? t(
+                        '가입 없이 체험 · 진행 단계를 익명으로 집계해요',
+                        'No sign-up. Demo steps are counted anonymously.',
+                        '登録不要。体験の進行を匿名で集計します。',
+                        '无需注册。体验进度将匿名统计。',
+                        'Sin registro. Contamos los pasos de forma anónima.',
+                        'Không cần đăng ký. Các bước được thống kê ẩn danh.',
+                      )
+                    : t(
+                        '가입이나 사진 업로드 없이 체험하세요.',
+                        'No sign-up or photo upload needed.',
+                        '登録・アップロード不要です。',
+                        '无需注册或上传。',
+                        'Sin registro ni carga de fotos.',
+                        'Không cần đăng ký hay tải ảnh lên.',
+                      )}
                 </small>
               </>
             ) : (
