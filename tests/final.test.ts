@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { createElement as h } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
-import { LocaleContext, makeLocale, selectLanguage } from '../src/locale'
+import { LocaleContext, makeLocale } from '../src/locale'
 import { example, type Entry } from '../src/state'
 import { Report } from '../src/Report'
 import { printable } from '../src/RepairSheet'
@@ -10,7 +10,6 @@ import { draft } from '../src/draft'
 import { metricLength, displayLength, areaString } from '../src/units'
 
 test('세 가지 사례에 시연용 Astra 분석과 실측 시간이 명시된다', () => {
-  assert.equal(selectLanguage(), 'ko')
   for (const [kind, sign] of [
     ['wallpaper', 'wallpaper_tear'],
     ['leak', 'ceiling_water_mark'],

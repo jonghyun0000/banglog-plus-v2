@@ -42,12 +42,16 @@ function render(lang: Lang, country: string, e: Entry) {
   )
 }
 
-test('앱 언어는 명시적 선택, 저장값, 기본 한국어 순으로 정하고 거주국은 추론하지 않음', () => {
+test('앱 언어는 명시적 선택, 저장값, 기본 영어 순으로 정하고 거주국은 추론하지 않음', () => {
   assert.equal(selectLanguage('vi-VN', 'en-CA'), 'vi')
   assert.equal(selectLanguage('zz', 'ja', 'en-US'), 'ja')
   assert.equal(selectLanguage('zh-Hant-HK'), 'zh')
   assert.equal(selectLanguage('es_MX'), 'es')
-  assert.equal(selectLanguage('fr-FR', 'de-DE'), 'ko')
+  assert.equal(selectLanguage(), 'en')
+  assert.equal(selectLanguage(null, ''), 'en')
+  assert.equal(selectLanguage(null, 'ko'), 'ko')
+  assert.equal(selectLanguage('en', 'ko'), 'en')
+  assert.equal(selectLanguage('fr-FR', 'de-DE'), 'en')
   assert.equal(selectLanguage('constructor', 'KO-kr'), 'ko')
   assert.equal(regions.size, 249)
   for (const lang of langs) {

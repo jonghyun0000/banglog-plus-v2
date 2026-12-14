@@ -120,7 +120,9 @@ test('방로그 Plus 빌드 후 로컬 HTTP 검증', async (t) => {
       html === (await readFile(join(dist, 'index.html'), 'utf8')),
       '서버 응답과 dist/index.html이 다릅니다.',
     )
-    assert.match(html, /<title>방로그 Plus/)
+    assert.match(html, /<html lang="en">/)
+    assert.match(html, /<title>Banglog Plus/)
+    assert.match(html, /name="apple-mobile-web-app-title" content="Banglog Plus"/)
     const links = html.match(/<link\b[^>]*>/gi) ?? []
     const link = (rel) => links.find((tag) => tag.includes('rel="' + rel + '"')) ?? ''
     const favicon = attribute(link('icon'), 'href')
@@ -134,17 +136,20 @@ test('방로그 Plus 빌드 후 로컬 HTTP 검증', async (t) => {
     const manifest = JSON.parse(
       (await request(attribute(link('manifest'), 'href'), 'application/manifest+json')).toString(),
     )
-    assert.equal(manifest.name, '방로그 Plus')
-    assert.equal(manifest.short_name, '방로그+')
+    assert.equal(manifest.lang, 'en')
+    assert.equal(manifest.name, 'Banglog Plus')
+    assert.equal(manifest.short_name, 'Banglog+')
     assert.equal(manifest.start_url, '/')
     assert.equal(manifest.scope, '/')
     assert.equal(manifest.display, 'standalone')
-    for (const lang of ['en', 'ja', 'zh', 'es', 'vi']) {
+    for (const lang of ['ko', 'ja', 'zh', 'es', 'vi']) {
+      const path = lang === 'ko' ? '/manifest.webmanifest' : '/manifest-' + lang + '.webmanifest'
       const other = JSON.parse(
-        (await request('/manifest-' + lang + '.webmanifest', 'application/manifest+json')).toString(),
+        (await request(path, 'application/manifest+json')).toString(),
       )
       assert.equal(other.lang, lang === 'zh' ? 'zh-Hans' : lang)
-      assert.equal(other.name, 'Banglog Plus')
+      assert.equal(other.name, lang === 'ko' ? '방로그 Plus' : 'Banglog Plus')
+      if (lang === 'ko') assert.equal(other.short_name, '방로그+')
       for (const key of ['id', 'start_url', 'scope', 'display', 'icons'])
         assert.deepEqual(other[key], manifest[key])
     }

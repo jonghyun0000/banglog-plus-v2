@@ -24,7 +24,7 @@ export function selectLanguage(...options: (string | null | undefined)[]): Lang 
     const id = option?.split(/[-_]/)[0]?.toLowerCase()
     if (id && Object.hasOwn(names, id)) return id as Lang
   }
-  return 'ko'
+  return 'en'
 }
 function storageKey(key: string) {
   const home = ['rooms', 'country', 'region', 'regionCountry'].includes(key) && connectedHome()
@@ -129,5 +129,5 @@ export function makeLocale(lang: Lang, country: string, openSettings: () => void
     ),
   }
 }
-export const LocaleContext = createContext(makeLocale('ko', '', () => {}))
+export const LocaleContext = createContext(makeLocale(selectLanguage(), '', () => {}))
 export const useLocale = () => useContext(LocaleContext)
