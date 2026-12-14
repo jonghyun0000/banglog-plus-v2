@@ -4,7 +4,7 @@ import type { Phrases } from './triageAdvice'
 // Never select a local telephone number from the language of a report.
 export const emergencyText = {
   gas_smoke: [
-    'Possible gas leak or fire|Local emergency services|Are you outside and safe?|Do not use switches, flames or look for the source.|Evacuate by a safe route. Avoid lifts.|Call local emergency services from safety and wait for clearance before returning.',
+    'Possible gas leak or fire|Local emergency services|Are you outside and safe?|Do not use switches, flames or look for the source.|Evacuate by a safe route. Avoid elevators.|Call local emergency services from safety and wait for clearance before returning.',
     'ガス漏れや火災の恐れ|現地の緊急通報先|屋外の安全な場所にいますか？|スイッチや火を使わず、原因を探しに行かないでください。|エレベーターを避け、安全な経路で避難してください。|安全な場所から現地の緊急窓口に通報し、許可が出るまで戻らないでください。',
     '可能存在燃气泄漏或火灾|当地紧急救援机构|您已到室外安全地带吗？|不要操作电器开关、使用明火或寻找源头。|沿安全路线撤离，不要乘电梯。|在安全处联系当地紧急救援机构，获准后再返回。',
     'Posible fuga de gas o incendio|Emergencias locales|¿Estás fuera y a salvo?|No acciones interruptores, no uses fuego ni busques el origen.|Evacúa por una vía segura sin usar el ascensor.|Llama a emergencias desde un lugar seguro y espera autorización para volver.',
@@ -25,7 +25,7 @@ export const emergencyText = {
     'Nguy cơ rơi vật liệu hoặc sập|Kiểm định an toàn công trình|Bạn đã ra khỏi vùng nguy hiểm chưa?|Tránh xa tường lỏng và trần võng.|Đưa mọi người đến nơi an toàn.|Nếu đang sập hoặc có người bị thương, gọi cứu hộ địa phương. Báo ban quản lý.',
   ],
   flood: [
-    'Rising floodwater|Local rescue services|Have you moved away from rising water?|Stay out of the water and do not touch electrical equipment.|Move to safe higher ground without using lifts.|Call local rescue services and inform management.',
+    'Rising floodwater|Local rescue services|Have you moved away from rising water?|Stay out of the water and do not touch electrical equipment.|Move to safe higher ground without using elevators.|Call local rescue services and inform management.',
     '浸水の危険|現地の救助機関|水が増えている場所から離れましたか？|水に入らず、電気設備に触れないでください。|エレベーターを使わず、安全な高い場所へ避難してください。|現地の救助機関と管理会社に連絡してください。',
     '积水正在上涨|当地救援机构|您已离开水位上涨处吗？|不要涉水或触碰电气设备。|避开电梯，转移至安全高处。|联系当地救援机构并通知物业。',
     'Riesgo de inundación|Rescate local|¿Estás lejos del agua que sube?|No entres al agua ni toques equipos eléctricos.|Busca un lugar alto y seguro sin usar ascensores.|Llama a rescate local y avisa a la administración.',

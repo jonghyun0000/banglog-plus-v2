@@ -1,5 +1,5 @@
 import { ManagerTour, useDeskTitle } from './ManagerTour'
-import { receiveSample, nextDemo } from './tourTicket'
+import { receiveSample, sampleRequest, nextDemo } from './tourTicket'
 import { useLayoutEffect, useRef, useState, useReducer } from 'react'
 import {
   ArrowLeft,
@@ -14,7 +14,6 @@ import {
   ScanLine,
   X,
 } from 'lucide-react'
-import { draft } from './draft'
 import { guideFor } from './guideLocale'
 import { langs, names, tag, useLocale, type Lang } from './locale'
 import { planForResident } from './residentPlan'
@@ -24,13 +23,11 @@ import { localizeDiagnosis } from './triageLocale'
 import { usCosts } from './usCosts'
 import './welcome.css'
 
-type Props = { close: () => void; photo: () => void; language: (lang: Lang) => void }
+type Props = { startAtInbox: boolean; close: () => void; photo: () => void; language: (lang: Lang) => void }
 
-export function Welcome({ close, photo, language }: Props) {
+export function Welcome({ close, photo, language, startAtInbox }: Props) {
   const { t, lang, brand, closeLabel } = useLocale()
-  const [step, setStep] = useState(() =>
-    new URLSearchParams(location.search).get('demo') === 'manager' ? 3 : 0,
-  )
+  const [step, setStep] = useState(startAtInbox ? 3 : 0)
   const [sample, setSample] = useState(() => ({
     ...example('leak'),
     caseScope: 'US-CA' as const,
@@ -153,7 +150,7 @@ export function Welcome({ close, photo, language }: Props) {
             <p>
               {t(
                 '세입자가 사진으로 누수를 신고하면 관리실에서 어떻게 업체를 배정하고 수리 결과를 확인하는지 체험해 보세요.',
-                'Report a leak as a resident. Then switch to the manager’s inbox, assign a team and follow up.',
+                'Report a leak, then switch to the manager’s inbox to schedule a repair and confirm it’s fixed.',
                 '入居者として漏水を報告し、管理会社の画面で業者を手配して結果を確認できます。',
                 '以住户身份报告漏水，再切换到物业收件箱，指派维修团队并跟进结果。',
                 'Reporta una fuga como residente. Luego pasa al buzón de gestión, asigna un equipo y revisa el resultado.',
@@ -193,7 +190,7 @@ export function Welcome({ close, photo, language }: Props) {
               <legend>
                 {t(
                   '상태를 바꿔 안내를 비교해 보세요',
-                  'Switch symptoms to compare the advice',
+                  'Is water still dripping?',
                   '状態を変えて対応を比較',
                   '切换症状以比较建议',
                   'Cambia el síntoma y compara',
@@ -307,7 +304,7 @@ export function Welcome({ close, photo, language }: Props) {
                   <small>4B · San Jose, CA</small>
                 </div>
               </div>
-              <p>{draft(sample, lang, 'US', false, false, plan.recipients[0])}</p>
+              <p>{sampleRequest(sample, lang)}</p>
             </section>
           </>
         )}
@@ -315,6 +312,7 @@ export function Welcome({ close, photo, language }: Props) {
           <ManagerTour
             key={ticket.status + lang}
             ticket={ticket}
+            image={sample.image}
             dispatch={dispatch}
             resident={() => setStep(2)}
             restart={() => {
@@ -352,7 +350,7 @@ export function Welcome({ close, photo, language }: Props) {
                     )
                   : t(
                       '모의 접수하고 관리실로 이동',
-                      'Submit demo & view inbox',
+                      'View in the manager’s inbox',
                       'デモ送信して管理受付へ',
                       '模拟提交并查看物业收件箱',
                       'Simular envío y ver el buzón',
@@ -366,7 +364,7 @@ export function Welcome({ close, photo, language }: Props) {
                   <Inbox size={17} />
                   {t(
                     '관리실 접수함부터 체험하기',
-                    'Start in the manager inbox',
+                    'Skip to the manager’s inbox',
                     '管理会社の受付から体験',
                     '从物业收件箱开始',
                     'Empezar en el buzón de gestión',
@@ -376,7 +374,7 @@ export function Welcome({ close, photo, language }: Props) {
                 <small>
                   {t(
                     '가입이나 사진 업로드 없이 체험하세요.',
-                    'No sign-up or upload needed.',
+                    'No sign-up needed. Nothing is sent.',
                     '登録・アップロード不要です。',
                     '无需注册或上传。',
                     'Sin registro ni carga de fotos.',

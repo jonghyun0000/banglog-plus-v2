@@ -104,3 +104,22 @@ export function Locate({
     </div>
   )
 }
+
+export function CountryShortcuts({ className }: { className?: string }) {
+  const { lang, t, applyArea } = useLocale()
+  const countries = lang === 'ko' ? ['KR', 'US'] : ['US', 'KR']
+  const labels: Record<string, string> = {
+    US: t('미국', 'United States', 'アメリカ', '美国', 'Estados Unidos', 'Hoa Kỳ'),
+    KR: t('대한민국', 'South Korea', '韓国', '韩国', 'Corea del Sur', 'Hàn Quốc'),
+  }
+  return countries.map((country, index) => (
+    <button
+      key={country}
+      className={className && index ? className + ' secondary' : className}
+      type="button"
+      onClick={() => applyArea({ country, region: '' })}
+    >
+      {labels[country]}
+    </button>
+  ))
+}

@@ -43,7 +43,7 @@ test('the leak example switches both the recommendation and the management draft
   }
 })
 
-import { receiveSample, nextDemo, visitSlot } from '../src/tourTicket'
+import { receiveSample, sampleRequest, nextDemo, visitSlot } from '../src/tourTicket'
 test('manager demo works for returning visitors and preserves private deep links', () => {
   assert.ok(showWelcome('', '?lang=en&demo=manager', '1'))
   for (const path of ['#desk/private', '#work/abc', '#admin', '#leak', '#connect/xyz'])
@@ -59,7 +59,11 @@ test('demo preserves the submitted text, provider and time across handoff and fo
         caseScope: 'US-CA' as const,
       }
       const ticket = receiveSample(entry, lang)
-      assert.equal(ticket.brief, draft(entry, lang, 'US', false, false, 'office'))
+      assert.equal(ticket.brief, sampleRequest(entry, lang))
+      if (lang === 'en') {
+        assert.match(ticket.brief, /Unit 4B/)
+        assert.match(ticket.brief, answer ? /right away/ : /dry stain/)
+      } else assert.equal(ticket.brief, draft(entry, lang, 'US', false, false, 'office'))
       assert.equal(ticket.wet, answer === 1)
       assert.equal(nextDemo(ticket, { type: 'confirm' }), ticket)
       const picked = nextDemo(ticket, { type: 'pick', id: 'B' })

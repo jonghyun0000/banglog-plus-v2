@@ -18,6 +18,13 @@ export type TourAction =
   | { type: 'receive'; ticket: DemoTicket }
   | { type: 'pick'; id: Provider }
   | { type: 'assign' | 'report' | 'confirm' | 'reopen' | 'returnVisit' | 'edit' }
+export function sampleRequest(sample: Entry, language: Lang) {
+  if (language !== 'en' || sample.kind !== 'leak' || sample.source !== 'example')
+    return draft(sample, language, 'US', false, false, 'office')
+  return sample.answer === 1
+    ? 'Hi, water is dripping from the ceiling in Unit 4B. Can someone come check it right away? Please let me know when to expect maintenance.'
+    : 'Hi, I noticed a dry stain on the ceiling in Unit 4B. I don’t see any water dripping. Could we schedule an inspection to check for a leak?'
+}
 export function receiveSample(sample: Entry, language: Lang): DemoTicket {
   const wet = sample.answer === 1
   return {
@@ -28,7 +35,7 @@ export function receiveSample(sample: Entry, language: Lang): DemoTicket {
     selected: 'A',
     followUp: false,
     repeat: false,
-    brief: draft(sample, language, 'US', false, false, 'office'),
+    brief: sampleRequest(sample, language),
     bids: [
       { id: 'A', date: wet ? '9:15 AM' : '10:00 AM', price: wet ? 395 : 325 },
       { id: 'B', date: wet ? '9:45 AM' : '1:00 PM', price: wet ? 350 : 280 },

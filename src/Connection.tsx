@@ -3,7 +3,8 @@ import { ArrowRight, Building2, Check, ChevronRight, Download, QrCode, RefreshCw
 import QRCode from 'qrcode'
 import { labels } from './workText'
 import { getSetting, setSetting, useLocale } from './locale'
-import { api, link, savedRooms } from './Work'
+import { api, savedRooms } from './Work'
+import { roomAddress } from './LinkLedger'
 import {
   connectedHome,
   connection,
@@ -167,7 +168,7 @@ function ResidentQR({ item }: { item: Connection }) {
   )
 }
 export function ConnectionAdmin({ code }: { code: string }) {
-  const { country, countryLabel, openSettings } = useLocale()
+  const { country, countryLabel, region, openSettings } = useLocale()
   const { busy, run, notice, t, lang, words } = useOfficeTask()
   const [data, setData] = useState<OfficeListing[]>(),
     [office, setOffice] = useState(''),
@@ -278,7 +279,7 @@ export function ConnectionAdmin({ code }: { code: string }) {
             {current && (
               <>
                 <div className="qrRow">
-                  <a href={homeUrl(current.desk, true)} className="link blue">
+                  <a href={'#desk/' + current.desk} className="link blue">
                     {t(
                       '관리실 접수함',
                       'Office inbox',
@@ -359,7 +360,13 @@ export function ConnectionAdmin({ code }: { code: string }) {
                     </label>
                     <label>
                       {words.city}
-                      <input name="city" maxLength={42} defaultValue={getSetting('region')} required />
+                      <input
+                        key={country + ':' + region}
+                        name="city"
+                        maxLength={42}
+                        defaultValue={region.slice(0, 42)}
+                        required
+                      />
                     </label>
                   </div>
                 </>
@@ -603,7 +610,7 @@ export function ConnectionPage({ onConnected }: Linked) {
           </div>
           {!inbox.requests.length && <p>{words.none}</p>}
           {inbox.requests.map((r) => (
-            <a key={r.access.id} href={link(r.access)} className="qrRequest">
+            <a key={r.access.id} href={roomAddress(r.access)} className="qrRequest">
               <span>
                 <strong>
                   {r.unit} · {guideFor(r.kind, lang).name}
@@ -734,7 +741,7 @@ function Request({ e, current, onSent }: OfficeProps & { current: Connection }) 
         {homeTitle(profile)}
       </strong>
       {ready ? (
-        <a className="btn secondary" href={link(ready)}>
+        <a className="btn secondary" href={roomAddress(ready)}>
           <Check size={17} />
           {t(
             '관리실 접수 완료 · 진행 보기',

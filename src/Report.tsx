@@ -1,4 +1,4 @@
-import { Locate } from './Locate'
+import { Locate, CountryShortcuts } from './Locate'
 import { NextAction } from './NextAction'
 import { ResidentGuide } from './ResidentGuide'
 import { residentIssue, type Recipient } from './residentPlan'
@@ -175,13 +175,11 @@ export function Report({
   manual,
   leave,
   leaveLabel,
-  chooseKorea,
   onNew,
   onLinked,
 }: {
   leave?: () => void
   leaveLabel?: string
-  chooseKorea?: () => void
   history: Entry[]
   save: () => void
   region: string
@@ -813,7 +811,6 @@ export function Report({
                     history={history}
                     e={e}
                     change={change}
-                    chooseKorea={chooseKorea}
                     openCosts={openCosts}
                     openRequest={switchToMessage}
                   />
@@ -1001,11 +998,7 @@ export function Report({
                       )}
                     </p>
                     <Locate />
-                    {chooseKorea && (
-                      <button className="btn" onClick={chooseKorea}>
-                        {t('대한민국', 'South Korea', '韓国', '韩国', 'Corea del Sur', 'Hàn Quốc')}
-                      </button>
-                    )}
+                    <CountryShortcuts className="btn" />
                     <button className="btn secondary" onClick={openSettings}>
                       {t(
                         '국가 목록에서 선택',

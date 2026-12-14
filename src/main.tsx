@@ -10,7 +10,7 @@ import { guessArea } from './journey'
 import { withCompletion } from './fieldReview'
 import { AdminPage, WorkRoom, RoomLinks } from './Work'
 import { createRoot } from 'react-dom/client'
-import { useState, useEffect, useRef, type ChangeEvent } from 'react'
+import { useState, useEffect, useLayoutEffect, useRef, type ChangeEvent } from 'react'
 import {
   Menu,
   Globe2,
@@ -31,6 +31,8 @@ import {
 } from 'lucide-react'
 import {
   initialLang,
+  languageUrl,
+  linkLanguage,
   type Lang,
   getCountry,
   getSetting,
@@ -55,7 +57,7 @@ import { entry, example, records, prepare, http, type Entry } from './state'
 import { kinds, type Kind } from './guide'
 import type { Diagnosis, Advice } from './diagnosis'
 
-import 'pretendard/dist/web/variable/pretendardvariable.css'
+import 'pretendard/dist/web/variable/pretendardvariable-dynamic-subset.css'
 import './style.css'
 import './finish.css'
 import './repairSheet.css'
@@ -108,13 +110,33 @@ const path = (): Page => {
       ? 'report'
       : 'home'
 }
+function syncLanguageUrl(lang: Lang, force = false) {
+  const href = languageUrl(location.href, lang, force)
+  if (href === location.href) return
+  try {
+    history.replaceState(history.state, '', href)
+  } catch {
+    // A file-based demo may block rewriting the query. Keep the in-memory selection.
+  }
+}
 function App() {
   const [page, setPage] = useState<Page>(path)
   const [modal, setModal] = useState<
-    'welcome' | 'photo' | 'camera' | 'text' | 'settings' | 'menu' | 'save' | 'delete' | 'privacy' | null
-  >(() =>
-    !standalone && showWelcome(location.hash, location.search, getSetting(welcomeKey)) ? 'welcome' : null,
-  )
+    | 'welcome'
+    | 'managerWelcome'
+    | 'photo'
+    | 'camera'
+    | 'text'
+    | 'settings'
+    | 'menu'
+    | 'save'
+    | 'delete'
+    | 'privacy'
+    | null
+  >(() => {
+    if (standalone || !showWelcome(location.hash, location.search, getSetting(welcomeKey))) return null
+    return new URLSearchParams(location.search).get('demo') === 'manager' ? 'managerWelcome' : 'welcome'
+  })
   const [report, setReport] = useState<Entry | undefined>(linkedExample)
   const [lang, setLang] = useState(initialLang)
   const [country, setCountry] = useState(getCountry)
@@ -179,7 +201,18 @@ function App() {
     'Reparaciones e historial de tu hogar',
     'Sửa chữa và lịch sử nhà ở',
   )
-  useEffect(() => {
+  useLayoutEffect(() => {
+    if (linkLanguage(location.search) === lang && getSetting('lang') !== lang) setSetting('lang', lang)
+    const sync = () => syncLanguageUrl(lang)
+    sync()
+    window.addEventListener('popstate', sync)
+    window.addEventListener('hashchange', sync)
+    return () => {
+      window.removeEventListener('popstate', sync)
+      window.removeEventListener('hashchange', sync)
+    }
+  }, [lang])
+  useLayoutEffect(() => {
     document.documentElement.lang = tag(lang)
     document.title = brand + ' Plus · ' + headline
     document.querySelector('meta[name="description"]')?.setAttribute('content', headline)
@@ -220,6 +253,7 @@ function App() {
     detail = useRef<HTMLInputElement>(null)
   const current = useRef<AbortController | null>(null)
   const previous = useRef<Page>('home')
+  const activeHash = useRef(location.hash)
   useEffect(() => {
     const storageError = () => setToast(recordError)
     const refresh = () => {
@@ -243,14 +277,20 @@ function App() {
     window.addEventListener('storage', switchHome)
     window.addEventListener('banglog-records', refresh)
     window.addEventListener('banglog-store-error', storageError)
+    // Query and fragment changes together can trigger only popstate. A tab switch
+    // within the same report also fires popstate and must keep the current draft.
     const navigate = () => {
+      if (activeHash.current === location.hash) return
+      activeHash.current = location.hash
       close()
       setReport(linkedExample())
       setPage(path())
       window.scrollTo(0, 0)
     }
+    window.addEventListener('popstate', navigate)
     window.addEventListener('hashchange', navigate)
     return () => {
+      window.removeEventListener('popstate', navigate)
       window.removeEventListener('hashchange', navigate)
       window.removeEventListener('storage', switchHome)
       window.removeEventListener('banglog-records', refresh)
@@ -264,12 +304,9 @@ function App() {
   }, [toast])
   function applyLanguage(id: Lang) {
     setLang(id)
-    if (!setSetting('lang', id)) setToast(recordError)
-    const url = new URL(location.href)
-    if (url.searchParams.has('lang')) {
-      url.searchParams.set('lang', id)
-      window.history.replaceState(window.history.state, '', url)
-    }
+    const stored = setSetting('lang', id)
+    syncLanguageUrl(id, !stored)
+    if (!stored) setToast(recordError)
   }
   function finishTour() {
     setSetting(welcomeKey, '1')
@@ -292,6 +329,7 @@ function App() {
     if (next === 'report' && page !== 'report') previous.current = page
     if (next !== 'report') setReport(undefined)
     if (location.hash !== '#' + slug) history.pushState(null, '', '#' + slug)
+    activeHash.current = location.hash
     setPage(next)
     window.scrollTo(0, 0)
   }
@@ -489,16 +527,25 @@ function App() {
                   'Límite alcanzado. Inténtalo más tarde o elige una categoría.',
                   'Đã đạt giới hạn. Hãy thử lại sau hoặc chọn mục bên dưới.',
                 )
-              : /사진|이미지/.test(message)
-                ? imageError
-                : t(
-                    '연결을 확인해 주세요.',
-                    'Analysis unavailable. Try again or choose a topic below.',
-                    '分析できません。再試行するか下から選んでください。',
-                    '分析暂不可用，请重试或选择下方类别。',
-                    'Análisis no disponible. Vuelve a intentarlo o elige un tema.',
-                    'Không thể phân tích. Thử lại hoặc chọn một mục bên dưới.',
-                  ),
+              : /실제 증상과 발생 장소/.test(message)
+                ? t(
+                    '무슨 일이 어디서 생겼는지 적어 주세요. 예를 들어 주방 천장에서 물이 떨어져요.',
+                    'Describe what happened and where. For example, “Water is dripping from my kitchen ceiling.”',
+                    '何がどこで起きたかを書いてください。例「台所の天井から水が垂れています」',
+                    '请说明发生了什么以及发生的地点。例如“厨房天花板在滴水”。',
+                    'Describe qué pasó y dónde. Por ejemplo, «Gotea agua del techo de la cocina».',
+                    'Hãy mô tả sự cố và vị trí. Ví dụ “Nước đang nhỏ từ trần nhà bếp.”',
+                  )
+                : /사진|이미지/.test(message)
+                  ? imageError
+                  : t(
+                      '연결을 확인해 주세요.',
+                      'Analysis unavailable. Try again or choose a topic below.',
+                      '分析できません。再試行するか下から選んでください。',
+                      '分析暂不可用，请重试或选择下方类别。',
+                      'Análisis no disponible. Vuelve a intentarlo o elige un tema.',
+                      'Không thể phân tích. Thử lại hoặc chọn một mục bên dưới.',
+                    ),
         )
       }
     } finally {
@@ -561,8 +608,9 @@ function App() {
           </button>
         </div>
       </header>
-      {modal === 'welcome' && page === 'home' && (
+      {(modal === 'welcome' || modal === 'managerWelcome') && page === 'home' && (
         <Welcome
+          startAtInbox={modal === 'managerWelcome'}
           close={finishTour}
           language={applyLanguage}
           photo={() => {
@@ -771,7 +819,6 @@ function App() {
                 key={report.id}
                 leave={() => navigate(back)}
                 leaveLabel={pages[back as keyof typeof pages] || pages.home}
-                chooseKorea={() => applyArea({ country: 'KR', region: '' })}
                 e={report}
                 change={(patch) => {
                   if (patch.caseScope === 'KR') applyArea({ country: 'KR', region: '' })

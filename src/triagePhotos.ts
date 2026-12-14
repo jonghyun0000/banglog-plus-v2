@@ -133,7 +133,7 @@ export const seen = {
     'Ảnh hoặc mô tả có dấu hiệu ẩm.',
   ],
   dark_spots: [
-    'Dark spots may be present. A photo cannot confirm mould.',
+    'Dark spots may be present. A photo cannot confirm mold.',
     '黒い斑点が疑われます。写真ではカビと断定できません。',
     '疑似有深色斑点，照片无法确认是否为霉菌。',
     'Puede haber manchas oscuras. La foto no confirma que sean moho.',

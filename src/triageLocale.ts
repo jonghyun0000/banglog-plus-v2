@@ -137,14 +137,18 @@ export function localizeAdvice(a: Advice, lang: Lang): Advice {
   }
   const { area, pattern } = reportedDetails(a, lang)
   const description = [
-    'Based on the symptoms you described. The cause needs to be checked on site.',
+    'Your description helps narrow down the issue. An on-site inspection can help confirm the cause.',
     'ご説明の症状をもとに整理しました。原因は現場での確認が必要です。',
     '根据您描述的症状整理。具体原因需现场确认。',
     'Orientación basada en tus síntomas. La causa requiere una revisión en el lugar.',
     'Hướng dẫn dựa trên mô tả của bạn. Cần kiểm tra tại chỗ để xác định nguyên nhân.',
   ][i]
   const contact = [
-    'Share your notes with ' + trade.toLowerCase() + ' and ask what to check before a visit.',
+    topic === 'internet'
+      ? 'Share your notes with your internet provider and ask about outages in your area.'
+      : ['impact_noise', 'noise', 'other_home'].includes(topic)
+        ? 'Send your notes to your property manager and ask when to expect an update.'
+        : 'Share your notes with your property manager or a repair professional and ask what they need before a visit.',
     trade + 'に記録を伝え、訪問前に必要な確認事項を聞きましょう。',
     '把记录交给' + trade + '，询问上门前需要确认哪些事项。',
     'Comparte tus notas con el servicio indicado y pregunta qué necesitan antes de la visita.',

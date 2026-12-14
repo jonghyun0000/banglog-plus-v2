@@ -173,10 +173,10 @@ const en: Record<Kind, Guide> = {
   ),
   fixture: g(
     'Appliances and fixtures',
-    'Appliances, cabinet doors or taps',
+    'Appliances, cabinet doors or faucets',
     'Appliance and fixture repair',
     'What is wrong?',
-    ['An appliance won’t work', 'Furniture or a tap is broken', 'Something may tip over or fall'],
+    ['An appliance won’t work', 'Furniture or a faucet is broken', 'Something may tip over or fall'],
     [
       'Stop using it. Record the model and any error displayed on the outside.',
       'Don’t force the damaged part. Document the whole item and the affected area.',

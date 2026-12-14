@@ -174,9 +174,9 @@ const issueWords: [Diagnosis['kind'], RegExp][] = [
   ],
   [
     'silicone',
-    /실리콘|줄눈|sealant|silicon|caulk|コーキング|シーリング|シリコン|密封胶|玻璃胶|硅胶|sellador|keo tram/,
+    /실리콘|줄눈|sealant|\bsilicone\b|caulk|コーキング|シーリング|シリコン|密封胶|玻璃胶|硅胶|sellador|keo tram/,
   ],
-  ['tile', /타일|tiles?\b|タイル|瓷砖|地砖|azulejo|baldosa|gach/],
+  ['tile', /타일|\btiles?\b|タイル|瓷砖|地砖|azulejo|baldosa|gach/],
   ['floor', /바닥|장판|마루|floor|parquet|laminate|床|フローリング|地板|suelo|piso|san nha|san go/],
   [
     'heating',
@@ -188,17 +188,22 @@ const issueWords: [Diagnosis['kind'], RegExp][] = [
   ],
   [
     'pest',
-    /벌레|해충|바퀴벌레|모기|개미|pests?|insects?|cockroach|ants\b|bedbugs?|害虫|ゴキブリ|蟑螂|虫子|蚂蚁|plaga|cucaracha|chinche|con trung|con gian|rep giuong/,
+    /벌레|해충|바퀴벌레|모기|개미|\b(?:pests?|insects?|(?:cock)?roach(?:es)?|ants?|bed ?bugs?|mice|mouse|rats?|termites?)\b|害虫|ゴキブリ|蟑螂|虫子|蚂蚁|plaga|cucaracha|chinche|con trung|con gian|rep giuong/,
   ],
   [
     'fixture',
-    /도어[락록]|현관문|가전|가구|냉장고|세탁기|에어컨|수납장|appliance|fridge|refrigerator|washing machine|washer|furniture|cabinet|air conditioner|door|lock|家電|洗濯機|冷蔵庫|玄関|鍵|洗衣机|冰箱|门锁|空调|lavadora|refrigerador|puerta|cerradura|may giat|tu lanh|khoa cua|dieu hoa/,
+    /도어[락록]|현관문|가전|가구|냉장고|세탁기|에어컨|수납장|appliance|fridge|refrigerator|washing machine|washer|furniture|cabinet|air condition(?:er|ing)|\b(?:a\/?c|doors?|doorway|doorknob|doorbell|locks?|locked|locksmith|deadbolt)\b|家電|洗濯機|冷蔵庫|玄関|鍵|洗衣机|冰箱|门锁|空调|lavadora|refrigerador|puerta|cerradura|may giat|tu lanh|khoa cua|dieu hoa/,
   ],
 ]
 export function guessIssue(note: string): Diagnosis['kind'] {
-  const text = affirmed(note)
+  // Let an explicit issue take priority over a floor number.
+  const original = affirmed(note)
+  const text = original.replace(
+    /\b(?:\d+(?:st|nd|rd|th)|first|second|third|fourth|fifth|ground)[ -]floor\b/g,
+    ' ',
+  )
   if (smoke.test(text)) return 'heating'
   if (electrical.test(text) || arcing.test(text)) return 'electric'
   if (hasSewageBackflow(note)) return 'drain'
-  return issueWords.find(([, pattern]) => pattern.test(text))?.[0] ?? 'unknown'
+  return issueWords.find(([, pattern]) => pattern.test(text))?.[0] ?? (text !== original ? 'floor' : 'unknown')
 }

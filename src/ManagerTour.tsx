@@ -18,6 +18,7 @@ import { visitSlot, type DemoTicket, type TourAction } from './tourTicket'
 
 type Props = {
   ticket: DemoTicket
+  image?: string
   dispatch: Dispatch<TourAction>
   resident: () => void
   restart: () => void
@@ -67,7 +68,7 @@ export function useDeskTitle(ticket: DemoTicket) {
     case 'closed':
       return t(
         '세입자가 해결을 확인했어요',
-        'Resident confirmed resolution',
+        'Resident confirmed the fix',
         '入居者が解決を確認しました',
         '住户已确认解决',
         'El residente confirmó la solución',
@@ -75,7 +76,7 @@ export function useDeskTitle(ticket: DemoTicket) {
       )
   }
 }
-export function ManagerTour({ ticket, dispatch, resident, restart, close, photo }: Props) {
+export function ManagerTour({ ticket, image, dispatch, resident, restart, close, photo }: Props) {
   const { t, lang } = useLocale()
   const l = labels(lang)
   const [preview, setPreview] = useState(false)
@@ -94,7 +95,7 @@ export function ManagerTour({ ticket, dispatch, resident, restart, close, photo 
   const issue = wet
     ? t(
         '천장에서 물이 떨어져요',
-        'Ceiling is dripping',
+        'Ceiling leak',
         '天井から水滴',
         '天花板滴水',
         'Goteo en el techo',
@@ -112,8 +113,8 @@ export function ManagerTour({ ticket, dispatch, resident, restart, close, photo 
     <details className="deskOriginal">
       <summary>
         {t(
-          '세입자 요청 원문',
-          'Original request',
+          '세입자 요청 원문과 사진',
+          'Request and photo',
           '依頼原文',
           '报修原文',
           'Solicitud original',
@@ -121,6 +122,7 @@ export function ManagerTour({ ticket, dispatch, resident, restart, close, photo 
         )}{' '}
         · {names[ticket.language]}
       </summary>
+      {image && <img src={image} alt={issue} />}
       <p lang={tag(ticket.language)}>{ticket.brief}</p>
     </details>
   )
@@ -154,7 +156,7 @@ export function ManagerTour({ ticket, dispatch, resident, restart, close, photo 
   const escalation = repeat && followUp
   const note = t(
     '모의 체험 · 실제 예약이나 발송은 없어요.',
-    'Simulation only. No bookings or messages are sent.',
+    'Demo only. Nothing is sent or booked.',
     'デモです。予約・送信はされません。',
     '仅为演示，不会预约或发消息。',
     'Simulación sin reservas ni envíos.',
@@ -163,7 +165,7 @@ export function ManagerTour({ ticket, dispatch, resident, restart, close, photo 
   const action = open
     ? t(
         '업체 배정하고 세입자에게 알리기',
-        'Assign and update resident',
+        'Assign team & notify resident',
         '業者を決めて入居者に通知',
         '指派并通知住户',
         'Asignar y avisar al residente',
@@ -172,7 +174,7 @@ export function ManagerTour({ ticket, dispatch, resident, restart, close, photo 
     : assigned
       ? t(
           '시간 확인 후 방문 결과 보기',
-          'Confirm time & see visit report',
+          'Confirm time & view report',
           '日時を確認して結果を見る',
           '确认时间并查看上门报告',
           'Confirmar hora y ver informe',
@@ -220,7 +222,10 @@ export function ManagerTour({ ticket, dispatch, resident, restart, close, photo 
                   : t('일반', 'Routine', '通常', '常规', 'Normal', 'Thường')}
               </strong>
             </div>
-            <h3>{issue}</h3>
+            <h3>
+              {image && <img src={image} alt="" />}
+              {issue}
+            </h3>
             {original}
           </section>
           <fieldset className="deskBids">
@@ -238,7 +243,7 @@ export function ManagerTour({ ticket, dispatch, resident, restart, close, photo 
               {wet
                 ? t(
                     '점검·간단 수리 예시 견적',
-                    'Sample bids for inspection and minor repairs',
+                    'Sample inspection and minor repair bids',
                     '点検・軽微な修理の見積例',
                     '检查和小修的示例报价',
                     'Ejemplos de revisión y reparación menor',

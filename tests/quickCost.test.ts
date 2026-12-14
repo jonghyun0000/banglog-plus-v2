@@ -14,7 +14,7 @@ function summary(e: Entry, country = 'KR', lang: Lang = 'ko') {
     h(
       LocaleContext.Provider,
       { value: makeLocale(lang, country, noop) },
-      h(QuickCost, { e, openCosts: noop, openRequest: noop, change: noop, chooseKorea: noop }),
+      h(QuickCost, { e, openCosts: noop, openRequest: noop, change: noop }),
     ),
   )
 }
@@ -58,7 +58,11 @@ test('미선택 지역에는 위치 동의와 수동 선택, 미국은 달러 �
     for (const country of countries) {
       for (const e of [paper, example('drain'), example('leak')]) {
         const html = summary(e, country, lang)
-        if (!country) assert.equal(html.match(/<button /g)?.length, 3)
+        if (!country) {
+          assert.equal(html.match(/<button /g)?.length, 4)
+          if (lang === 'en') assert.match(html, /United States.*South Korea/)
+          if (lang === 'ko') assert.match(html, /대한민국.*미국/)
+        }
         if (country === 'US') assert.match(html, /USD/)
         if (lang !== 'ko') assert.doesNotMatch(html, /[가-힣]/)
         if (country !== 'KR') assert.doesNotMatch(html, /KRW|₩|quickRows|[0-9]원|soomgo.com/)

@@ -1,4 +1,4 @@
-import { Locate } from './Locate'
+import { Locate, CountryShortcuts } from './Locate'
 import { UsPrice } from './UsPrice'
 import { useState } from 'react'
 import { Modal } from './Home'
@@ -18,12 +18,11 @@ type Props = {
   e: Entry
   change: (patch: Partial<Entry>) => void
   history?: Entry[]
-  chooseKorea?: () => void
   openCosts: () => void
   openRequest: () => void
 }
 
-export function QuickCost({ e, change, history, chooseKorea, openCosts, openRequest }: Props) {
+export function QuickCost({ e, change, history, openCosts, openRequest }: Props) {
   const { t, country, countryLabel, lang, openSettings } = useLocale()
   if (!printable(e) || ![0, 1, 2].includes(e.answer)) return null
   const tr = copyFor(lang)
@@ -31,11 +30,7 @@ export function QuickCost({ e, change, history, chooseKorea, openCosts, openRequ
     return (
       <div className="quickCost quickCountry">
         <Locate />
-        {chooseKorea && (
-          <button type="button" onClick={chooseKorea}>
-            {t('대한민국', 'South Korea', '韓国', '韩国', 'Corea del Sur', 'Hàn Quốc')}
-          </button>
-        )}
+        <CountryShortcuts />
         <button type="button" onClick={openSettings}>
           {t('다른 국가 선택', 'Other countries', '他の国を選ぶ', '其他国家', 'Otro país', 'Quốc gia khác')}
           <ChevronRight size={17} aria-hidden />

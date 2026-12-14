@@ -20,12 +20,23 @@ export const translator =
   (...words: Words) =>
     words[langs.indexOf(lang)]
 export const tag = (lang: Lang) => (lang === 'zh' ? 'zh-Hans' : lang)
+function supportedLanguage(value?: string | null): Lang | undefined {
+  const id = value?.split(/[-_]/)[0]?.toLowerCase()
+  return id && Object.hasOwn(names, id) ? (id as Lang) : undefined
+}
 export function selectLanguage(...options: (string | null | undefined)[]): Lang {
-  for (const option of options) {
-    const id = option?.split(/[-_]/)[0]?.toLowerCase()
-    if (id && Object.hasOwn(names, id)) return id as Lang
-  }
-  return 'en'
+  return options.map(supportedLanguage).find((id) => id !== undefined) ?? 'en'
+}
+export function linkLanguage(search: string) {
+  return supportedLanguage(new URLSearchParams(search).get('lang'))
+}
+// Back/forward can restore a query string from before an in-app language switch.
+export function languageUrl(href: string, lang: Lang, force = false) {
+  const url = new URL(href)
+  if (!force && !url.searchParams.has('lang')) return href
+  if (url.searchParams.get('lang') === lang && url.searchParams.getAll('lang').length === 1) return href
+  url.searchParams.set('lang', lang)
+  return url.href
 }
 function storageKey(key: string) {
   const home = ['rooms', 'country', 'region', 'regionCountry', 'caseScope'].includes(key) && connectedHome()
@@ -50,8 +61,7 @@ export function getCountry() {
   const id = getSetting('country')
   return regions.has(id) ? id : ''
 }
-export const initialLang = () =>
-  selectLanguage(new URLSearchParams(location.search).get('lang'), getSetting('lang'))
+export const initialLang = () => linkLanguage(location.search) ?? selectLanguage(getSetting('lang'))
 export function entryCurrency(e: Entry, country: string) {
   return (
     e.currency || (e.actualCost !== undefined || e.quotes?.some((q) => q.cost) ? 'KRW' : currencyFor(country))

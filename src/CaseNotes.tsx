@@ -272,9 +272,10 @@ function CasePage({ query, go }: { query: CaseQuery; go: (n: number) => void }) 
 type RegionProps = { e: Entry; change: (patch: Partial<Entry>) => void }
 
 export function CaseRegion({ e, change }: RegionProps) {
-  const { country, t, region, openSettings } = useLocale()
+  const { country, t, region, openSettings, lang } = useLocale()
   const labels = useCaseLabels()
   const place = regionFor(e, country)
+  const scopes: CaseScope[] = lang === 'ko' ? ['KR', 'US-CA'] : ['US-CA', 'KR']
   if (country === 'KR') return <strong>{labels.KR}</strong>
   if (country === 'US' && usState(region))
     return (
@@ -296,7 +297,7 @@ export function CaseRegion({ e, change }: RegionProps) {
         'Nơi có nhà',
       )}
     >
-      {(['KR', 'US-CA'] as CaseScope[])
+      {scopes
         .filter((s) => !country || s === 'US-CA')
         .map((s) => (
           <button

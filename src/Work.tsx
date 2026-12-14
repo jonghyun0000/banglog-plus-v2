@@ -21,7 +21,7 @@ import { kinds, getTrade, type Kind } from './guide'
 import { bidText } from './EstimateTools'
 import { standalone } from './standalone'
 import { labels } from './workText'
-import { cacheTicket } from './LinkLedger'
+import { cacheTicket, roomAddress } from './LinkLedger'
 import { fieldMetrics } from './fieldReview'
 import { ConnectionAdmin } from './Connection.tsx'
 import { FieldReport, FieldMetrics } from './FieldReport'
@@ -82,8 +82,8 @@ function useTask() {
     ) : null,
   }
 }
-export const link = (a: Access) =>
-  location.origin + location.pathname + '#work/' + a.id + '/' + a.role + '/' + a.key
+// Keep copied invitations free of query parameters. In-app links use the fragment alone so the UI language survives.
+export const link = (a: Access) => location.origin + location.pathname + roomAddress(a)
 const stamp = (ts: number, l: Lang) => new Date(ts).toLocaleDateString(l, { month: 'short', day: 'numeric' })
 export type LocalLink = { entryId?: string; kind: Kind; date: number; access: Access }
 export function savedRooms(): LocalLink[] {
@@ -107,7 +107,7 @@ export function RoomLinks() {
       </summary>
       {rooms.map(({ kind, date, access }) => (
         <div className="wRow" key={access.id}>
-          <a href={link(access)}>
+          <a href={roomAddress(access)}>
             {guideFor(kind, lang).name} · {stamp(date, lang)} ↗
           </a>
           <button
@@ -172,7 +172,7 @@ export function WorkStart({
           {l.region}
         </button>
       ) : ready ? (
-        <a className="btn" href={link(ready)}>
+        <a className="btn" href={roomAddress(ready)}>
           {l.work}
           <ArrowUpRight size={17} />
         </a>
@@ -210,7 +210,7 @@ export function WorkStart({
                 onCreated?.(room)
               }
               setReady(access)
-              location.hash = link(access).split('#')[1]
+              location.hash = roomAddress(access)
             })
           }}
         >
