@@ -143,7 +143,7 @@ export const payerText: Record<ResidentPlan['payer'], Words> = {
 export const proofText: Record<ResidentPlan['proof'][number], Words> = {
   spread: [
     '안전한 곳에서 찍은 첫 물자국과 번진 범위, 발견 시각',
-    'First stain, spread and time seen, photographed from safety',
+    'From a safe spot, photograph the stain and record when it appeared and how it spread.',
     '安全な場所から撮った最初の水跡と広がり、発見時刻',
     '在安全处拍摄最初水渍及扩散范围，记录发现时间',
     'Fotos desde un lugar seguro de la mancha y su avance, con hora',

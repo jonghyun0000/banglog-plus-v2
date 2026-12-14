@@ -1,3 +1,5 @@
+import { Welcome } from './Welcome'
+import { welcomeKey, showWelcome } from './welcomePolicy'
 import { lookupUs, usIndex, usState, type Area, type UsArea } from './geo'
 import { ConnectionPage } from './Connection.tsx'
 import { connectedHome, connectionStorageKey, type Profile } from './connection'
@@ -29,6 +31,7 @@ import {
 } from 'lucide-react'
 import {
   initialLang,
+  type Lang,
   getCountry,
   getSetting,
   setSetting,
@@ -108,8 +111,10 @@ const path = (): Page => {
 function App() {
   const [page, setPage] = useState<Page>(path)
   const [modal, setModal] = useState<
-    'photo' | 'camera' | 'text' | 'settings' | 'menu' | 'save' | 'delete' | 'privacy' | null
-  >(null)
+    'welcome' | 'photo' | 'camera' | 'text' | 'settings' | 'menu' | 'save' | 'delete' | 'privacy' | null
+  >(() =>
+    !standalone && showWelcome(location.hash, location.search, getSetting(welcomeKey)) ? 'welcome' : null,
+  )
   const [report, setReport] = useState<Entry | undefined>(linkedExample)
   const [lang, setLang] = useState(initialLang)
   const [country, setCountry] = useState(getCountry)
@@ -257,6 +262,19 @@ function App() {
     const t = setTimeout(() => setToast(''), 3500)
     return () => clearTimeout(t)
   }, [toast])
+  function applyLanguage(id: Lang) {
+    setLang(id)
+    if (!setSetting('lang', id)) setToast(recordError)
+    const url = new URL(location.href)
+    if (url.searchParams.has('lang')) {
+      url.searchParams.set('lang', id)
+      window.history.replaceState(window.history.state, '', url)
+    }
+  }
+  function finishTour() {
+    setSetting(welcomeKey, '1')
+    close()
+  }
   function close() {
     current.current?.abort()
     current.current = null
@@ -543,6 +561,16 @@ function App() {
           </button>
         </div>
       </header>
+      {modal === 'welcome' && page === 'home' && (
+        <Welcome
+          close={finishTour}
+          language={applyLanguage}
+          photo={() => {
+            setSetting(welcomeKey, '1')
+            openPhoto()
+          }}
+        />
+      )}
       {modal === 'menu' && (
         <Modal title={menu} close={close}>
           <div className="menuList">
@@ -579,14 +607,8 @@ function App() {
           region={region}
           close={close}
           apply={(id, next, district) => {
-            setLang(id)
+            applyLanguage(id)
             if (country !== next || district !== region) applyArea({ country: next, region: district })
-            if (!setSetting('lang', id)) setToast(recordError)
-            const url = new URL(location.href)
-            if (url.searchParams.has('lang')) {
-              url.searchParams.set('lang', id)
-              window.history.replaceState(window.history.state, '', url)
-            }
             close()
           }}
         />
@@ -635,6 +657,7 @@ function App() {
         )}
         {page === 'home' && (
           <Hero
+            tour={standalone ? undefined : () => setModal('welcome')}
             photo={openPhoto}
             write={() => write()}
             open={open}

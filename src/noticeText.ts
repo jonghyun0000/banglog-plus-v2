@@ -70,7 +70,9 @@ export function noticeText(
   const greeting = office
     ? t(
         '안녕하세요. 관리실에 문의드립니다.',
-        'Hello, I’d like to report an issue to building management.',
+        issue === 'leak'
+          ? 'Hi, I’m reporting a possible leak.'
+          : 'Hello, I’d like to report an issue to building management.',
         '管理ご担当者様、お世話になっております。',
         '物业您好，有件事想向您反映。',
         'Hola, quisiera comunicar una incidencia a la administración.',
@@ -150,7 +152,7 @@ export function noticeText(
     issue === 'leak' && e.kind === 'leak' && e.answer === 1
       ? t(
           '피해가 번지지 않도록 바로 점검을 부탁드립니다.',
-          'Please arrange a prompt inspection to limit further damage.',
+          'Can someone inspect it right away?',
           '被害の拡大を防ぐため、至急点検をお願いします。',
           '为避免损失扩大，请尽快安排检查。',
           'Les agradecería una revisión urgente para evitar más daños.',
@@ -161,7 +163,7 @@ export function noticeText(
     leak: office
       ? t(
           '세대 내부와 공용 배관, 외벽 중 어디에서 새는지 확인하고, 누수 지점과 공용·전용 여부를 점검서에 적어 주세요.',
-          'Please document the leak source and whether the affected pipe or wall is shared or private in the inspection report.',
+          'Please note where the water is coming from and whether the source is shared or specific to my unit.',
           '住戸内・共用配管・外壁を調べ、漏水箇所と共用・専有の区分を点検報告書にご記載ください。',
           '请排查户内、公共管道和外墙，并在报告中注明漏水位置和共用或专用范围。',
           'Indiquen en el informe si el agua viene de la vivienda, las tuberías comunes o la fachada y si la parte afectada es común o privada.',
@@ -205,7 +207,9 @@ export function noticeText(
   const close = office
     ? t(
         '접수 후 점검 일정과 확인된 원인을 문자로 알려 주세요. 비용이 든다면 작업 전에 얼마인지, 누가 부담할지 먼저 상의해 주세요.',
-        'Please confirm the report, inspection time and findings by text. Before any paid work, let’s discuss the estimate and who would pay.',
+        issue === 'leak'
+          ? 'Please text me the visit time and findings. Can we confirm costs and who pays before work starts?'
+          : 'Please confirm the report, inspection time and findings by text. Before any paid work, let’s discuss the estimate and who would pay.',
         '受付後、点検日時と確認できた原因をメッセージでお知らせください。有料作業の前に概算と費用負担をご相談ください。',
         '请受理后发短信告知检查时间和查明的原因。收费作业前，请与我商量预计费用及由谁承担。',
         'Confirmen por mensaje el registro del aviso, la fecha de revisión y los resultados. Antes de cualquier trabajo de pago, acordemos cuánto costaría y quién pagaría.',

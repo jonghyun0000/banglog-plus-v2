@@ -7,6 +7,7 @@ import {
   PenLine,
   X,
   ScanLine,
+  CirclePlay,
   Wrench,
   Bug,
   House,
@@ -69,12 +70,14 @@ export const pictures: Kind[] = [
   'electric',
 ]
 export function Hero({
+  tour,
   status,
   photo,
   write,
   open,
   more,
 }: {
+  tour?: () => void
   status?: ReactNode
   photo: () => void
   write: () => void
@@ -126,17 +129,31 @@ export function Hero({
     <div className="start">
       <section className="intro">
         <div className="introText">
-          <strong className="kicker">
-            <ScanLine size={18} />
-            {t(
-              '우리 집 수리 기록',
-              'Your home repair log',
-              '住まいの修理記録',
-              '家庭维修记录',
-              'Historial del hogar',
-              'Nhật ký sửa nhà',
-            )}
-          </strong>
+          {tour ? (
+            <button type="button" className="kicker replayTour" onClick={tour}>
+              <CirclePlay size={18} aria-hidden />
+              {t(
+                '사용법 체험하기',
+                'Try the guided demo',
+                '使い方を体験',
+                '体验使用指南',
+                'Probar la demo guiada',
+                'Thử bản hướng dẫn',
+              )}
+            </button>
+          ) : (
+            <strong className="kicker">
+              <ScanLine size={18} />
+              {t(
+                '우리 집 수리 기록',
+                'Your home repair log',
+                '住まいの修理記録',
+                '家庭维修记录',
+                'Historial del hogar',
+                'Nhật ký sửa nhà',
+              )}
+            </strong>
+          )}
           <h1>{title}</h1>
           <p>
             {t(

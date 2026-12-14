@@ -1,0 +1,344 @@
+dialog.introTour {
+  width: min(456px, calc(100% - 26px));
+  max-height: calc(100dvh - 28px);
+  border-radius: 24px;
+  color: #152744;
+  box-shadow: 0 28px 96px #0e23414d;
+}
+.introTour::backdrop {
+  background: #10223d7a;
+  backdrop-filter: blur(5px);
+}
+.tourBox {
+  padding: 20px 26px 22px;
+}
+.tourHead,
+.tourHead strong,
+.tourHead label,
+.tourStages,
+.tourStages li,
+.tourPhoto span,
+.tourChoice div,
+.tourPlan > div,
+.tourDraft > div,
+.tourControls > div,
+.tourControls > div button {
+  display: flex;
+  align-items: center;
+}
+.tourHead strong {
+  font-size: 1.16rem;
+  letter-spacing: -0.045em;
+  font-weight: 790;
+}
+.tourHead strong img {
+  margin-right: 7px;
+}
+.tourHead em {
+  font-style: normal;
+  color: var(--blue);
+  margin-left: 4px;
+}
+.tourHead label {
+  cursor: pointer;
+  gap: 5px;
+  position: relative;
+  color: #425572;
+  font-size: 0.85rem;
+  min-height: 40px;
+  margin-left: auto;
+  font-weight: 590;
+}
+.tourHead label:focus-within {
+  outline: 2px solid var(--blue);
+  outline-offset: 3px;
+}
+.tourHead select {
+  cursor: pointer;
+  opacity: 0;
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  inset: 0;
+}
+.tourHead .iconButton {
+  margin: 0 -9px 0 10px;
+}
+.tourStages {
+  padding: 0;
+  list-style: none;
+  gap: 9px;
+  margin: 17px 0 14px;
+  flex-wrap: wrap;
+}
+.tourStages li {
+  gap: 6px;
+  color: #52637d;
+  font-size: 0.82rem;
+  font-weight: 620;
+}
+.tourStages li > svg {
+  color: #9aacc2;
+  margin-right: 3px;
+}
+.tourStages span {
+  width: 21px;
+  height: 21px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: #eff3f8;
+  font-size: 0.75rem;
+  font-weight: 720;
+}
+.tourStages [data-lit='true'] {
+  color: var(--dark);
+}
+.tourStages [data-lit='true'] span {
+  color: white;
+  background: var(--blue);
+}
+.tourBox h2 {
+  font-size: clamp(1.52rem, 6.7vw, 1.85rem);
+  letter-spacing: -0.035em;
+  line-height: 1.16;
+  font-weight: 760;
+  text-wrap: balance;
+  outline: none;
+}
+.tourBox p {
+  color: #435570;
+  line-height: 1.47;
+  font-size: 0.98rem;
+  letter-spacing: -0.012em;
+}
+.tourBox > p {
+  margin-top: 10px;
+  text-wrap: pretty;
+}
+.tourPhoto {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  border-radius: 16px;
+  margin-top: 19px;
+  background: #314058;
+  aspect-ratio: 2.05;
+  max-height: 27dvh;
+  color: white;
+}
+.tourPhoto img,
+.tourPhoto:after {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 43%;
+  z-index: -2;
+}
+.tourPhoto:after {
+  content: '';
+  background: linear-gradient(0deg, #091730ce, transparent 51%);
+  z-index: -1;
+}
+.tourPhoto span {
+  position: absolute;
+  left: 13px;
+  top: 13px;
+  gap: 4px;
+  background: #10213ad1;
+  padding: 5px 9px;
+  border-radius: 18px;
+  font-size: 0.78rem;
+  font-weight: 600;
+}
+.tourPhoto strong {
+  position: absolute;
+  bottom: 14px;
+  left: 15px;
+  right: 10px;
+  font-size: 1.12rem;
+  letter-spacing: -0.015em;
+  line-height: 1.28;
+}
+.tourControls {
+  margin-top: 18px;
+}
+.tourControls .btn {
+  width: 100%;
+  min-height: 50px;
+  font-size: 1rem;
+}
+.tourControls small {
+  display: block;
+  text-align: center;
+  margin-top: 11px;
+  color: #52637d;
+  font-size: 0.84rem;
+}
+.tourControls > div {
+  justify-content: space-between;
+  margin: 6px 0 -10px;
+  gap: 12px;
+}
+.tourControls > div button {
+  min-height: 40px;
+  gap: 5px;
+  color: #435570;
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+.tourControls > div button:last-child {
+  color: var(--dark);
+}
+.tourChoice {
+  margin: 16px 0 0;
+  border: 0;
+  padding: 0;
+  min-width: 0;
+}
+.tourChoice legend {
+  padding: 0;
+  font-size: 0.91rem;
+  color: #435570;
+}
+.tourChoice div {
+  gap: 7px;
+  margin-top: 8px;
+}
+.tourChoice button {
+  flex: 1;
+  align-self: stretch;
+  border-radius: 11px;
+  border: 1px solid #d5ddea;
+  padding: 7px;
+  min-height: 43px;
+  font-size: 0.91rem;
+  line-height: 1.25;
+  font-weight: 610;
+}
+.tourChoice button[aria-pressed='true'] {
+  color: #1048b8;
+  border-color: var(--blue);
+  background: #edf4ff;
+  box-shadow: inset 0 0 0 0.5px var(--blue);
+}
+.tourPlan,
+.tourDraft {
+  margin-top: 16px;
+  background: #f2f6fc;
+  border-radius: 16px;
+  padding: 16px;
+}
+.tourPlan > div {
+  gap: 10px;
+  align-items: start;
+}
+.tourPlan > div + div {
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid #dae4f1;
+}
+.tourPlan svg {
+  color: var(--dark);
+  flex: none;
+  margin-top: 1px;
+}
+.tourPlan a {
+  color: var(--dark);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.tourPlan p,
+.tourDraft p {
+  font-size: 0.94rem;
+  line-height: 1.43;
+  margin-top: 3px;
+}
+.tourDraft > div {
+  gap: 10px;
+  margin-bottom: 11px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid #dae4f1;
+}
+.tourDraft img {
+  width: 47px;
+  height: 47px;
+  object-fit: cover;
+  border-radius: 9px;
+}
+.tourDraft small {
+  display: block;
+  margin-top: 3px;
+  color: #4f6079;
+}
+.tourDraft p {
+  white-space: pre-line;
+  color: #263e60;
+  line-height: 1.5;
+}
+@media (max-width: 480px), (max-height: 690px) {
+  .tourBox {
+    padding: 12px 18px 17px;
+  }
+  .tourStages {
+    margin: 10px 0 12px;
+    gap: 6px;
+  }
+  .tourStages li {
+    gap: 4px;
+  }
+  .tourHead .iconButton {
+    margin-left: 5px;
+  }
+  .tourHead strong {
+    font-size: 1.03rem;
+  }
+  .tourPhoto,
+  .tourControls {
+    margin-top: 13px;
+  }
+  .tourPlan,
+  .tourDraft {
+    padding: 13px;
+  }
+}
+@media (max-height: 640px) {
+  .tourPhoto {
+    max-height: 22dvh;
+  }
+  .tourBox h2 {
+    font-size: 1.4rem;
+  }
+  .tourBox p {
+    font-size: 0.9rem;
+  }
+}
+button.replayTour {
+  min-height: 36px;
+  border-radius: 20px;
+  padding: 5px 11px;
+  background: #edf4ff;
+  font-weight: 650;
+  font-size: 0.9rem;
+}
+button.replayTour:hover {
+  background: #e0ebff;
+}
+@media (max-height: 700px) {
+  .tourDraft > div {
+    margin-bottom: 7px;
+    padding-bottom: 7px;
+  }
+  .tourDraft img {
+    width: 38px;
+    height: 38px;
+  }
+  .tourDraft p {
+    line-height: 1.38;
+  }
+  .tourDraft {
+    margin-top: 11px;
+  }
+}
