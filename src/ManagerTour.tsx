@@ -1,0 +1,501 @@
+import {
+  ArrowLeft,
+  ArrowRight,
+  Building2,
+  CalendarCheck,
+  Check,
+  CircleCheck,
+  ClipboardCheck,
+  Inbox,
+  MessageSquareText,
+  RotateCcw,
+  Wrench,
+} from 'lucide-react'
+import { useState, type Dispatch } from 'react'
+import { names, tag, translator, useLocale } from './locale'
+import { labels } from './workText'
+import { visitSlot, type DemoTicket, type TourAction } from './tourTicket'
+
+type Props = {
+  ticket: DemoTicket
+  dispatch: Dispatch<TourAction>
+  resident: () => void
+  restart: () => void
+  close: () => void
+  photo: () => void
+}
+
+export function useDeskTitle(ticket: DemoTicket) {
+  const { t } = useLocale()
+  if (ticket.followUp)
+    return t(
+      '관리실에 재점검 요청이 왔어요',
+      'Follow-up requested',
+      '再点検の依頼が届きました',
+      '收到复查申请',
+      'Nueva solicitud de revisión',
+      'Đã nhận yêu cầu kiểm tra lại',
+    )
+  switch (ticket.status) {
+    case 'open':
+      return t(
+        '관리실 접수함',
+        'Manager inbox',
+        '管理会社の受付',
+        '物业收件箱',
+        'Buzón de gestión',
+        'Hộp thư ban quản lý',
+      )
+    case 'assigned':
+      return t(
+        '세입자가 받은 답변',
+        'What the resident sees',
+        '入居者への連絡',
+        '住户收到的回复',
+        'Respuesta al residente',
+        'Phản hồi cho cư dân',
+      )
+    case 'finished':
+      return t(
+        '방문 후 세입자 확인',
+        'Resident review after the visit',
+        '訪問後の入居者確認',
+        '上门后由住户确认',
+        'Revisión tras la visita',
+        'Cư dân xác nhận sau khi thợ đến',
+      )
+    case 'closed':
+      return t(
+        '세입자가 해결을 확인했어요',
+        'Resident confirmed resolution',
+        '入居者が解決を確認しました',
+        '住户已确认解决',
+        'El residente confirmó la solución',
+        'Cư dân đã xác nhận xử lý xong',
+      )
+  }
+}
+export function ManagerTour({ ticket, dispatch, resident, restart, close, photo }: Props) {
+  const { t, lang } = useLocale()
+  const l = labels(lang)
+  const [preview, setPreview] = useState(false)
+  const alternative = ticket.language !== lang ? ticket.language : lang === 'en' ? 'es' : 'en'
+  const viewLang = preview ? alternative : lang
+  const message = translator(viewLang)
+  const { wet, followUp, repeat, status, selected } = ticket
+  const bid = visitSlot(ticket)
+  const open = status === 'open',
+    assigned = status === 'assigned' && !followUp,
+    finished = status === 'finished',
+    closed = status === 'closed'
+  const team = (id: string) =>
+    t('설비팀', 'Plumbing team', '設備班', '管道组', 'Equipo', 'Đội sửa ống') + ' ' + id
+  const unit = t('4B호', 'Unit 4B', '4B号室', '4B 室', 'Unidad 4B', 'Căn 4B')
+  const issue = wet
+    ? t(
+        '천장에서 물이 떨어져요',
+        'Ceiling is dripping',
+        '天井から水滴',
+        '天花板滴水',
+        'Goteo en el techo',
+        'Trần nhỏ nước',
+      )
+    : t(
+        '천장에 마른 얼룩이 있어요',
+        'Dry stain on ceiling',
+        '天井の乾いた染み',
+        '天花板干水渍',
+        'Mancha seca en el techo',
+        'Vết ố khô trên trần',
+      )
+  const original = (
+    <details className="deskOriginal">
+      <summary>
+        {t(
+          '세입자 요청 원문',
+          'Original request',
+          '依頼原文',
+          '报修原文',
+          'Solicitud original',
+          'Yêu cầu gốc',
+        )}{' '}
+        · {names[ticket.language]}
+      </summary>
+      <p lang={tag(ticket.language)}>{ticket.brief}</p>
+    </details>
+  )
+  const visit = team(selected) + ' · ' + bid.date + ' PT'
+  const secondReport = t(
+    '배관과 천장을 다시 확인했습니다. 새로 젖은 곳은 없었습니다.',
+    'The team checked the pipe and ceiling again and found no new moisture.',
+    '配管と天井を再確認し、新たな水濡れはありませんでした。',
+    '复查了管道和天花板，未发现新的潮湿。',
+    'Se revisaron la tubería y el techo de nuevo. No se detectó humedad nueva.',
+    'Đã kiểm tra lại ống và trần, không thấy ẩm mới.',
+  )
+  const firstReport = wet
+    ? t(
+        '천장 위 급수관의 연결부에서 물이 샜습니다. 연결부를 교체하고 물이 더 떨어지지 않는 것을 확인했습니다.',
+        'A supply line fitting above the ceiling was leaking. The team replaced it and found no further dripping.',
+        '天井裏の給水管継手から漏水。継手を交換し、水滴が止まったことを確認しました。',
+        '天花板上方的供水接头漏水。更换后确认不再滴水。',
+        'Una unión de la tubería sobre el techo goteaba. El equipo la cambió y comprobó que ya no goteaba.',
+        'Khớp nối ống nước trên trần bị rò. Đội đã thay và kiểm tra, không còn nhỏ giọt.',
+      )
+    : t(
+        '기존 물자국은 말라 있었고 점검 중에는 누수가 발견되지 않았습니다.',
+        'The stain was dry. The team found no active leak during the inspection.',
+        '染みは乾いており点検時に漏水は見つかりませんでした。',
+        '水渍已干，检查时未发现漏水。',
+        'La mancha estaba seca. No se detectó una fuga activa durante la visita.',
+        'Vết ố đã khô. Không phát hiện rò rỉ khi kiểm tra.',
+      )
+  const outcome = repeat ? secondReport : firstReport
+  const escalation = repeat && followUp
+  const note = t(
+    '모의 체험 · 실제 예약이나 발송은 없어요.',
+    'Simulation only. No bookings or messages are sent.',
+    'デモです。予約・送信はされません。',
+    '仅为演示，不会预约或发消息。',
+    'Simulación sin reservas ni envíos.',
+    'Mô phỏng, không đặt lịch hay gửi tin thật.',
+  )
+  const action = open
+    ? t(
+        '업체 배정하고 세입자에게 알리기',
+        'Assign and update resident',
+        '業者を決めて入居者に通知',
+        '指派并通知住户',
+        'Asignar y avisar al residente',
+        'Phân công và báo cư dân',
+      )
+    : assigned
+      ? t(
+          '시간 확인 후 방문 결과 보기',
+          'Confirm time & see visit report',
+          '日時を確認して結果を見る',
+          '确认时间并查看上门报告',
+          'Confirmar hora y ver informe',
+          'Xác nhận giờ và xem báo cáo',
+        )
+      : finished
+        ? l.confirm
+        : escalation
+          ? t('다시 체험', 'Restart demo', '最初から', '重新体验', 'Reiniciar', 'Thử lại')
+          : followUp
+            ? t(
+                '같은 팀에 재점검 배정',
+                'Schedule a return visit',
+                '同じ業者に再依頼',
+                '安排原团队复查',
+                'Programar otra visita',
+                'Hẹn đội cũ kiểm tra lại',
+              )
+            : t(
+                '내 사진으로 시작하기',
+                'Try my own photo',
+                '自分の写真で試す',
+                '用自己的照片试试',
+                'Probar con mi foto',
+                'Thử với ảnh của tôi',
+              )
+  return (
+    <div className="deskTour" data-state={followUp ? 'followUp' : status}>
+      <div className="deskMeta">
+        <span>{unit} · San Jose, CA</span>
+        <span>#{ticket.id}</span>
+      </div>
+      {open && (
+        <>
+          <section className="deskNew">
+            <div className="deskTop">
+              <span>
+                <Inbox size={16} />
+                {t('신규 접수', 'New request', '新規受付', '新工单', 'Nueva solicitud', 'Yêu cầu mới')} · 9:00
+                AM PT
+              </span>
+              <strong className={wet ? 'deskAlert' : ''}>
+                {wet
+                  ? t('긴급', 'Urgent', '緊急', '紧急', 'Urgente', 'Khẩn')
+                  : t('일반', 'Routine', '通常', '常规', 'Normal', 'Thường')}
+              </strong>
+            </div>
+            <h3>{issue}</h3>
+            {original}
+          </section>
+          <fieldset className="deskBids">
+            <legend>
+              {t(
+                '방문할 업체를 고르세요',
+                'Choose a team for today',
+                '本日訪問する業者を選択',
+                '选择今日上门团队',
+                'Elige un equipo para hoy',
+                'Chọn đội đến hôm nay',
+              )}
+            </legend>
+            <small>
+              {wet
+                ? t(
+                    '점검·간단 수리 예시 견적',
+                    'Sample bids for inspection and minor repairs',
+                    '点検・軽微な修理の見積例',
+                    '检查和小修的示例报价',
+                    'Ejemplos de revisión y reparación menor',
+                    'Báo giá mẫu kiểm tra và sửa nhỏ',
+                  )
+                : t(
+                    '점검 예시 견적',
+                    'Sample inspection bids',
+                    '点検の見積例',
+                    '检查示例报价',
+                    'Presupuestos de revisión de ejemplo',
+                    'Báo giá kiểm tra mẫu',
+                  )}
+            </small>
+            {ticket.bids.map((b) => (
+              <label key={b.id}>
+                <input
+                  type="radio"
+                  name="demo-team"
+                  checked={b.id === selected}
+                  onChange={() => dispatch({ type: 'pick', id: b.id })}
+                />
+                <span>
+                  {team(b.id)}
+                  <small>{b.date} PT</small>
+                </span>
+                <b>${b.price}</b>
+              </label>
+            ))}
+          </fieldset>
+        </>
+      )}
+      {assigned && (
+        <>
+          <div className="deskMessage" lang={tag(viewLang)}>
+            <span>
+              <Building2 size={17} />
+              {message(
+                '관리실 답변',
+                'From management',
+                '管理会社から',
+                '物业回复',
+                'De administración',
+                'Từ ban quản lý',
+              )}
+              <button
+                type="button"
+                className="deskLang"
+                aria-pressed={preview}
+                onClick={() => setPreview(!preview)}
+                lang={tag(preview ? lang : alternative)}
+              >
+                {names[preview ? lang : alternative]}
+              </button>
+            </span>
+            <p>
+              {repeat
+                ? message(
+                    '재점검 요청을 받았습니다. 같은 팀이 다시 방문할 예정입니다.',
+                    'We received your follow-up request. The same team will return.',
+                    '再点検のご依頼を受け付けました。同じ業者が再訪します。',
+                    '已收到复查申请，原团队将再次上门。',
+                    'Recibimos tu solicitud de revisión. Volverá el mismo equipo.',
+                    'Đã nhận yêu cầu kiểm tra lại. Đội cũ sẽ quay lại.',
+                  )
+                : wet
+                  ? message(
+                      '천장 누수를 긴급 접수해 설비팀을 배정했습니다.',
+                      'We’ve flagged your ceiling leak as urgent and assigned a plumbing team.',
+                      '天井の漏水を緊急案件として設備班に依頼しました。',
+                      '天花板漏水已列为紧急工单并指派管道组。',
+                      'Marcamos la fuga como urgente y asignamos un equipo.',
+                      'Đã đánh dấu khẩn và phân công đội xử lý rò nước trần.',
+                    )
+                  : message(
+                      '천장 얼룩을 확인할 설비팀을 배정했습니다.',
+                      'We’ve assigned a team to inspect the stain on your ceiling.',
+                      '天井の染みを点検する業者を手配しました。',
+                      '已指派团队检查天花板水渍。',
+                      'Asignamos un equipo para revisar la mancha del techo.',
+                      'Đã phân công đội kiểm tra vết ố trên trần.',
+                    )}
+            </p>
+            <b>
+              <CalendarCheck size={18} />
+              {message('설비팀', 'Plumbing team', '設備班', '管道组', 'Equipo', 'Đội sửa ống')} {selected} ·{' '}
+              {bid.date} PT
+            </b>
+            <p>
+              {message(
+                '이 시간에 방문 가능한지 알려 주세요.',
+                'Please let us know if this time works for you.',
+                'この時間でよいかお知らせください。',
+                '请确认这个时间是否方便。',
+                'Confirma si te va bien esta hora.',
+                'Vui lòng xác nhận giờ này có phù hợp không.',
+              )}
+            </p>
+          </div>
+          {original}
+        </>
+      )}
+      {finished && (
+        <section className="deskMessage">
+          <span>
+            <Wrench size={17} />
+            {visit}
+          </span>
+          <p>{outcome}</p>
+          <b>
+            {t(
+              '세입자 입장에서 문제가 해결됐나요?',
+              'As the resident, is the issue resolved?',
+              '入居者として解決を確認しますか？',
+              '作为住户，问题解决了吗？',
+              'Como residente, ¿se resolvió el problema?',
+              'Là cư dân, bạn thấy vấn đề đã được giải quyết chưa?',
+            )}
+          </b>
+        </section>
+      )}
+      {(closed || followUp) && (
+        <section className="deskSummary">
+          <div className="deskTop">
+            <span>
+              <Inbox size={17} />
+              {t(
+                '관리실 처리 기록',
+                'Manager history',
+                '管理履歴',
+                '物业处理记录',
+                'Historial de gestión',
+                'Lịch sử xử lý',
+              )}
+            </span>
+            <strong>{closed ? l.closed : l.assigned}</strong>
+          </div>
+          <ol>
+            <li>
+              <Check />
+              {issue}
+            </li>
+            <li>
+              <Check />
+              {team(selected)} · {ticket.bids.find((b) => b.id === selected)?.date} PT ·{' '}
+              {t('견적', 'Bid', '見積', '报价', 'Oferta', 'Báo giá')} ${bid.price}
+            </li>
+            {repeat && (
+              <>
+                <li>
+                  <ClipboardCheck />
+                  {firstReport}
+                </li>
+                <li>
+                  <Check />
+                  {t('재방문', 'Return visit', '再訪', '复查', 'Segunda visita', 'Tái kiểm tra')} · {visit}
+                </li>
+              </>
+            )}
+            <li>
+              <ClipboardCheck />
+              {outcome}
+            </li>
+            <li>
+              {closed ? <CircleCheck /> : <MessageSquareText />}
+              {escalation
+                ? t(
+                    '재방문 후에도 문제가 남아 관리실의 추가 검토가 필요합니다. 접수는 열린 상태로 유지됩니다.',
+                    'Still unresolved after a second visit. The ticket stays open for manager review.',
+                    '再訪後も未解決です。受付を継続し管理会社が再確認します。',
+                    '复查后仍未解决。工单保持开启，等待物业复核。',
+                    'El problema continúa tras la segunda visita. El caso queda abierto para revisión.',
+                    'Sau lần thứ hai vẫn chưa xong. Yêu cầu vẫn mở để ban quản lý xem xét.',
+                  )
+                : closed
+                  ? t(
+                      '세입자 확인 후 접수를 종료했습니다.',
+                      'Closed after resident confirmation.',
+                      '入居者の確認後に終了しました。',
+                      '住户确认后已关闭。',
+                      'Cerrada tras la confirmación del residente.',
+                      'Đã đóng sau khi cư dân xác nhận.',
+                    )
+                  : t(
+                      '세입자가 재점검을 요청해 같은 접수번호로 계속 진행합니다.',
+                      'The resident requested another visit. This ticket stays open with the same team.',
+                      '入居者の再点検依頼により同じ業者が引き続き担当します。',
+                      '住户要求复查，同一团队继续处理此工单。',
+                      'El residente pidió otra visita. El mismo equipo mantiene el caso abierto.',
+                      'Cư dân yêu cầu kiểm tra lại. Đội cũ tiếp tục xử lý cùng yêu cầu.',
+                    )}
+            </li>
+          </ol>
+          {original}
+        </section>
+      )}
+      <small className="deskDisclaimer">{note}</small>
+      <div className="tourControls">
+        <button
+          className="btn"
+          type="button"
+          onClick={() =>
+            escalation
+              ? restart()
+              : closed
+                ? photo()
+                : dispatch({
+                    type: open ? 'assign' : assigned ? 'report' : finished ? 'confirm' : 'returnVisit',
+                  })
+          }
+        >
+          {action}
+          <ArrowRight size={18} />
+        </button>
+        {finished && (
+          <button type="button" className="deskReopen" onClick={() => dispatch({ type: 'reopen' })}>
+            {l.reopen}
+          </button>
+        )}
+        <div>
+          {open ? (
+            <button onClick={resident}>
+              <ArrowLeft size={15} />
+              {t(
+                '세입자 화면',
+                'Resident view',
+                '入居者画面',
+                '住户视图',
+                'Vista del residente',
+                'Góc nhìn cư dân',
+              )}
+            </button>
+          ) : assigned && !repeat ? (
+            <button onClick={() => dispatch({ type: 'edit' })}>
+              <ArrowLeft size={15} />
+              {t('배정 변경', 'Change team', '業者変更', '更换团队', 'Cambiar equipo', 'Đổi đội')}
+            </button>
+          ) : escalation ? (
+            <span />
+          ) : (
+            <button onClick={restart}>
+              <RotateCcw size={15} />
+              {t('다시 체험', 'Restart demo', '最初から', '重新体验', 'Reiniciar', 'Thử lại')}
+            </button>
+          )}
+          <button onClick={close}>
+            {t(
+              '홈 둘러보기',
+              'Explore the app',
+              'ホームを見る',
+              '浏览主页',
+              'Explorar la app',
+              'Khám phá ứng dụng',
+            )}
+          </button>
+        </div>
+      </div>
+    </div>
+  )
+}

@@ -342,3 +342,248 @@ button.replayTour:hover {
     margin-top: 11px;
   }
 }
+.deskShortcut,
+.deskReopen {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  gap: 7px;
+  color: var(--dark);
+  font-size: 0.94rem;
+  font-weight: 660;
+  margin-top: 5px;
+}
+.deskShortcut + small {
+  margin-top: 0;
+}
+.deskMeta,
+.deskTop,
+.deskTop span,
+.deskMessage span,
+.deskMessage b,
+.deskBids label,
+.deskSummary li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.deskMeta,
+.deskTop {
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+.deskMeta {
+  color: #52637d;
+  font-size: 0.89rem;
+  margin: 9px 0 15px;
+  font-weight: 560;
+}
+.deskMeta span:last-child {
+  font-variant-numeric: tabular-nums;
+}
+.deskNew,
+.deskMessage,
+.deskSummary {
+  background: #f2f6fc;
+  border-radius: 16px;
+  padding: 15px 16px;
+}
+.deskTop,
+.deskMessage span {
+  font-size: 0.86rem;
+  color: #1851b4;
+  font-weight: 650;
+}
+.deskTop strong {
+  background: #dbf4ec;
+  color: #156046;
+  border-radius: 16px;
+  padding: 4px 10px;
+  font-size: 0.78rem;
+}
+.deskTop .deskAlert {
+  background: #ffe8d8;
+  color: #943a0b;
+}
+.deskNew h3 {
+  margin: 10px 0 0;
+  font-size: 1.1rem;
+  font-weight: 680;
+}
+.deskOriginal {
+  margin-top: 6px;
+}
+.deskOriginal summary {
+  cursor: pointer;
+  font-weight: 600;
+  font-size: 0.88rem;
+  color: var(--dark);
+  padding: 6px 0;
+}
+.deskOriginal p {
+  white-space: pre-line;
+  font-size: 0.91rem;
+  margin-top: 5px;
+}
+.deskBids {
+  border: 0;
+  padding: 0;
+  min-width: 0;
+  margin: 16px 0 0;
+}
+.deskBids legend {
+  padding: 0;
+  font-weight: 680;
+  font-size: 1rem;
+}
+.deskBids small,
+.deskDisclaimer {
+  display: block;
+  color: #52637d;
+  font-size: 0.84rem;
+  line-height: 1.38;
+  margin-top: 3px;
+  font-weight: 460;
+}
+.deskBids label {
+  margin-top: 8px;
+  cursor: pointer;
+  gap: 11px;
+  padding: 10px 14px;
+  border: 1px solid #d2dcec;
+  border-radius: 13px;
+  font-size: 0.96rem;
+  font-weight: 620;
+}
+.deskBids label:has(input:checked) {
+  background: #edf4ff;
+  border-color: var(--blue);
+  box-shadow: inset 0 0 0 0.5px var(--blue);
+  color: #15469e;
+}
+.introTour .deskBids input[type='radio'] {
+  padding: 0;
+  min-height: 0;
+  appearance: auto;
+  flex: none;
+  width: 17px;
+  height: 17px;
+  accent-color: var(--blue);
+  margin: 0;
+}
+.deskBids label b {
+  margin-left: auto;
+  font-size: 1.04rem;
+}
+.deskMessage b {
+  font-size: 1rem;
+  line-height: 1.45;
+  margin-top: 13px;
+}
+.deskMessage p {
+  margin-top: 10px;
+}
+.deskMessage svg,
+.deskSummary svg {
+  flex: none;
+}
+.deskDisclaimer {
+  margin-top: 13px;
+  text-align: center;
+}
+.deskTour .tourControls {
+  margin-top: 10px;
+}
+.deskReopen {
+  border: 1px solid #cfdaeb;
+  border-radius: 13px;
+  margin-top: 8px;
+}
+.deskSummary ol {
+  padding: 0;
+  list-style: none;
+  margin: 14px 0;
+}
+.deskSummary li {
+  align-items: flex-start;
+  line-height: 1.4;
+  font-size: 0.94rem;
+  margin: 10px 0;
+}
+.deskSummary li svg {
+  color: #196352;
+  width: 17px;
+  height: 17px;
+  margin-top: 2px;
+}
+.deskTour[data-state='followUp'] .deskSummary li:last-child svg {
+  color: var(--dark);
+}
+.deskSummary .deskOriginal {
+  border-top: 1px solid #dae4f1;
+  padding-top: 6px;
+}
+@media (max-width: 395px) {
+  .tourStages li {
+    font-size: 0.78rem;
+  }
+  .tourStages li > svg {
+    margin-right: 0;
+  }
+  .deskTop {
+    gap: 4px;
+  }
+  .deskNew,
+  .deskMessage,
+  .deskSummary {
+    padding: 12px;
+  }
+}
+.deskLang {
+  margin-left: auto;
+  color: #164baa;
+  border-radius: 10px;
+  border: 1px solid #bfd2ee;
+  padding: 6px 10px;
+  min-height: 36px;
+  background: white;
+}
+.deskOriginal {
+  padding-top: 5px;
+}
+.deskBids label {
+  line-height: 1.32;
+}
+@media (max-height: 690px) {
+  .deskMeta {
+    margin: 5px 0 9px;
+  }
+  .deskBids {
+    margin-top: 10px;
+  }
+  .deskBids label {
+    margin-top: 6px;
+    padding: 7px 10px;
+  }
+  .deskBids small {
+    margin-top: 1px;
+  }
+  .deskNew h3 {
+    margin: 7px 0 0;
+  }
+  .deskNew .deskOriginal {
+    margin-top: 3px;
+    padding-top: 2px;
+  }
+  .deskDisclaimer {
+    margin-top: 8px;
+  }
+  .deskTour .tourControls {
+    margin-top: 6px;
+  }
+  .deskTour .btn {
+    min-height: 45px;
+  }
+}

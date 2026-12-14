@@ -1,8 +1,10 @@
-import { useLayoutEffect, useRef, useState } from 'react'
+import { ManagerTour, useDeskTitle } from './ManagerTour'
+import { receiveSample, nextDemo } from './tourTicket'
+import { useLayoutEffect, useRef, useState, useReducer } from 'react'
 import {
   ArrowLeft,
   ArrowRight,
-  Camera,
+  Inbox,
   Check,
   ChevronRight,
   ClipboardList,
@@ -26,12 +28,22 @@ type Props = { close: () => void; photo: () => void; language: (lang: Lang) => v
 
 export function Welcome({ close, photo, language }: Props) {
   const { t, lang, brand, closeLabel } = useLocale()
-  const [step, setStep] = useState(0)
+  const [step, setStep] = useState(() =>
+    new URLSearchParams(location.search).get('demo') === 'manager' ? 3 : 0,
+  )
   const [sample, setSample] = useState(() => ({
     ...example('leak'),
     caseScope: 'US-CA' as const,
     residentRole: 'tenant' as const,
   }))
+  const [ticket, dispatch] = useReducer(nextDemo, null, () => receiveSample(sample, lang))
+  const deskTitle = useDeskTitle(ticket)
+  const submitSample = () => {
+    dispatch({ type: 'receive', ticket: receiveSample(sample, lang) })
+    setStep(3)
+  }
+  const stage =
+    step < 3 ? 0 : ticket.status === 'open' || (ticket.status === 'assigned' && !ticket.followUp) ? 1 : 2
   const dialog = useRef<HTMLDialogElement>(null)
   const heading = useRef<HTMLHeadingElement>(null)
   const guide = guideFor(sample.kind, lang)
@@ -45,9 +57,9 @@ export function Welcome({ close, photo, language }: Props) {
     rate: 104.08,
   })
   const stages = [
-    t('사진', 'Photo', '写真', '照片', 'Foto', 'Ảnh'),
-    t('대응 방법', 'Plan', '対応', '方案', 'Plan', 'Xử lý'),
-    t('수리 요청', 'Request', '依頼', '报修', 'Solicitud', 'Yêu cầu'),
+    t('세입자', 'Resident', '入居者', '住户', 'Residente', 'Cư dân'),
+    t('관리실', 'Manager', '管理会社', '物业', 'Gestor', 'Quản lý'),
+    t('처리 결과', 'Outcome', '結果', '结果', 'Resultado', 'Kết quả'),
   ]
   const title = [
     t(
@@ -74,6 +86,7 @@ export function Welcome({ close, photo, language }: Props) {
       'Mensaje para la administración',
       'Tin nhắn gửi ban quản lý',
     ),
+    deskTitle,
   ][step]
   useLayoutEffect(() => {
     const el = dialog.current!
@@ -88,7 +101,7 @@ export function Welcome({ close, photo, language }: Props) {
   useLayoutEffect(() => {
     heading.current?.focus({ preventScroll: true })
     dialog.current?.scrollTo(0, 0)
-  }, [step])
+  }, [step, ticket.status, ticket.followUp])
   return (
     <dialog
       className="introTour"
@@ -125,9 +138,9 @@ export function Welcome({ close, photo, language }: Props) {
         </div>
         <ol className="tourStages">
           {stages.map((name, i) => (
-            <li key={i} data-lit={i <= step} aria-current={i === step ? 'step' : undefined}>
+            <li key={i} data-lit={i <= stage} aria-current={i === stage ? 'step' : undefined}>
               {i !== 0 && <ChevronRight size={15} aria-hidden />}
-              <span>{step > i ? <Check size={14} /> : i + 1}</span>
+              <span>{stage > i ? <Check size={14} /> : i + 1}</span>
               {name}
             </li>
           ))}
@@ -139,12 +152,12 @@ export function Welcome({ close, photo, language }: Props) {
           <>
             <p>
               {t(
-                '예시 사진으로 AI가 안내하는 대처법과 지역별 예상 비용, 관리실에 보낼 문자를 확인해 보세요.',
-                'Try a sample photo to see the AI repair plan, local cost range and a message for management.',
-                'サンプル写真でAIの対応案、地域の費用目安、管理会社への依頼文を確認できます。',
-                '用示例照片体验 AI 处理建议、当地费用范围和物业报修消息。',
-                'Prueba una foto de ejemplo y descubre el plan de la IA, el coste local y el mensaje para administración.',
-                'Dùng ảnh mẫu để xem hướng dẫn của AI, chi phí địa phương và tin nhắn gửi ban quản lý.',
+                '세입자가 사진으로 누수를 신고하면 관리실에서 어떻게 업체를 배정하고 수리 결과를 확인하는지 체험해 보세요.',
+                'Report a leak as a resident. Then switch to the manager’s inbox, assign a team and follow up.',
+                '入居者として漏水を報告し、管理会社の画面で業者を手配して結果を確認できます。',
+                '以住户身份报告漏水，再切换到物业收件箱，指派维修团队并跟进结果。',
+                'Reporta una fuga como residente. Luego pasa al buzón de gestión, asigna un equipo y revisa el resultado.',
+                'Báo rò nước với tư cách cư dân, rồi chuyển sang ban quản lý để phân công và theo dõi kết quả.',
               )}
             </p>
             <div className="tourPhoto">
@@ -291,74 +304,106 @@ export function Welcome({ close, photo, language }: Props) {
                 <img src={sample.image} alt="" />
                 <div>
                   <b>{guide.name}</b>
-                  <small>San Jose, CA</small>
+                  <small>4B · San Jose, CA</small>
                 </div>
               </div>
               <p>{draft(sample, lang, 'US', false, false, plan.recipients[0])}</p>
             </section>
           </>
         )}
-        <div className="tourControls">
-          <button type="button" className="btn" onClick={() => (step === 2 ? photo() : setStep(step + 1))}>
-            {step === 2 ? <Camera size={19} /> : step === 1 ? <MessageSquareText size={19} /> : null}
-            {step === 0
-              ? t(
-                  '대응 방법 보기',
-                  'See the repair plan',
-                  '対応案を見る',
-                  '查看处理方案',
-                  'Ver el plan de reparación',
-                  'Xem hướng xử lý',
-                )
-              : step === 1
+        {step === 3 ? (
+          <ManagerTour
+            key={ticket.status + lang}
+            ticket={ticket}
+            dispatch={dispatch}
+            resident={() => setStep(2)}
+            restart={() => {
+              setSample({ ...sample, answer: 1 })
+              setStep(0)
+            }}
+            close={close}
+            photo={photo}
+          />
+        ) : (
+          <div className="tourControls">
+            <button
+              type="button"
+              className="btn"
+              onClick={() => (step === 2 ? submitSample() : setStep(step + 1))}
+            >
+              {step === 2 ? <Inbox size={19} /> : step === 1 ? <MessageSquareText size={19} /> : null}
+              {step === 0
                 ? t(
-                    '관리실 요청문 미리 보기',
-                    'Preview the repair request',
-                    '依頼文を確認',
-                    '预览报修消息',
-                    'Ver la solicitud',
-                    'Xem yêu cầu sửa chữa',
+                    '대응 방법 보기',
+                    'See the repair plan',
+                    '対応案を見る',
+                    '查看处理方案',
+                    'Ver el plan de reparación',
+                    'Xem hướng xử lý',
                   )
-                : t(
-                    '내 사진으로 시작하기',
-                    'Try my own photo',
-                    '自分の写真で試す',
-                    '用自己的照片试试',
-                    'Probar con mi foto',
-                    'Thử với ảnh của tôi',
+                : step === 1
+                  ? t(
+                      '관리실 요청문 미리 보기',
+                      'Preview the repair request',
+                      '依頼文を確認',
+                      '预览报修消息',
+                      'Ver la solicitud',
+                      'Xem yêu cầu sửa chữa',
+                    )
+                  : t(
+                      '모의 접수하고 관리실로 이동',
+                      'Submit demo & view inbox',
+                      'デモ送信して管理受付へ',
+                      '模拟提交并查看物业收件箱',
+                      'Simular envío y ver el buzón',
+                      'Gửi thử và mở hộp thư quản lý',
+                    )}
+              {step !== 2 && <ArrowRight size={19} />}
+            </button>
+            {step === 0 ? (
+              <>
+                <button type="button" className="deskShortcut" onClick={submitSample}>
+                  <Inbox size={17} />
+                  {t(
+                    '관리실 접수함부터 체험하기',
+                    'Start in the manager inbox',
+                    '管理会社の受付から体験',
+                    '从物业收件箱开始',
+                    'Empezar en el buzón de gestión',
+                    'Thử từ hộp thư ban quản lý',
                   )}
-            {step !== 2 && <ArrowRight size={19} />}
-          </button>
-          {step === 0 ? (
-            <small>
-              {t(
-                '가입이나 사진 업로드 없이 체험하세요.',
-                'No sign-up or upload needed.',
-                '登録・アップロード不要です。',
-                '无需注册或上传。',
-                'Sin registro ni carga de fotos.',
-                'Không cần đăng ký hay tải ảnh lên.',
-              )}
-            </small>
-          ) : (
-            <div>
-              <button onClick={() => setStep(step - 1)}>
-                <ArrowLeft size={15} />
-                {t('이전', 'Back', '戻る', '上一步', 'Atrás', 'Quay lại')}
-              </button>
-              <button onClick={close}>
-                {t(
-                  '홈 둘러보기',
-                  'Explore the app',
-                  'ホームを見る',
-                  '浏览主页',
-                  'Explorar la app',
-                  'Khám phá ứng dụng',
-                )}
-              </button>
-            </div>
-          )}
-        </div>
+                </button>
+                <small>
+                  {t(
+                    '가입이나 사진 업로드 없이 체험하세요.',
+                    'No sign-up or upload needed.',
+                    '登録・アップロード不要です。',
+                    '无需注册或上传。',
+                    'Sin registro ni carga de fotos.',
+                    'Không cần đăng ký hay tải ảnh lên.',
+                  )}
+                </small>
+              </>
+            ) : (
+              <div>
+                <button onClick={() => setStep(step - 1)}>
+                  <ArrowLeft size={15} />
+                  {t('이전', 'Back', '戻る', '上一步', 'Atrás', 'Quay lại')}
+                </button>
+                <button onClick={close}>
+                  {t(
+                    '홈 둘러보기',
+                    'Explore the app',
+                    'ホームを見る',
+                    '浏览主页',
+                    'Explorar la app',
+                    'Khám phá ứng dụng',
+                  )}
+                </button>
+              </div>
+            )}
+          </div>
+        )}
       </div>
     </dialog>
   )
