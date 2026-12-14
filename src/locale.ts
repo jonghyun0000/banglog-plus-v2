@@ -27,7 +27,7 @@ export function selectLanguage(...options: (string | null | undefined)[]): Lang 
   return 'en'
 }
 function storageKey(key: string) {
-  const home = ['rooms', 'country', 'region', 'regionCountry'].includes(key) && connectedHome()
+  const home = ['rooms', 'country', 'region', 'regionCountry', 'caseScope'].includes(key) && connectedHome()
   return 'banglog.v3.' + key + (home ? '.' + home.id : '')
 }
 export function getSetting(key: string) {

@@ -15,7 +15,7 @@ import {
 export type RecordOfCase = Citation & { topic: string; hash: string }
 export const library: Record<CaseScope, RecordOfCase[]> = { KR: korea, 'US-CA': [...california, ...recent] }
 const signals: Record<Specific, RegExp> = {
-  leak: /누수|누출된 물|물이 (?:새|스며)|방수(?:층|공사)|급수관|배관.*파열|\bleak(?:s|age|ing|ed)?\b|water (?:damage|intrusion|infiltration|penetration)|burst pipe/iu,
+  leak: /누수|누출된 물|물이 (?:새|스며)|방수(?:층|공사)|급수관|배관.*파열|\bleak(?:s|age|ing|ed)?\b|water (?:damage|intrusion|infiltration|penetration|seepage)|burst pipe/iu,
   drain: /배수|하수|오수|역류|하수관|배출관|sew(?:er|age)|drain(?:age|s|pipe)?\b|backflow/iu,
   mold: /곰팡이|결로|mou?ld\b|mildew/iu,
   noise: /소음|진동|noise|noisy|vibration|loud music/iu,
@@ -78,7 +78,7 @@ export function searchCases(q: CaseQuery): CaseResult {
           c.excerpt,
         )
       const nonHome =
-        /가구전시장|백화점|상가건물|점포|물류센터|고속도로|철도|commercial building|office building|parking garage/iu.test(
+        /가구전시장|공장|백화점|상가건물|점포|물류센터|고속도로|철도|commercial building|office building|parking garage/iu.test(
           c.excerpt,
         )
       const close =
@@ -99,6 +99,14 @@ export function searchCases(q: CaseQuery): CaseResult {
           /층간소음으로 인한|층간소음 문제로 분쟁|neighbor.{0,20}noise/iu.test(c.excerpt)) ||
         (specific === 'drain' && /하수도 배관|하수배관|sewer pipe|sewage|sewer line/iu.test(c.excerpt))
       const priority =
+        (specific === 'deposit' &&
+        /원상복구비|원상회복비|repair costs|itemized|written accounting/i.test(c.excerpt)
+          ? 12
+          : 0) +
+        (specific === 'leak' && /upstairs apartment/i.test(c.excerpt) ? 7 : 0) +
+        (specific === 'repair' && /사소한|소규모의 수선/i.test(c.excerpt) ? 7 : 0) +
+        (specific === 'deposit' && /공제|원상복구비|deduct|accounting|retained/i.test(c.excerpt) ? 12 : 0) +
+        (specific === 'repair' && /사소한|수선의무의 범위|habitability/i.test(c.excerpt) ? 7 : 0) +
         (residentialMatch ? 4 : 0) +
         (specific === 'drain' && /sewage backups? into|하수도 배관/iu.test(c.excerpt) ? 5 : 0) +
         10 * facts.filter((f) => tags.includes(f)).length +

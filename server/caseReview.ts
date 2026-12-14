@@ -2,11 +2,37 @@ import type { IncomingMessage, ServerResponse } from 'node:http'
 import OpenAI from 'openai'
 import { zodTextFormat } from 'openai/helpers/zod'
 import { z } from 'zod'
-import { byIssue, features, issues, scopes, specifics, type CaseResult } from '../src/caseQuery.js'
+import {
+  byIssue,
+  features,
+  issues,
+  scopes,
+  specifics,
+  topics,
+  type GuideTopic,
+  type CaseResult,
+} from '../src/caseQuery.js'
 import { inventory, matchesSignal, searchCases } from './caseLibrary.js'
 import { astraModel as model } from './model.js'
 import { reserve } from './store.js'
 
+// Public, fixed-topic requests cannot include report facts or a caller-supplied excerpt.
+const topic = z.enum(Object.keys(topics) as [GuideTopic, ...GuideTopic[]])
+const guideFields = { jurisdiction: z.enum(scopes), guide: topic }
+const guideSchema = z.union([
+  z.object({ ...guideFields, publicGuide: z.literal(true) }).strict(),
+  z
+    .object({
+      ...guideFields,
+      review: z.literal(true),
+      consent: z.literal(true),
+      facts: z
+        .array(z.enum(features))
+        .max(5)
+        .refine((tags) => new Set(tags).size === tags.length),
+    })
+    .strict(),
+])
 const schema = z
   .object({
     jurisdiction: z.enum(scopes),
@@ -56,9 +82,27 @@ export function validatedReview(data: CaseResult, raw: unknown): CaseResult['rev
   return { id: source.id, quote, check, model }
 }
 
+// Symptom keywords alone are too broad for unsolicited recommendations.
+function relevantGuide(topic: GuideTopic, data: CaseResult, review: CaseResult['review']) {
+  if (!review) return null
+  const text = data.cases.find((c) => c.id === review.id)?.excerpt ?? ''
+  if (/공장|백화점|상가건물|가구전시장|commercial building|office building|flooded street/i.test(text))
+    return null
+  if (topic === 'drain' && !/막히|막힘|역류|폐색|back[ -]?ups?|clog|blockage|blocked|overflow/i.test(text))
+    return null
+  if (
+    topic === 'deposit' &&
+    !/공제|차감|원상복구비|원상회복비|accounting|deduct|withh[oe]ld|retained/i.test(text)
+  )
+    return null
+  if (topic === 'finish' && /곰팡이|mold|mould|침수/i.test(text)) return null
+  return review
+}
+
 export function createCaseHandler(
   options: { apiKey?: string; transport?: typeof fetch; quota?: () => Promise<boolean> } = {},
 ) {
+  const guides = new Map<string, { until: number; result: CaseResult }>()
   let inFlight = 0
   const calls: number[] = []
   return async (req: IncomingMessage, res: ServerResponse) => {
@@ -92,10 +136,21 @@ export function createCaseHandler(
     } catch {
       return reply(400)
     }
-    const parsed = schema.safeParse(body)
-    if (!parsed.success) return reply(400)
-    const data = searchCases(parsed.data)
-    if (!parsed.data.review || !data.cases.length) return reply(200, data)
+    const guide = guideSchema.safeParse(body).data
+    const parsed = schema.safeParse(body).data
+    if (!guide && !parsed) return reply(400)
+    const data = guide
+      ? searchCases({
+          jurisdiction: guide.jurisdiction,
+          issue: topics[guide.guide][0],
+          specific: topics[guide.guide][1],
+          facts: 'facts' in guide ? guide.facts : [],
+        })
+      : searchCases(parsed!)
+    if ((!guide && !parsed?.review) || !data.cases.length) return reply(200, data)
+    const cacheKey = guide && JSON.stringify(guide)
+    const hit = cacheKey && guides.get(cacheKey)
+    if (hit && hit.until > Date.now()) return reply(200, hit.result)
     const apiKey = (options.apiKey ?? process.env.OPENAI_API_KEY)?.trim()
     if (!apiKey) return reply(503)
     const now = Date.now()
@@ -121,8 +176,17 @@ export function createCaseHandler(
           model,
           store: false,
           max_output_tokens: 1000,
-          instructions,
+          instructions: guide
+            ? instructions +
+              '\n' +
+              [
+                'Choose evidence for one practical next step. Prefer a concrete residential fact over abstract doctrine. Choose records to document damage, inspection or costs, timeline to establish notice or recurrence, or scope to clarify who manages a part and the extent of repair.',
+                'For deposit, require a deduction or withheld deposit. For drain, require blockage, slow drainage or backup rather than an unrelated accident. For finish, consider a general rule about minor vs major repairs but do not equate dry surface damage to dampness or mold. For other, compare general maintenance principles only.',
+                'The quote must convey the point to check, not a ruling about this user. If no relevant excerpt supports a useful check, return none.',
+              ].join(' ')
+            : instructions,
           input: JSON.stringify({
+            ...(guide && { topic: guide.guide }),
             jurisdiction: data.jurisdiction,
             issue: data.issue,
             specific: data.specific,
@@ -133,10 +197,15 @@ export function createCaseHandler(
         },
         { signal: controller.signal },
       )
-      return reply(200, {
-        ...data,
-        review: response.status === 'completed' ? validatedReview(data, response.output_parsed) : null,
-      })
+      if (response.status !== 'completed') return reply(502)
+      const verified = validatedReview(data, response.output_parsed)
+      const review = guide ? relevantGuide(guide.guide, data, verified) : verified
+      const result = { ...data, review }
+      if (cacheKey && review) {
+        if (guides.size >= 128) guides.delete(guides.keys().next().value!)
+        guides.set(cacheKey, { result, until: Date.now() + 3600000 })
+      }
+      return reply(200, result)
     } catch {
       return reply(502)
     } finally {

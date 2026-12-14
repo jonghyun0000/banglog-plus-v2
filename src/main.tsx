@@ -78,9 +78,17 @@ import { asset, standalone } from './standalone'
 
 type Page = 'home' | 'gallery' | 'records' | 'nearby' | 'report' | 'house' | 'admin' | 'work' | 'connect'
 const pageIds = ['home', 'gallery', 'nearby', 'records', 'house'] as const
+function forCurrentHome(e: Entry): Entry {
+  if (e.caseScope || e.done) return e
+  const place = getSetting('caseScope')
+  const country = getCountry()
+  if ((place === 'KR' && !country) || (place === 'US-CA' && (!country || country === 'US')))
+    return { ...e, caseScope: place }
+  return e
+}
 function linkedExample() {
   const kind = pictures.find((k) => '#' + k === location.hash)
-  return kind ? example(kind) : undefined
+  return kind ? forCurrentHome(example(kind)) : undefined
 }
 const path = (): Page => {
   const hash = location.hash.slice(1)
@@ -247,7 +255,7 @@ function App() {
   }
   function open(e: Entry) {
     const area = e.source === 'example' || e.run?.sample ? undefined : guessArea(e.note, lang)
-    setReport(!e.room && area ? { ...e, room: area } : e)
+    setReport(forCurrentHome(!e.room && area ? { ...e, room: area } : e))
     navigate('report', e.source === 'example' && page !== 'records' ? e.kind : 'report')
   }
   function updateRegion(value: string, areaCountry = country) {
@@ -403,7 +411,7 @@ function App() {
           ...entry(d.kind, 'photo', note),
           diagnosis: d,
           image,
-          run: { model, prediction, ms: Math.round(performance.now() - start), sample },
+          run: { model, prediction, caseConsent: true, ms: Math.round(performance.now() - start), sample },
         })
       } else {
         const { advice, model, prediction } = await http<{
@@ -415,7 +423,7 @@ function App() {
         open({
           ...entry(advice.kind, 'advice', note),
           advice,
-          run: { model, prediction, ms: Math.round(performance.now() - start) },
+          run: { model, prediction, caseConsent: true, ms: Math.round(performance.now() - start) },
         })
       }
     } catch (err) {
@@ -542,6 +550,10 @@ function App() {
           close={close}
           apply={(id, next, district) => {
             setLang(id)
+            if (country !== next) {
+              setSetting('caseScope', '')
+              setReport((s) => (s ? { ...s, caseScope: undefined } : s))
+            }
             setCountry(next)
             updateRegion(next === country && next !== 'KR' ? region : district, next)
             if (!setSetting('lang', id) || !setSetting('country', next)) setToast(recordError)
@@ -712,12 +724,17 @@ function App() {
                 leave={() => navigate(back)}
                 leaveLabel={pages[back as keyof typeof pages] || pages.home}
                 chooseKorea={() => {
+                  setSetting('caseScope', '')
                   setCountry('KR')
                   updateRegion('', 'KR')
                   if (!setSetting('country', 'KR')) setToast(recordError)
                 }}
                 e={report}
-                change={(patch) => setReport((s) => (s ? { ...s, ...patch } : s))}
+                change={(patch) => {
+                  if ('caseScope' in patch && !setSetting('caseScope', patch.caseScope ?? ''))
+                    setToast(recordError)
+                  setReport((s) => (s ? { ...s, ...patch } : s))
+                }}
                 history={saved}
                 save={() => setModal('save')}
                 region={region}
@@ -971,12 +988,12 @@ function App() {
                       />
                       <span>
                         {t(
-                          '선택한 사진과 입력한 내용을 OpenAI로 보내 분석하는 데 동의해요.',
-                          'I agree to send my input and any selected photos to OpenAI for analysis.',
-                          '入力内容と選択した写真を分析のためOpenAIへ送信することに同意します。',
-                          '我同意将输入内容及所选照片发送给 OpenAI 进行分析。',
-                          'Acepto enviar el texto y las fotos seleccionadas a OpenAI para su análisis.',
-                          'Tôi đồng ý gửi nội dung và ảnh đã chọn tới OpenAI để phân tích.',
+                          '사진과 설명을 OpenAI로 보내고, 지역이 확인되면 증상 분류와 판례 발췌도 자동 비교하는 데 동의해요.',
+                          'I agree to OpenAI analyzing my input and photos, then comparing symptom tags with case excerpts when the location is known.',
+                          '写真と説明をOpenAIで分析し、地域確認後に症状の分類と判例の抜粋を自動照合することに同意します。',
+                          '我同意由 OpenAI 分析照片和说明，并在确认地区后自动比对症状标签和判例摘录。',
+                          'Acepto que OpenAI analice el texto y las fotos y, al confirmar la región, compare automáticamente las etiquetas de síntomas con extractos de sentencias.',
+                          'Tôi đồng ý để OpenAI phân tích ảnh và mô tả, rồi tự đối chiếu nhãn triệu chứng với trích đoạn bản án khi biết khu vực.',
                         )}
                         <small>
                           {t(

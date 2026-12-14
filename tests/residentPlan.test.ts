@@ -1,3 +1,4 @@
+import { guideRequest } from '../src/resultGuide'
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { createElement as h } from 'react'
@@ -198,4 +199,32 @@ test('Only bounded reported area and time are included in drafts, with the chose
   assert.match(room, /침실/)
   assert.doesNotMatch(room, /거실/)
   assert.match(draft(example('leak'), 'ko', 'KR', false, false, 'office'), /점검서/)
+})
+
+test('ready reports surface the next action and request AI case comparison without resending notes', () => {
+  const e = { ...example('leak'), note: '윗집 천장 누수, 전화번호 12345', image: 'test-photo' }
+  assert.equal(guideRequest(e, ''), null)
+  assert.equal(guideRequest(e, 'US'), null)
+  assert.equal(guideRequest(e, 'JP'), null)
+  assert.deepEqual(guideRequest(e, 'KR'), { jurisdiction: 'KR', guide: 'leak', publicGuide: true })
+  const allowed = { ...e, source: 'photo' as const, run: { ms: 20, model: 'test', caseConsent: true } }
+  const q = guideRequest(allowed, 'KR')
+  assert.deepEqual(q, {
+    jurisdiction: 'KR',
+    guide: 'leak',
+    review: true,
+    consent: true,
+    facts: ['ceiling', 'upstairs'],
+  })
+  assert.doesNotMatch(JSON.stringify(q), /12345|test-photo|누수/)
+  assert.equal(guideRequest({ ...allowed, caseScope: 'US-CA' }, 'US')?.jurisdiction, 'US-CA')
+  assert.equal(guideRequest({ ...allowed, done: true }, 'KR'), null)
+  assert.equal(guideRequest(example('wallpaper'), 'KR')?.guide, 'finish')
+  assert.equal(guideRequest({ ...example('wallpaper'), answer: 1 }, 'KR')?.guide, 'leak')
+  for (const lang of langs) {
+    const html = report(allowed, 'KR', lang)
+    assert.ok(html.includes('class="guideMatch"'))
+    assert.ok(html.indexOf('class="guideActions') < html.indexOf('class="residentGuide'))
+    assert.doesNotMatch(report({ ...allowed, answer: 2 }, 'KR', lang), /guideActions|guideMatch/)
+  }
 })

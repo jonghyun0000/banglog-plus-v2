@@ -219,3 +219,60 @@ test('Safety classification stays separate and grounding depends on explicit jur
   assert.equal(risk.references, undefined)
   assert.equal(sends, 3)
 })
+
+test('automatic guide sends only permitted facts, validates quotes, and reuses identical results', async (t) => {
+  let calls = 0
+  const api = await endpoint(
+    t,
+    createCaseHandler({
+      apiKey: 'fixture',
+      quota: async () => true,
+      transport: async (_url, init) => {
+        const input = JSON.parse(JSON.parse(String(init?.body)).input)
+        assert.deepEqual(input.facts, calls === 0 ? [] : ['ceiling'])
+        assert.doesNotMatch(JSON.stringify(input), /https?:|image_url|residentRole|메모/)
+        calls++
+        return response({ choice: '1', quote: input.evidence[0].excerpt.slice(0, 100), check: 'scope' })
+      },
+    }),
+  )
+  const base = { guide: 'leak', jurisdiction: 'KR' }
+  const generic = { ...base, publicGuide: true }
+  for (const patch of [
+    { facts: ['ceiling'] },
+    { note: '메모' },
+    { image: 'raw' },
+    { consent: false },
+    { review: true },
+    { offset: 3 },
+    { guide: 'invalid' },
+  ])
+    assert.equal((await api({ ...generic, ...patch })).status, 400)
+  assert.equal((await api({ ...base, facts: ['ceiling'], review: true })).status, 400)
+  assert.equal(calls, 0)
+  for (const body of [generic, generic, { ...base, review: true, consent: true, facts: ['ceiling'] }]) {
+    const res = await api(body)
+    assert.equal(res.status, 200)
+    const r = await res.json()
+    assert.equal(r.review.id, 'kr-242117')
+    assert.equal(r.review.check, 'scope')
+    assert.ok(r.cases[0].excerpt.includes(r.review.quote))
+  }
+  assert.equal(calls, 2)
+})
+
+test('a verified mention of a sewer is insufficient to justify advice about a blocked drain', async (t) => {
+  const api = await endpoint(
+    t,
+    createCaseHandler({
+      apiKey: 'fixture',
+      quota: async () => true,
+      transport: async (_url, init) => {
+        const input = JSON.parse(JSON.parse(String(init?.body)).input)
+        return response({ choice: '1', quote: input.evidence[0].excerpt.slice(0, 55), check: 'records' })
+      },
+    }),
+  )
+  const res = await api({ jurisdiction: 'KR', guide: 'drain', publicGuide: true })
+  assert.equal((await res.json()).review, null)
+})

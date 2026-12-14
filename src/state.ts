@@ -11,7 +11,14 @@ export type Entry = {
   afterPhoto?: string
   source: 'example' | 'manual' | 'photo' | 'advice'
   initialPrediction?: { kind: Kind; model: string; proof: string }
-  run?: { prediction?: string; model: string; ms: number; recorded?: boolean; sample?: boolean }
+  run?: {
+    prediction?: string
+    model: string
+    ms: number
+    recorded?: boolean
+    sample?: boolean
+    caseConsent?: boolean
+  }
   diagnosis?: Diagnosis
   advice?: Advice
   answer: number

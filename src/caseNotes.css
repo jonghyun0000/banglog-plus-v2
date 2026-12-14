@@ -43,16 +43,14 @@
   min-height: 44px;
   text-align: left;
 }
-.lawScope button,
-.lawNotes .lawAsk {
+.lawScope button {
   border: 1px solid #c9d8f5;
   background: #fff;
   border-radius: 12px;
   flex: 1;
   padding: 8px 12px;
 }
-.lawScope button[aria-pressed='true'],
-.lawNotes .lawAsk {
+.lawScope button[aria-pressed='true'] {
   background: #eaf1ff;
 }
 .lawNotes p,
@@ -99,15 +97,6 @@
   margin: 10px 0;
   word-break: normal;
 }
-.lawAdvice {
-  border-radius: 12px;
-  background: #edf4ff;
-  padding: 14px;
-}
-.lawAdvice strong {
-  color: #154ba2;
-}
-
 .lawPager {
   display: flex;
   align-items: center;
@@ -121,4 +110,94 @@
 }
 .lawSource b + small {
   margin-top: 4px;
+}
+
+.guideActions {
+  display: flex;
+  gap: 8px;
+  margin-top: 14px;
+  flex-wrap: wrap;
+}
+.guideActions .btn {
+  min-height: 46px;
+  padding: 9px 12px;
+  flex: 1 1 130px;
+  white-space: normal;
+  font-size: 0.95rem;
+  line-height: 1.35;
+}
+.guideActions svg,
+.guideSource svg {
+  flex-shrink: 0;
+}
+.guideMatch {
+  display: grid;
+  gap: 8px;
+  grid-template-columns: minmax(0, 1fr);
+  margin-top: 16px;
+  padding-top: 14px;
+  border-top: 1px solid #cdddf4;
+  font-size: 0.92rem;
+  color: #1b375c;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.guideMatch .lawScope button {
+  min-height: 44px;
+  font-weight: 640;
+  color: #174fae;
+  font-size: inherit;
+}
+.guideSource {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  color: #174fae;
+}
+.guideMatch a,
+.guideRetry {
+  color: #124da9;
+  font-weight: 640;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.guideMatch a svg {
+  vertical-align: middle;
+}
+.guideRetry {
+  margin-inline-start: 8px;
+  font-size: inherit;
+}
+.report .guideMatch p {
+  font-size: inherit;
+  line-height: 1.55;
+  margin: 0;
+  color: inherit;
+}
+.guideMatch summary,
+.guideMatch small,
+.guideLoading {
+  font-size: 0.85rem;
+  color: #405b7b;
+}
+.guideMatch summary {
+  cursor: pointer;
+  font-weight: 600;
+  padding: 5px 0;
+}
+.guideMatch blockquote {
+  border-inline-start: 3px solid #afc9f5;
+  margin: 8px 0;
+  padding-inline-start: 12px;
+}
+.guideProof {
+  font-size: 0.9rem;
+}
+.guideRegion {
+  justify-self: start;
+  font-size: 0.85rem;
+  padding: 4px 0;
+  color: #174fae;
+  font-weight: 600;
 }

@@ -172,3 +172,16 @@ export function caseForReadout(
   const selected = suggestCase(answer.kind, note, 'topic' in answer ? answer.topic : undefined)
   return selected ? { jurisdiction, ...selected } : null
 }
+
+export const topics = {
+  leak: ['water', 'leak'],
+  drain: ['water', 'drain'],
+  mold: ['repair', 'mold'],
+  noise: ['nuisance', 'noise'],
+  deposit: ['deposit', 'deposit'],
+  defect: ['defects', 'defect'],
+  shared: ['hoa', 'common'],
+  finish: ['repair', 'repair'],
+  other: ['repair', 'repair'],
+} as const satisfies Record<import('./residentPlan').Situation | 'shared', readonly [Issue, Specific]>
+export type GuideTopic = keyof typeof topics

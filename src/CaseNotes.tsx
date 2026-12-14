@@ -6,7 +6,7 @@ import { http, type Entry } from './state'
 import { regionFor } from './residentPlan'
 import { getTrade } from './guide'
 
-function useCaseLabels() {
+export function useCaseLabels() {
   const { t } = useLocale()
   const topics: Record<Issue, string> = {
     water: t(
@@ -134,24 +134,19 @@ function Matches({ query }: { query: CaseQuery }) {
 }
 function CasePage({ query, go }: { query: CaseQuery; go: (n: number) => void }) {
   const { t, retryLabel } = useLocale()
-  const labels = useCaseLabels()
   const [result, setResult] = useState<CaseResult>()
   const [error, setError] = useState(false)
   const [busy, setBusy] = useState(false)
   const run = useRef<AbortController | null>(null)
   const { jurisdiction, offset = 0 } = query
-  async function load(review = false) {
+  async function load() {
     run.current?.abort()
     const current = new AbortController()
     run.current = current
     setError(false)
     setBusy(true)
     try {
-      const body = await http<CaseResult>(
-        'cases',
-        { ...query, ...(review ? { review: true, consent: true } : {}) },
-        current.signal,
-      )
+      const body = await http<CaseResult>('cases', query, current.signal)
       if (!current.signal.aborted) setResult(body)
     } catch {
       if (!current.signal.aborted) setError(true)
@@ -163,8 +158,6 @@ function CasePage({ query, go }: { query: CaseQuery; go: (n: number) => void }) 
     void load()
     return () => run.current?.abort()
   }, [])
-  const reviewed = result?.review
-  const best = reviewed && result?.cases.find((c) => c.id === reviewed.id)
   return (
     <div className="lawResult" aria-live="polite" aria-busy={busy}>
       {busy && (
@@ -189,7 +182,7 @@ function CasePage({ query, go }: { query: CaseQuery; go: (n: number) => void }) 
             'Verifica tu conexión o límite de uso.',
             'Kiểm tra kết nối hoặc giới hạn sử dụng.',
           )}{' '}
-          <button type="button" onClick={() => load(!!result)}>
+          <button type="button" onClick={() => load()}>
             {retryLabel}
           </button>
         </p>
@@ -218,35 +211,6 @@ function CasePage({ query, go }: { query: CaseQuery; go: (n: number) => void }) 
                 'Có cả vụ việc cũ về mặt bằng kinh doanh và lời trình bày của các bên. Hãy kiểm tra luật hiện hành, quy định địa phương và hợp đồng.',
               )}
             </p>
-            {best && reviewed && (
-              <div className="lawAdvice">
-                <strong>
-                  {t(
-                    'AI가 찾은 공통점',
-                    'AI-selected passage',
-                    'AIが選んだ箇所',
-                    'AI 选取的片段',
-                    'Pasaje elegido por IA',
-                    'Đoạn do AI chọn',
-                  )}{' '}
-                  · {best.number}
-                </strong>
-                <blockquote lang={jurisdiction === 'KR' ? 'ko' : 'en'}>{reviewed.quote}</blockquote>
-                <p>{labels[reviewed.check]}</p>
-              </div>
-            )}
-            {reviewed === null && (
-              <p>
-                {t(
-                  'AI가 인용할 만한 공통점을 확인하지 못했어요.',
-                  'AI found no verifiable matching passage.',
-                  'AIが該当箇所を確認できませんでした。',
-                  'AI 未确认可引用的匹配片段。',
-                  'La IA no pudo verificar una coincidencia.',
-                  'AI không xác định được đoạn phù hợp.',
-                )}
-              </p>
-            )}
             {result.cases.map((c) => (
               <details key={c.id} className="lawSource">
                 <summary>
@@ -297,30 +261,6 @@ function CasePage({ query, go }: { query: CaseQuery; go: (n: number) => void }) 
                   {t('다음', 'Next', '次へ', '下一页', 'Siguiente', 'Tiếp')}
                 </button>
               </div>
-            )}
-            {reviewed === undefined && !busy && !error && (
-              <>
-                <p>
-                  {t(
-                    '증상·쟁점 분류와 판례 발췌만 OpenAI로 보내요. 사진과 메모는 보내지 않아요.',
-                    'Only symptom and issue tags and case excerpts go to OpenAI. Photos and notes stay out.',
-                    '論点と裁判例の抜粋のみをOpenAIに送ります。',
-                    '仅将争议类型和案例摘录发送至 OpenAI。',
-                    'Solo se envían el tema y los extractos a OpenAI.',
-                    'Chỉ gửi chủ đề và trích đoạn cho OpenAI.',
-                  )}
-                </p>
-                <button className="lawAsk" type="button" onClick={() => load(true)}>
-                  {t(
-                    '동의하고 AI로 공통점 찾기',
-                    'Agree and compare with AI',
-                    '同意してAIで比較',
-                    '同意并用 AI 比较',
-                    'Aceptar y comparar con IA',
-                    'Đồng ý và so sánh bằng AI',
-                  )}
-                </button>
-              </>
             )}
           </>
         ))}

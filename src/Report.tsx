@@ -1,3 +1,4 @@
+import { NextAction } from './NextAction'
 import { ResidentGuide } from './ResidentGuide'
 import { residentIssue, type Recipient } from './residentPlan'
 import { isTailored } from './draft'
@@ -448,6 +449,41 @@ export function Report({
       </small>
     </>
   )
+  const actions = [
+    ...(canFile
+      ? [
+          {
+            step: 'office' as const,
+            label: t('관리실', 'Manager', '管理室', '物业', 'Gestión', 'Quản lý'),
+            Icon: Building2,
+          },
+        ]
+      : []),
+    ...(!contactOnly && !tailored ? [{ step: 'costs' as const, label: costs, Icon: Calculator }] : []),
+    { step: 'request' as const, label: request, Icon: MessageSquareText },
+    ...(!contactOnly ? [{ step: 'nearby' as const, label: providers, Icon: MapPin }] : []),
+  ]
+  const questionView = canChoose && !ready
+  const openCosts = () => go('details', true)
+  const showCosts = screen === 'costs' || screen === 'details'
+  const requestVisible =
+    screen === 'request' || (contactOnly && !canFile) || (screen === 'office' && !canFile)
+  const [requestId, setRequestId] = useState(0)
+  const scenario = [e.id, kind, answer, e.residentRole, e.repairCause].join('/')
+  const [destination, route] = useState<{ key: string; to: Recipient }>()
+  const switchToMessage = () => sendTo('provider')
+  const sendTo = (to: Recipient) => {
+    route({ key: scenario, to })
+    setRequestId((id) => id + 1)
+    go('request', true)
+  }
+
+  const showGuidance =
+    actionable &&
+    e.advice?.trade !== '통신사 고객센터' &&
+    e.advice?.topic !== 'internet' &&
+    e.advice?.topic !== 'unrelated' &&
+    e.advice?.topic !== 'out_of_scope'
   const instructionsView = actionable && (
     <section className="planSteps" data-brief={concise} aria-labelledby="plan-heading">
       <div className="stepHeading">
@@ -478,37 +514,9 @@ export function Report({
           </li>
         ))}
       </ol>
+      {showGuidance && !e.done && <NextAction e={e} change={change} contact={sendTo} />}
     </section>
   )
-  const actions = [
-    ...(canFile
-      ? [
-          {
-            step: 'office' as const,
-            label: t('관리실', 'Manager', '管理室', '物业', 'Gestión', 'Quản lý'),
-            Icon: Building2,
-          },
-        ]
-      : []),
-    ...(!contactOnly && !tailored ? [{ step: 'costs' as const, label: costs, Icon: Calculator }] : []),
-    { step: 'request' as const, label: request, Icon: MessageSquareText },
-    ...(!contactOnly ? [{ step: 'nearby' as const, label: providers, Icon: MapPin }] : []),
-  ]
-  const questionView = canChoose && !ready
-  const openCosts = () => go('details', true)
-  const showCosts = screen === 'costs' || screen === 'details'
-  const requestVisible =
-    screen === 'request' || (contactOnly && !canFile) || (screen === 'office' && !canFile)
-  const [requestId, setRequestId] = useState(0)
-  const scenario = [e.id, kind, answer, e.residentRole, e.repairCause].join('/')
-  const [destination, route] = useState<{ key: string; to: Recipient }>()
-  const switchToMessage = () => sendTo('provider')
-  const sendTo = (to: Recipient) => {
-    route({ key: scenario, to })
-    setRequestId((id) => id + 1)
-    go('request', true)
-  }
-
   return (
     <div className="report easyResult" data-danger={danger} data-actionable={actionable}>
       <div className="resultBar noPrint">
@@ -675,13 +683,9 @@ export function Report({
 
           {waiting && correct}
           {instructionsView}
-          {actionable &&
-            e.advice?.trade !== '통신사 고객센터' &&
-            e.advice?.topic !== 'internet' &&
-            e.advice?.topic !== 'unrelated' &&
-            e.advice?.topic !== 'out_of_scope' && (
-              <ResidentGuide key={[e.id, kind, answer].join('/')} e={e} change={change} contact={sendTo} />
-            )}
+          {showGuidance && (
+            <ResidentGuide key={[e.id, kind, answer].join('/')} e={e} change={change} contact={sendTo} />
+          )}
 
           {actionable && !trial && (
             <>

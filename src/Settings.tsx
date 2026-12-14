@@ -194,6 +194,16 @@ export function Privacy({ close }: { close: () => void }) {
         </p>
         <p>
           {t(
+            '집이 있는 지역이 확인되면 AI가 관련 판례를 자동으로 비교해요. 새 분석에 동의하면 증상 분류와 판례 발췌만 대조하고 사진·메모는 다시 보내지 않아요. 예시와 직접 선택한 증상, 이전 기록은 공개 주제별 판례만 사용해요.',
+            'When the property location is known, AI compares cases automatically. With consent, only symptom tags and case excerpts are compared. Photos and notes are never resent. Examples, manual checks and older reports use public topic guides.',
+            '地域確認後、AIが関連判例を自動照合します。同意後も症状の分類と判例抜粋だけを使い、写真や説明は再送しません。例・手動確認・以前の記録では公開資料のみを使います。',
+            '确认地区后，AI 会自动比对判例。经同意仅比对症状标签和判例摘录，不会再次发送照片和描述。示例、手动选择和旧记录仅用公开主题资料。',
+            'La IA compara casos al confirmar la región. Con permiso, solo compara etiquetas y extractos. No reenvía fotos ni texto. Para ejemplos, revisiones manuales e informes antiguos usa guías públicas.',
+            'Khi biết khu vực, AI tự đối chiếu vụ việc. Sau khi bạn đồng ý, chỉ nhãn triệu chứng và trích đoạn được so sánh. Không gửi lại ảnh hoặc ghi chú. Ví dụ, kiểm tra thủ công và hồ sơ cũ dùng tài liệu công khai.',
+          )}
+        </p>
+        <p>
+          {t(
             '예시 사진은 AI로 만들었어요. 원인과 작업 범위는 현장 확인이 필요해요.',
             'Examples use AI-generated images. Confirm causes and scope on site.',
             '事例の写真はAI生成です。原因と工事範囲は現場で確認してください。',
