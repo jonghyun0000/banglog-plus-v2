@@ -582,6 +582,7 @@ export function ConnectionPage({ onConnected }: Linked) {
     )
   return (
     <section className="homeConnect qrStack panel">
+      {key.includes('~') && <small className="wBanner">{words.betaHint}</small>}
       {!profile && !inbox && <p role="status">•••</p>}
       {inbox && (
         <>
@@ -759,7 +760,8 @@ function Request({ e, current, onSent }: OfficeProps & { current: Connection }) 
               )}
             </summary>
             <small>
-              {profile.city} · {guideFor(kind, lang).name} · {words.shareHint}
+              {profile.city} · {guideFor(kind, lang).name} ·{' '}
+              {key.includes('~') ? words.betaHint : words.shareHint}
             </small>
             <textarea
               aria-label={t('접수 내용', 'Report', '報告内容', '报修内容', 'Solicitud', 'Nội dung')}
@@ -780,6 +782,7 @@ function Request({ e, current, onSent }: OfficeProps & { current: Connection }) 
               )}
             </label>
           </details>
+          {key.includes('~') && <small className="wBanner">{words.betaHint}</small>}
           <small>
             {t(
               '호실과 증상을 관리실에 보내고 이 기기에 접수 기록을 저장해요. 사진과 원본 메모는 제외해요.',

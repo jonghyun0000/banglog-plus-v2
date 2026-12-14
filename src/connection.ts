@@ -29,7 +29,7 @@ export type Inbox = {
 }
 export type Connection = { profile: Profile; key: string }
 export const connectionStorageKey = 'banglog.v3.connection'
-const keyPattern = /^[\w-]{43}$/
+const keyPattern = /^[\w-]{43}(?:~[\w-]{22})?$/
 export function connection(): Connection | undefined {
   try {
     const c = JSON.parse(localStorage.getItem(connectionStorageKey) || 'null') as Connection | null
@@ -45,13 +45,13 @@ export function parseHomeLink(value: string, origin: string) {
   try {
     const url = new URL(value.trim())
     if (url.origin !== origin || url.pathname !== '/' || url.search || url.username || url.password) return
-    return /^#connect\/([\w-]{43})$/.exec(url.hash)?.[1]
+    return /^#connect\/([\w-]{43}(?:~[\w-]{22})?)$/.exec(url.hash)?.[1]
   } catch {
     /* user can paste a corrected link */
   }
 }
 export function parseAccess(hash: string) {
-  const match = /^#(desk|connect)\/([\w-]{43})$/.exec(hash)
+  const match = /^#(desk|connect)\/([\w-]{43}(?:~[\w-]{22})?)$/.exec(hash)
   return match ? { manager: match[1] === 'desk', key: match[2] } : null
 }
 export function localReceipt(raw: string, entryId: string): Access | undefined {

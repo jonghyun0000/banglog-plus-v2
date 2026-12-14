@@ -4,7 +4,8 @@ import { z } from 'zod'
 import { currencyFor } from '../src/countries.js'
 import type { Office, Profile, Inbox, OfficeListing } from '../src/connection.js'
 import type { Access, Role, Ticket } from '../src/workModel.js'
-import { equals, mac, Limit, reserve, state } from './store.js'
+import type { Workspace } from './workspace.js'
+import { equals, mac, Limit, reserve } from './store.js'
 
 // All mutations use the same encrypted, revision-checked snapshot as work tickets.
 // Unit names and request nonces live outside Ticket to keep them out of vendor views.
@@ -13,7 +14,7 @@ type Unit = Omit<Profile, 'building' | 'country' | 'city'> & { officeId: string 
 type Receipt = { officeId: string; unit: string; ticketId: string; signature: string }
 type Data = { tickets: Ticket[]; properties?: Property[]; units?: Unit[]; receipts?: Receipt[] }
 type Hooks = {
-  admin: (v: unknown) => void
+  space: Workspace
   invite: (w: Ticket, role: Role) => Access
   view: (w: Ticket, a: Access) => unknown
 }
@@ -93,11 +94,13 @@ function profile(o: Property, u: Unit): Profile {
     code: u.code,
   }
 }
-function listing(o: Property, units: Unit[]): OfficeListing {
+function listing(o: Property, units: Unit[], suffix: string): OfficeListing {
   return {
     ...info(o),
-    desk: deskKey(o),
-    units: units.filter((u) => u.officeId === o.id).map((u) => ({ profile: profile(o, u), key: unitKey(u) })),
+    desk: deskKey(o) + suffix,
+    units: units
+      .filter((u) => u.officeId === o.id)
+      .map((u) => ({ profile: profile(o, u), key: unitKey(u) + suffix })),
   }
 }
 function resolveUnit(d: Data, key: string) {
@@ -113,28 +116,29 @@ function active(d: Data) {
   return d.receipts
 }
 export async function processConnection(action: string, auth: unknown, payload: unknown, hooks: Hooks) {
+  const { space } = hooks
   if (['homeIssue', 'homeList', 'homeRevoke', 'homeRotate'].includes(action)) {
-    hooks.admin(auth)
-    return state('work', empty, action !== 'homeList', (d) => {
+    space.admin(auth)
+    return space.store(empty, action !== 'homeList', (d) => {
       const properties = (d.properties ??= []),
         units = (d.units ??= [])
       if (action === 'homeIssue') {
         const { office: source, ...preset } = issue.parse(payload)
-        if (units.length >= 2000) throw new Limit(429)
+        if (units.length >= (space.beta ? 20 : 2000)) throw new Limit(429)
         let office: Property
         if (typeof source === 'string') {
           const existing = properties.find((x) => x.id === source)
           if (!existing) throw new Limit(404)
           office = existing
         } else {
-          if (properties.length >= 350) throw new Limit(429)
+          if (properties.length >= (space.beta ? 10 : 350)) throw new Limit(429)
           office = { ...source, id: randomUUID(), deskEpoch: 0 }
           properties.unshift(office)
         }
         if (units.some((u) => u.officeId === office.id && u.unit.toLowerCase() === preset.unit.toLowerCase()))
           throw new Limit(409)
         units.unshift({ ...preset, id: randomUUID(), officeId: office.id })
-        return listing(office, units)
+        return listing(office, units, space.suffix)
       }
       if (action === 'homeRevoke') {
         const id = z.uuid().parse(payload)
@@ -151,21 +155,23 @@ export async function processConnection(action: string, auth: unknown, payload: 
             w.managerEpoch = (w.managerEpoch ?? 0) + 1
             w.rev++
           }
-        return listing(office, units)
+        return listing(office, units, space.suffix)
       }
-      return properties.map((o) => listing(o, units))
+      return properties.map((o) => listing(o, units, space.suffix))
     })
   }
-  if (typeof auth !== 'string' || !/^[\w-]{43}$/.test(auth)) throw new Limit(403)
+  if (typeof auth !== 'string') throw new Limit(403)
+  const secret = auth.slice(0, auth.length - space.suffix.length)
+  if (!/^[\w-]{43}$/.test(secret)) throw new Limit(403)
   if (action === 'homeProfile') {
-    return state('work', empty, false, (d) => {
-      const { office, unit } = resolveUnit(d, auth)
+    return space.store(empty, false, (d) => {
+      const { office, unit } = resolveUnit(d, secret)
       return profile(office, unit)
     })
   }
   if (action === 'homeDesk') {
-    return state('work', empty, false, (d) => {
-      const office = d.properties?.find((o) => equals(auth, deskKey(o)))
+    return space.store(empty, false, (d) => {
+      const office = d.properties?.find((o) => equals(secret, deskKey(o)))
       if (!office) throw new Limit(403)
       const requests: Inbox['requests'] = []
       const retained = new Map(
@@ -195,7 +201,7 @@ export async function processConnection(action: string, auth: unknown, payload: 
   }
   const signature = mac('request/' + auth + '/' + request)
   const previous = (d: Data) => {
-    const { unit, office } = resolveUnit(d, auth)
+    const { unit, office } = resolveUnit(d, secret)
     const receipts = active(d)
     const receipt = receipts.find((x) => equals(x.signature, signature))
     const ticket = receipt && d.tickets.find((w) => w.id === receipt.ticketId && w.officeId === office.id)
@@ -203,16 +209,16 @@ export async function processConnection(action: string, auth: unknown, payload: 
   }
   // Check authorization and retries before charging a creation quota. Recheck
   // both inside the write in case two requests or revocation raced.
-  const previousRoom = await state('work', empty, false, (d) => {
+  const previousRoom = await space.store(empty, false, (d) => {
     const { ticket } = previous(d)
     return ticket && hooks.view(ticket, hooks.invite(ticket, 'owner'))
   })
   if (previousRoom) return previousRoom
-  if (!consent || !(await reserve('work'))) throw new Limit(429)
-  return state('work', empty, true, (d) => {
+  if (!consent || (!space.beta && !(await reserve('work')))) throw new Limit(429)
+  return space.store(empty, true, (d) => {
     const { unit, office, ticket, receipts } = previous(d)
     if (ticket) return hooks.view(ticket, hooks.invite(ticket, 'owner'))
-    if (d.tickets.length >= 350) throw new Limit(429)
+    if (d.tickets.length >= (space.beta ? 12 : 350)) throw new Limit(429)
     const now = Date.now()
     const w: Ticket = {
       ...data,

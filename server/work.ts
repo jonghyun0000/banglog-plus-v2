@@ -1,4 +1,5 @@
 import { verifiedPrediction } from './prediction.js'
+import { workspace, type Workspace } from './workspace.js'
 import { processConnection } from './connection.js'
 import { fieldAction } from '../src/fieldReview.js'
 import { restorationSteps, nextStage, translationSource } from '../src/workModel.js'
@@ -72,7 +73,7 @@ export async function partner(v: string) {
   if (!v.startsWith('bl_') || v.length > 64) return false
   return state('work', empty, false, (d) => !!d.api && equals(d.api, mac(v)))
 }
-function invite(w: Ticket, role: Role, salt = ''): Access {
+function invitation(space: Workspace, w: Ticket, role: Role, salt = ''): Access {
   if (role === 'tech' && !salt) salt = randomBytes(9).toString('base64url')
   // New contractor links for each stage, stable access for the resident and manager.
   // Keep the original signature when no stage or office has rotated.
@@ -82,17 +83,19 @@ function invite(w: Ticket, role: Role, salt = ''): Access {
       : role === 'manager' && w.managerEpoch
         ? '/' + w.managerEpoch
         : ''
-  const key = mac([w.id, role, role === 'owner' ? 0 : w.epoch, salt].join('/') + suffix)
+  const key =
+    mac([w.id, role, role === 'owner' ? 0 : w.epoch, salt].join('/') + suffix + space.suffix) + space.suffix
   return { id: w.id, role, key: salt ? salt + '.' + key : key }
 }
 const techId = (a: Access) => a.key.split('.')[0]
-function verify(w: Ticket, a: Access) {
-  if (a.role === 'admin') return admin(a.key)
-  const expected = invite(w, a.role, a.role === 'tech' ? techId(a) : '')
+function verify(space: Workspace, w: Ticket, a: Access) {
+  if (a.role === 'admin') return space.admin(a.key)
+  const expected = invitation(space, w, a.role, a.role === 'tech' ? techId(a) : '')
   if (!equals(expected.key, a.key)) throw new Limit(403)
   if (a.role === 'tech' && w.status !== 'open' && techId(a) !== w.selected) throw new Limit(403)
 }
-function view(w: Ticket, a: Access) {
+function roomView(space: Workspace, w: Ticket, a: Access) {
+  const invite = invitation.bind(null, space)
   const t = structuredClone(w),
     role = a.role
   if (role === 'tech') {
@@ -135,7 +138,14 @@ export async function processWork(input: unknown) {
     .strict()
     .parse(input)
   const { action, auth, payload } = body
-  if (action.startsWith('home')) return processConnection(action, auth, payload, { admin, invite, view })
+  const space = workspace(auth)
+  const invite = invitation.bind(null, space)
+  const view = roomView.bind(null, space)
+  if (action.startsWith('home')) return processConnection(action, auth, payload, { space, invite, view })
+  if (action === 'dashboard' && space.beta) {
+    space.admin(auth)
+    return space.store(empty, false, (d) => ({ tickets: active(d), partner: false }))
+  }
   if (action === 'dashboard' || action === 'apiKey' || action === 'revoke') {
     admin(auth)
     if (action === 'dashboard') {
@@ -154,6 +164,7 @@ export async function processWork(input: unknown) {
     return state('work', empty, false, (d) => rates(active(d), filter))
   }
   if (action === 'create') {
+    authorize(!space.beta)
     const { consent, prediction, ...props } = create.parse(payload)
     if (!consent || !(await reserve('work'))) throw new Limit(429)
     const ticket: Ticket = {
@@ -184,10 +195,10 @@ export async function processWork(input: unknown) {
         consent: z.literal(true),
       })
       .parse(payload)
-    const room = await state('work', empty, false, (d) => {
+    const room = await space.store(empty, false, (d) => {
       const w = active(d).find((t) => t.id === a.id)
       if (!w) throw new Limit(403)
-      verify(w, a)
+      verify(space, w, a)
       return view(w, a).ticket
     })
     if (body.rev !== room.rev) throw new Limit(409)
@@ -207,10 +218,10 @@ export async function processWork(input: unknown) {
     if (!response.output_text) throw new Limit(503)
     return { text: response.output_text.slice(0, 2400) }
   }
-  return state('work', empty, action !== 'read', (d) => {
+  return space.store(empty, action !== 'read', (d) => {
     const w = active(d).find((t) => t.id === a.id)
     if (!w) throw new Limit(403)
-    verify(w, a)
+    verify(space, w, a)
     if (action === 'read') return view(w, a)
     if (body.rev !== w.rev) throw new Limit(409)
     const admin = a.role === 'admin',

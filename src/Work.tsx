@@ -485,6 +485,9 @@ export function WorkRoom({ admin, exit }: { admin?: Access; exit?: () => void })
   return (
     <section className="desk">
       {bar}
+      {(auth.key.startsWith('beta.') || auth.key.includes('~')) && (
+        <small className="wBanner">{l.betaHint}</small>
+      )}
       <div className="wRow">
         <h1>{guideFor(w.kind, lang).name}</h1>
         <b className="wState">{l[w.status]}</b>
@@ -827,8 +830,30 @@ function Results({ w, l, lang }: { w: Ticket; l: Words; lang: Lang }) {
     </>
   )
 }
+function betaAccess() {
+  const saved = getSetting('betaSpace')
+  if (/^beta\.[a-f0-9]{64}$/.test(saved)) return saved
+  const key =
+    'beta.' +
+    Array.from(crypto.getRandomValues(new Uint8Array(32)), (b) => b.toString(16).padStart(2, '0')).join('')
+  setSetting('betaSpace', key)
+  return key
+}
 export function AdminPage() {
-  const [code, setCode] = useState(''),
+  const [beta, setBeta] = useState(true)
+  return (
+    <AdminDesk
+      key={String(beta)}
+      beta={beta}
+      switchMode={() => {
+        setBeta(!beta)
+        window.scrollTo(0, 0)
+      }}
+    />
+  )
+}
+function AdminDesk({ beta, switchMode }: { beta: boolean; switchMode: () => void }) {
+  const [code, setCode] = useState(() => (beta ? betaAccess() : '')),
     [desk, setDesk] = useState<Desk>(),
     [active, setActive] = useState(''),
     [apiKey, setApi] = useState(''),
@@ -841,6 +866,9 @@ export function AdminPage() {
     const data = await api<Desk>('dashboard', code)
     setDesk(data)
   }
+  useEffect(() => {
+    if (beta) void run(load)
+  }, [beta])
   function logout() {
     setCode('')
     setDesk(undefined)
@@ -850,7 +878,7 @@ export function AdminPage() {
     setStage('all')
   }
   useEffect(() => {
-    if (!desk) return
+    if (beta || !desk) return
     let timer = window.setTimeout(logout, 900000)
     const reset = () => {
       clearTimeout(timer)
@@ -863,14 +891,38 @@ export function AdminPage() {
       window.removeEventListener('pointerdown', reset)
       window.removeEventListener('keydown', reset)
     }
-  }, [desk])
+  }, [desk, beta])
+  const staff = (
+    <button type="button" className="link betaStaff" onClick={switchMode}>
+      <LockKeyhole size={14} />
+      {l.liveAdmin}
+    </button>
+  )
+  if (beta && !desk)
+    return (
+      <section className="desk">
+        <h1>{l.betaAdmin}</h1>
+        {notice}
+        {!busy && (
+          <button className="link blue" onClick={() => void run(load)}>
+            <RefreshCw size={16} />
+            {l.refresh}
+          </button>
+        )}
+        {staff}
+      </section>
+    )
   if (!desk)
     return (
       <div className="loginBox">
+        <button type="button" className="link blue" onClick={switchMode}>
+          <ArrowLeft size={16} />
+          {l.betaAdmin}
+        </button>
         <div className="lock">
           <LockKeyhole size={26} />
         </div>
-        <h1>{l.dashboard}</h1>
+        <h1>{l.liveAdmin}</h1>
         <p>{l.intro}</p>
         <form
           className="wStack"
@@ -926,35 +978,56 @@ export function AdminPage() {
   return (
     <section className="desk">
       <div className="wRow wHead">
-        <h1>{l.dashboard}</h1>
+        <h1>{beta ? l.betaAdmin : l.dashboard}</h1>
         <div className="wRow">
           <button disabled={busy} className="link" onClick={() => void run(load)}>
             <RefreshCw size={15} />
             {l.refresh}
           </button>
-          <button className="link" onClick={logout} disabled={busy}>
-            {l.logout}
-          </button>
+          {!beta && (
+            <button className="link" onClick={logout} disabled={busy}>
+              {l.logout}
+            </button>
+          )}
         </div>
       </div>
-      <div className="wStats">
-        {deskMetric(l.count, cases.length)}
-        {deskMetric(l.closed, cases.filter((x) => !x.trial && x.confirmed).length)}
-        {deskMetric(l.matched, metrics.n ? metrics.matched + ' / ' + metrics.n : '—')}
-        {deskMetric(l.today, desk.today + ' / ' + desk.limit)}
-      </div>
-      <small>
-        {t(
-          '예시 건은 해결·공종 통계에서 제외합니다. 공종은 검토된 현장 결과와 최초 AI 분류를 대조합니다.',
-          'Excludes demos from resolutions and trade matches. Reviewed on-site results are compared with the first AI classification.',
-          '完了・一致は例を除外。確認済みの現場結果を初回AI分類と比較。',
-          '已解决和工种匹配不含示例。将审核结果与 AI 初次分类对比。',
-          'Se excluyen ejemplos de cierres y coincidencias. Se compara la revisión con la primera clasificación de IA.',
-          'Không tính ví dụ trong kết quả và mức khớp. So sánh xác nhận với phân loại ban đầu.',
-        )}
-      </small>
+      {beta ? (
+        <>
+          <small>{l.betaHint}</small>
+          <div className="wStats">
+            {(['open', 'assigned', 'finished', 'closed'] as const).map((status) => (
+              <button
+                key={status}
+                aria-pressed={stage === status}
+                onClick={() => setStage(stage === status ? 'all' : status)}
+              >
+                {deskMetric(l[status], cases.filter((w) => w.status === status).length)}
+              </button>
+            ))}
+          </div>
+        </>
+      ) : (
+        <>
+          <div className="wStats">
+            {deskMetric(l.count, cases.length)}
+            {deskMetric(l.closed, cases.filter((x) => !x.trial && x.confirmed).length)}
+            {deskMetric(l.matched, metrics.n ? metrics.matched + ' / ' + metrics.n : '—')}
+            {deskMetric(l.today, desk.today + ' / ' + desk.limit)}
+          </div>
+          <small>
+            {t(
+              '예시 건은 해결·공종 통계에서 제외합니다. 공종은 검토된 현장 결과와 최초 AI 분류를 대조합니다.',
+              'Excludes demos from resolutions and trade matches. Reviewed on-site results are compared with the first AI classification.',
+              '完了・一致は例を除外。確認済みの現場結果を初回AI分類と比較。',
+              '已解决和工种匹配不含示例。将审核结果与 AI 初次分类对比。',
+              'Se excluyen ejemplos de cierres y coincidencias. Se compara la revisión con la primera clasificación de IA.',
+              'Không tính ví dụ trong kết quả và mức khớp. So sánh xác nhận với phân loại ban đầu.',
+            )}
+          </small>
+        </>
+      )}
       <ConnectionAdmin code={code} />
-      <FieldMetrics tickets={desk.tickets} />
+      {!beta && <FieldMetrics tickets={desk.tickets} />}
       {alerts.map(([key, ids]) => (
         <div className="wBanner" key={key}>
           <b>{l.related}</b>
@@ -1008,60 +1081,64 @@ export function AdminPage() {
             </div>
           )}
         </section>
-        <details className="workCard panel">
-          <summary>
-            {l.keys} {desk.partner ? '· ON' : ''}
-          </summary>
-          <p>
-            {t(
-              '서버 간 연동 전용입니다. 키는 발급할 때 한 번만 표시됩니다. 사진·증상 전송 전 동의를 받으세요.',
-              'Server to server only. Keys are shown once. Obtain consent before sending a photo or note.',
-              'サーバー間専用。キー表示は一度のみ。送信前に同意が必要です。',
-              '仅限服务器间，密钥仅显示一次，发送前请取得同意。',
-              'Solo entre servidores. La clave se muestra una vez. Solicita permiso antes del envío.',
-              'Chỉ dùng giữa máy chủ. Khóa hiện một lần. Cần có sự đồng ý trước khi gửi.',
-            )}
-          </p>
-          <code>
-            POST /api/advice · /api/diagnose
-            <br />
-            Authorization: Bearer &lt;key&gt;
-            <br />
-            Content-Type: application/json
-          </code>
-          <button
-            className="btn secondary"
-            disabled={busy}
-            onClick={() => {
-              if (confirm(l.generate + '?'))
-                void run(async () => {
-                  setApi((await api<{ key: string }>('apiKey', code)).key)
-                  await load()
-                })
-            }}
-          >
-            {l.generate}
-          </button>
-          {apiKey && (
-            <input readOnly aria-label={l.keys} value={apiKey} onFocus={(ev) => ev.target.select()} />
-          )}
-          {desk.partner && (
+        {beta ? (
+          staff
+        ) : (
+          <details className="workCard panel">
+            <summary>
+              {l.keys} {desk.partner ? '· ON' : ''}
+            </summary>
+            <p>
+              {t(
+                '서버 간 연동 전용입니다. 키는 발급할 때 한 번만 표시됩니다. 사진·증상 전송 전 동의를 받으세요.',
+                'Server to server only. Keys are shown once. Obtain consent before sending a photo or note.',
+                'サーバー間専用。キー表示は一度のみ。送信前に同意が必要です。',
+                '仅限服务器间，密钥仅显示一次，发送前请取得同意。',
+                'Solo entre servidores. La clave se muestra una vez. Solicita permiso antes del envío.',
+                'Chỉ dùng giữa máy chủ. Khóa hiện một lần. Cần có sự đồng ý trước khi gửi.',
+              )}
+            </p>
+            <code>
+              POST /api/advice · /api/diagnose
+              <br />
+              Authorization: Bearer &lt;key&gt;
+              <br />
+              Content-Type: application/json
+            </code>
             <button
-              className="link wRed"
+              className="btn secondary"
               disabled={busy}
               onClick={() => {
-                if (confirm(l.revoke + '?'))
+                if (confirm(l.generate + '?'))
                   void run(async () => {
-                    await api('revoke', code)
-                    setApi('')
+                    setApi((await api<{ key: string }>('apiKey', code)).key)
                     await load()
                   })
               }}
             >
-              {l.revoke}
+              {l.generate}
             </button>
-          )}
-        </details>
+            {apiKey && (
+              <input readOnly aria-label={l.keys} value={apiKey} onFocus={(ev) => ev.target.select()} />
+            )}
+            {desk.partner && (
+              <button
+                className="link wRed"
+                disabled={busy}
+                onClick={() => {
+                  if (confirm(l.revoke + '?'))
+                    void run(async () => {
+                      await api('revoke', code)
+                      setApi('')
+                      await load()
+                    })
+                }}
+              >
+                {l.revoke}
+              </button>
+            )}
+          </details>
+        )}
       </div>
     </section>
   )

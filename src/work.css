@@ -394,7 +394,25 @@
   color: #122442;
   letter-spacing: -0.04em;
 }
-.wMetric:last-child strong {
+.desk .betaStaff {
+  justify-self: center;
+  align-self: center;
+  color: #526684;
+}
+.wStats button {
+  text-align: left;
+  min-width: 0;
+  padding: 0;
+  border-radius: 19px;
+}
+.wStats button .wMetric {
+  height: 100%;
+}
+.wStats button[aria-pressed='true'] .wMetric {
+  background: #edf4ff;
+  border-color: var(--blue);
+}
+.wStats > .wMetric:last-child strong, .wStats button .wMetric strong {
   color: var(--blue);
 }
 .wStats + small {

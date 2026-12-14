@@ -3,6 +3,10 @@ export const phrases = {
   house: '우리 집|My home|わが家|我的家|Mi casa|Nhà tôi',
   admin: '관리자|Admin|管理者|管理员|Administración|Quản trị',
   dashboard: '관리자 모드|Admin dashboard|管理画面|管理中心|Panel de administración|Bảng quản trị',
+  betaAdmin: '베타 관리자|Beta admin|ベータ管理|测试管理|Administración beta|Quản trị beta',
+  liveAdmin: '운영자 로그인|Staff sign-in|運営者ログイン|运营人员登录|Acceso del equipo|Đăng nhập vận hành',
+  betaHint:
+    '테스트용 공간입니다. 개인정보는 입력하지 마세요. 7일간 변경이 없으면 초기화됩니다.|For testing only. Keep personal details out. Resets after 7 days without changes.|テスト専用です。個人情報は入力しないでください。変更がないと7日後にリセットされます。|仅供测试，请勿填写个人信息。连续7天无更改后重置。|Solo para pruebas. No incluyas datos personales. Se reinicia tras 7 días sin cambios.|Chỉ để thử nghiệm. Không nhập thông tin cá nhân. Đặt lại sau 7 ngày không thay đổi.',
   owner: '입주자|Resident|入居者|住户|Residente|Cư dân',
   manager: '관리사|Manager|管理会社|物业|Gestor|Quản lý',
   tech: '수리 업체|Contractor|業者|维修商|Profesional|Đơn vị sửa chữa',
