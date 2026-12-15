@@ -8,11 +8,12 @@ import {
   CircleCheck,
   ClipboardCheck,
   Inbox,
+  Languages,
   MessageSquareText,
   RotateCcw,
   Wrench,
 } from 'lucide-react'
-import { useState, type Dispatch, type ReactNode } from 'react'
+import { useId, useState, type Dispatch, type ReactNode } from 'react'
 import { DemoFeedback } from './DemoFeedback'
 import { canCollect, trackStep } from './insights'
 import { names, tag, translator, useLocale } from './locale'
@@ -105,6 +106,8 @@ export function ManagerTour({ ticket, image, dispatch, resident, restart, close,
   const [preview, setPreview] = useState(false)
   const alternative = ticket.language !== lang ? ticket.language : lang === 'en' ? 'es' : 'en'
   const viewLang = preview ? alternative : lang
+  const replyId = useId()
+  const replyTarget = preview ? lang : alternative
   const message = translator(viewLang)
   const { wet, followUp, repeat, status, selected } = ticket
   const bid = visitSlot(ticket)
@@ -112,6 +115,9 @@ export function ManagerTour({ ticket, image, dispatch, resident, restart, close,
     assigned = status === 'assigned' && !followUp,
     finished = status === 'finished',
     closed = status === 'closed'
+  const targetName = assigned
+    ? new Intl.DisplayNames([tag(lang)], { type: 'language' }).of(tag(replyTarget)) ?? names[replyTarget]
+    : ''
   const team = (id: string) =>
     t('설비팀', 'Plumbing team', '設備班', '管道组', 'Equipo', 'Đội sửa ống') + ' ' + id
   const unit = t('4B호', 'Unit 4B', '4B号室', '4B 室', 'Unidad 4B', 'Căn 4B')
@@ -367,10 +373,10 @@ export function ManagerTour({ ticket, image, dispatch, resident, restart, close,
       )}
       {assigned && (
         <>
-          <div className="deskMessage" lang={tag(viewLang)}>
+          <div className="deskMessage">
             <span>
-              <Building2 size={17} />
-              {message(
+              <Building2 size={17} aria-hidden />
+              {t(
                 '관리실 답변',
                 'From management',
                 '管理会社から',
@@ -381,56 +387,66 @@ export function ManagerTour({ ticket, image, dispatch, resident, restart, close,
               <button
                 type="button"
                 className="deskLang"
-                aria-pressed={preview}
+                aria-controls={replyId}
+                aria-label={t(
+                  `${targetName}로 답변 보기`,
+                  `Show reply in ${targetName}`,
+                  `${targetName}で返信を表示`,
+                  `用${targetName}查看回复`,
+                  `Ver respuesta en ${targetName}`,
+                  `Xem phản hồi bằng ${targetName}`,
+                )}
                 onClick={() => setPreview(!preview)}
-                lang={tag(preview ? lang : alternative)}
               >
-                {names[preview ? lang : alternative]}
+                <Languages size={16} aria-hidden />
+                {targetName}
               </button>
             </span>
-            <p>
-              {repeat
-                ? message(
-                    '재점검 요청을 받았습니다. 같은 팀이 다시 방문할 예정입니다.',
-                    'We received your follow-up request. The same team will return.',
-                    '再点検のご依頼を受け付けました。同じ業者が再訪します。',
-                    '已收到复查申请，原团队将再次上门。',
-                    'Recibimos tu solicitud de revisión. Volverá el mismo equipo.',
-                    'Đã nhận yêu cầu kiểm tra lại. Đội cũ sẽ quay lại.',
-                  )
-                : wet
+            <div id={replyId} lang={tag(viewLang)} aria-live="polite" aria-atomic="true">
+              <p>
+                {repeat
                   ? message(
-                      '천장 누수를 긴급 접수해 설비팀을 배정했습니다.',
-                      'We’ve flagged your ceiling leak as urgent and assigned a plumbing team.',
-                      '天井の漏水を緊急案件として設備班に依頼しました。',
-                      '天花板漏水已列为紧急工单并指派管道组。',
-                      'Marcamos la fuga como urgente y asignamos un equipo.',
-                      'Đã đánh dấu khẩn và phân công đội xử lý rò nước trần.',
+                      '재점검 요청을 받았습니다. 같은 팀이 다시 방문할 예정입니다.',
+                      'We received your follow-up request. The same team will return.',
+                      '再点検のご依頼を受け付けました。同じ業者が再訪します。',
+                      '已收到复查申请，原团队将再次上门。',
+                      'Recibimos tu solicitud de revisión. Volverá el mismo equipo.',
+                      'Đã nhận yêu cầu kiểm tra lại. Đội cũ sẽ quay lại.',
                     )
-                  : message(
-                      '천장 얼룩을 확인할 설비팀을 배정했습니다.',
-                      'We’ve assigned a team to inspect the stain on your ceiling.',
-                      '天井の染みを点検する業者を手配しました。',
-                      '已指派团队检查天花板水渍。',
-                      'Asignamos un equipo para revisar la mancha del techo.',
-                      'Đã phân công đội kiểm tra vết ố trên trần.',
-                    )}
-            </p>
-            <b>
-              <CalendarCheck size={18} />
-              {message('설비팀', 'Plumbing team', '設備班', '管道组', 'Equipo', 'Đội sửa ống')} {selected} ·{' '}
-              {bid.date} PT
-            </b>
-            <p>
-              {message(
-                '이 시간에 방문 가능한지 알려 주세요.',
-                'Please let us know if this time works for you.',
-                'この時間でよいかお知らせください。',
-                '请确认这个时间是否方便。',
-                'Confirma si te va bien esta hora.',
-                'Vui lòng xác nhận giờ này có phù hợp không.',
-              )}
-            </p>
+                  : wet
+                    ? message(
+                        '천장 누수를 긴급 접수해 설비팀을 배정했습니다.',
+                        'We’ve flagged your ceiling leak as urgent and assigned a plumbing team.',
+                        '天井の漏水を緊急案件として設備班に依頼しました。',
+                        '天花板漏水已列为紧急工单并指派管道组。',
+                        'Marcamos la fuga como urgente y asignamos un equipo.',
+                        'Đã đánh dấu khẩn và phân công đội xử lý rò nước trần.',
+                      )
+                    : message(
+                        '천장 얼룩을 확인할 설비팀을 배정했습니다.',
+                        'We’ve assigned a team to inspect the stain on your ceiling.',
+                        '天井の染みを点検する業者を手配しました。',
+                        '已指派团队检查天花板水渍。',
+                        'Asignamos un equipo para revisar la mancha del techo.',
+                        'Đã phân công đội kiểm tra vết ố trên trần.',
+                      )}
+              </p>
+              <b>
+                <CalendarCheck size={18} aria-hidden />
+                {message('설비팀', 'Plumbing team', '設備班', '管道组', 'Equipo', 'Đội sửa ống')} {selected} ·{' '}
+                {bid.date} PT
+              </b>
+              <p>
+                {message(
+                  '이 시간에 방문 가능한지 알려 주세요.',
+                  'Please let us know if this time works for you.',
+                  'この時間でよいかお知らせください。',
+                  '请确认这个时间是否方便。',
+                  'Confirma si te va bien esta hora.',
+                  'Vui lòng xác nhận giờ này có phù hợp không.',
+                )}
+              </p>
+            </div>
           </div>
           {original}
         </>

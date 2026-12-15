@@ -542,6 +542,14 @@ button.replayTour:hover {
   }
 }
 .deskLang {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  gap: 5px;
+  max-width: 52%;
+  line-height: 1.3;
+  text-wrap: balance;
   margin-left: auto;
   color: #164baa;
   border-radius: 10px;
@@ -604,10 +612,6 @@ button.replayTour:hover {
   max-height: 26dvh;
   border-radius: 10px;
   object-fit: contain;
-}
-.deskLang {
-  white-space: nowrap;
-  flex-shrink: 0;
 }
 @media (max-width: 359px), (max-height: 650px) {
   dialog.introTour {

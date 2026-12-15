@@ -4,7 +4,7 @@ import { createElement as h } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { ManagerTour } from '../src/ManagerTour'
 import { choices } from '../src/insightModel'
-import { makeLocale, langs, LocaleContext, type Lang } from '../src/locale'
+import { makeLocale, langs, LocaleContext, tag, type Lang } from '../src/locale'
 import { example } from '../src/state'
 import { receiveSample, nextDemo, type DemoTicket } from '../src/tourTicket'
 
@@ -51,6 +51,29 @@ test('optional manager feedback follows the outcome and is a local preview when 
         assert.match(buttons, /When it started/)
         assert.doesNotMatch(html, /[가-힣]/)
       }
+    }
+  }
+})
+
+test('the reply action names its target language and updates only the resident message', () => {
+  for (const original of langs) {
+    const request = receiveSample(example('leak'), original)
+    const assigned = nextDemo(request, { type: 'assign' })
+    for (const ui of langs) {
+      const html = manager(assigned, ui)
+      const button = html.match(/<button [^>]*class="deskLang"[^>]*>[\s\S]*?<\/button>/)?.[0]
+      assert.ok(button)
+      assert.doesNotMatch(button, /aria-pressed/)
+      const target = original !== ui ? original : ui === 'en' ? 'es' : 'en'
+      const name = new Intl.DisplayNames([tag(ui)], { type: 'language' }).of(tag(target))!
+      const label = button.match(/aria-label="([^"]+)"/)?.[1]
+      assert.ok(label && label.includes(name) && label !== name)
+      if (ui === 'en') assert.equal(label, `Show reply in ${name}`)
+      const id = button.match(/aria-controls="([^"]+)"/)?.[1]
+      assert.ok(id)
+      const region = `<div id="${id}" lang="${tag(ui)}" aria-live="polite" aria-atomic="true">`
+      assert.ok(html.indexOf(region) > html.indexOf(button))
+      assert.ok(html.includes(`<p lang="${tag(original)}">`))
     }
   }
 })
