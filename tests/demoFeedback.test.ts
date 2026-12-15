@@ -34,6 +34,9 @@ test('optional manager feedback follows the outcome and is a local preview when 
     for (const state of [closed, escalation]) {
       const html = manager(state, lang)
       assert.match(html, /demoFeedback/)
+      const notice = html.match(/<fieldset[^>]*aria-describedby="([^"]+)"/)?.[1]
+      assert.ok(notice && html.includes(`<small id="${notice}">`), 'link the submission notice to the choices')
+      assert.match(html, /role="status" tabindex="-1" aria-live="polite"/i)
       const buttons = html.match(/<div class="feedbackOptions">([\s\S]*?)<\/div>/)?.[1]
       assert.ok(buttons)
       const answers = [...buttons.matchAll(/<button[^>]*value="([^"]+)"[^>]*>([^<]+)<\/button>/g)]

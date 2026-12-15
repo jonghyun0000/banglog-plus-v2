@@ -689,6 +689,12 @@ button.replayTour:hover {
 .demoFeedback {
   margin-top: 18px;
 }
+.demoFeedback [role='status']:focus-visible {
+  outline: 3px solid #65a2fc;
+  outline-offset: 3px;
+  border-radius: 8px;
+  scroll-margin-block: 12px;
+}
 .demoFeedback fieldset {
   padding: 0;
   margin: 0;

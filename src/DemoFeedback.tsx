@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useId, useLayoutEffect, useRef, useState } from 'react'
 import { CircleCheck } from 'lucide-react'
 import { choices, type Feedback } from './insightModel'
 import { canCollect, savedFeedback, submitFeedback } from './insights'
@@ -12,6 +12,20 @@ export function DemoFeedback({ wet }: { wet: boolean }) {
   const [choice, setChoice] = useState<Feedback>()
   const [state, setState] = useState<'idle' | 'busy' | 'failed'>('idle')
   const locked = useRef(false)
+  const noticeId = useId()
+  const status = useRef<HTMLDivElement>(null)
+  const retry = useRef<HTMLButtonElement>(null)
+  const focusPending = useRef(false)
+  useLayoutEffect(() => {
+    // The initiating button is disabled or removed while sending. Keep a stable
+    // keyboard target, without pulling people back if they tab away meanwhile.
+    if (state === 'busy' && focusPending.current) {
+      focusPending.current = false
+      status.current?.focus()
+    } else if (state === 'failed' && document.activeElement === status.current) {
+      retry.current?.focus()
+    }
+  }, [state])
   const sending = state === 'busy'
   const value = saved ?? choice
   const labels = {
@@ -72,10 +86,11 @@ export function DemoFeedback({ wet }: { wet: boolean }) {
       'Còn điều gì thợ cần biết trước khi đến không?',
     ),
   }
-  async function choose(answer: Feedback) {
+  async function choose(answer: Feedback, button: HTMLButtonElement) {
     if (locked.current || saved) return
     setChoice(answer)
     if (!live) return
+    focusPending.current = button.matches(':focus-visible')
     locked.current = true
     setState('busy')
     const ok = await submitFeedback(answer, lang).catch(() => false)
@@ -97,7 +112,7 @@ export function DemoFeedback({ wet }: { wet: boolean }) {
       )}
     >
       {!saved && (
-        <fieldset disabled={sending}>
+        <fieldset disabled={sending} aria-describedby={noticeId}>
           <legend>
             {t(
               '처음 신고를 받았을 때, 기사님을 보내기 전에 더 필요한 정보가 있었나요?',
@@ -108,7 +123,7 @@ export function DemoFeedback({ wet }: { wet: boolean }) {
               'Khi nhận yêu cầu, bạn cần hỏi thêm gì trước khi cử thợ sửa ống nước?',
             )}
           </legend>
-          <small>
+          <small id={noticeId}>
             {live
               ? t(
                   '선택 사항입니다. 하나를 누르면 방로그 팀에 익명으로 전송돼요.',
@@ -134,7 +149,7 @@ export function DemoFeedback({ wet }: { wet: boolean }) {
                 type="button"
                 value={id}
                 aria-pressed={value === id}
-                onClick={() => void choose(id)}
+                onClick={(event) => void choose(id, event.currentTarget)}
               >
                 {labels[id]}
               </button>
@@ -142,7 +157,7 @@ export function DemoFeedback({ wet }: { wet: boolean }) {
           </div>
         </fieldset>
       )}
-      <div role="status" aria-live="polite" aria-atomic="true">
+      <div ref={status} role="status" tabIndex={-1} aria-live="polite" aria-atomic="true">
         {sending && (
           <small>
             {t(
@@ -179,7 +194,7 @@ export function DemoFeedback({ wet }: { wet: boolean }) {
               'No se pudo enviar.',
               'Không gửi được phản hồi.',
             )}
-            <button type="button" onClick={() => void choose(value)}>
+            <button ref={retry} type="button" onClick={(event) => void choose(value, event.currentTarget)}>
               {retryLabel}
             </button>
           </div>
