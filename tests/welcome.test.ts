@@ -43,7 +43,7 @@ test('the leak example switches both the recommendation and the management draft
   }
 })
 
-import { receiveSample, sampleRequest, nextDemo, visitSlot } from '../src/tourTicket'
+import { demoStage, receiveSample, sampleRequest, nextDemo, visitSlot } from '../src/tourTicket'
 test('manager demo works for returning visitors and preserves private deep links', () => {
   assert.ok(showWelcome('', '?lang=en&demo=manager', '1'))
   for (const path of ['#desk/private', '#work/abc', '#admin', '#leak', '#connect/xyz'])
@@ -93,4 +93,29 @@ test('demo preserves the submitted text, provider and time across handoff and fo
       assert.equal(review.status, 'assigned')
       assert.equal(nextDemo(review, { type: 'returnVisit' }), review)
     }
+})
+
+test('opening resident preview preserves team B, changing the issue or restarting resets it', () => {
+  for (const language of langs) {
+    const wet = { ...example('leak'), answer: 1 }
+    const a = receiveSample(wet, 'en')
+    const b = nextDemo(a, { type: 'pick', id: 'B' })
+    const localized = receiveSample(wet, language)
+    const back = nextDemo(b, { type: 'receive', ticket: localized })
+    assert.equal(back.selected, 'B')
+    assert.equal(back.brief, localized.brief)
+    assert.equal(visitSlot(back).price, 350)
+    const dry = receiveSample({ ...wet, answer: 0 }, language)
+    assert.equal(nextDemo(back, { type: 'receive', ticket: dry }).selected, 'A')
+    assert.equal(nextDemo(back, { type: 'receive', ticket: { ...localized, id: 'BL-2' } }).selected, 'A')
+    let s = nextDemo(back, { type: 'assign' })
+    assert.equal(demoStage(s), 1)
+    for (const type of ['report', 'reopen', 'returnVisit', 'report', 'reopen'] as const) {
+      s = nextDemo(s, { type })
+      assert.equal(demoStage(s), 2)
+      assert.equal(s.selected, 'B')
+    }
+    assert.equal(visitSlot(s).date, '4:00 PM')
+    assert.equal(nextDemo(s, { type: 'receive', ticket: localized }).selected, 'A')
+  }
 })

@@ -42,10 +42,26 @@ export function receiveSample(sample: Entry, language: Lang): DemoTicket {
     ],
   }
 }
+// A return visit continues the outcome even while a team is scheduled again.
+export function demoStage(ticket: DemoTicket): 1 | 2 {
+  if (ticket.repeat || ticket.followUp) return 2
+  return ticket.status === 'open' || ticket.status === 'assigned' ? 1 : 2
+}
 export function nextDemo(ticket: DemoTicket, action: TourAction): DemoTicket {
   switch (action.type) {
-    case 'receive':
-      return action.ticket
+    case 'receive': {
+      const next = action.ticket
+      // A resident preview can be opened without changing the request. Keep the
+      // manager's selection only when the same options and symptom still apply.
+      if (
+        ticket.status === 'open' &&
+        ticket.id === next.id &&
+        ticket.wet === next.wet &&
+        next.bids.some((b) => b.id === ticket.selected)
+      )
+        return { ...next, selected: ticket.selected }
+      return next
+    }
     case 'pick':
       return ticket.status === 'open' ? { ...ticket, selected: action.id } : ticket
     case 'assign':

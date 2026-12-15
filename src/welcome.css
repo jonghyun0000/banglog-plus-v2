@@ -742,11 +742,10 @@ button.replayTour:hover {
   border-color: var(--blue);
   color: white;
 }
-.demoFeedback .feedbackNeeds {
-  margin-top: 13px;
-}
-.feedbackNeeds legend {
-  font-size: 0.94rem;
+.feedbackOptions button:last-child:nth-child(odd) {
+  grid-column: 1 / -1;
+  width: calc((100% - 7px) / 2);
+  justify-self: center;
 }
 .feedbackPreview {
   background: #f2f6fc;
@@ -798,5 +797,103 @@ button.replayTour:hover {
   }
   .deskHistory > summary {
     padding: 6px 0 0;
+  }
+}
+
+/* The whole resident summary expands to show the submitted text and full photo. */
+.deskNew .deskOriginal {
+  border: 0;
+  padding: 0;
+  margin-top: 10px;
+}
+.deskNew .deskOriginal summary {
+  display: flex;
+  align-items: center;
+  list-style: none;
+  gap: 13px;
+  padding: 0;
+  border-radius: 10px;
+}
+.deskNew .deskOriginal summary::-webkit-details-marker {
+  display: none;
+}
+.deskOriginal .deskThumbnail {
+  flex: none;
+  width: 31%;
+  max-width: 108px;
+  aspect-ratio: 1;
+  object-fit: cover;
+  object-position: center 43%;
+}
+.deskBrief {
+  display: grid;
+  gap: 4px;
+  color: #435570;
+  font-size: 0.92rem;
+  line-height: 1.35;
+  font-weight: 480;
+}
+.deskBrief strong {
+  color: #152744;
+  font-size: 1.06rem;
+  line-height: 1.22;
+  font-weight: 700;
+}
+.deskSource {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  color: var(--dark);
+  font-weight: 620;
+  font-size: 0.86rem;
+}
+.deskOriginal[open] .deskSource svg {
+  transform: rotate(180deg);
+}
+.deskNew .deskOriginal p {
+  margin: 11px 0;
+  padding-top: 10px;
+  border-top: 1px solid #dae4f1;
+}
+@media (max-height: 690px), (max-width: 359px) {
+  .deskNew .deskOriginal {
+    margin-top: 6px;
+  }
+  .deskNew .deskOriginal summary {
+    gap: 9px;
+  }
+  .deskOriginal .deskThumbnail {
+    width: 26%;
+    max-width: 80px;
+  }
+  .deskBrief {
+    gap: 3px;
+    font-size: 0.88rem;
+  }
+  .deskBrief strong {
+    font-size: 1rem;
+  }
+}
+
+@media (max-width: 395px) {
+  .deskNew .deskTop svg {
+    display: none;
+  }
+}
+@media (max-height: 600px) {
+  .deskTour[data-state='open'] .deskBids label {
+    gap: 7px;
+    min-height: 44px;
+  }
+  .deskBids label > span {
+    display: flex;
+    align-items: baseline;
+    gap: 0 6px;
+    flex-wrap: wrap;
+    flex: 1;
+  }
+  .deskBids label b,
+  .deskBids label small {
+    white-space: nowrap;
   }
 }

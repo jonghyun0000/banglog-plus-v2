@@ -1,5 +1,5 @@
 import { ManagerTour, useDeskTitle } from './ManagerTour'
-import { receiveSample, sampleRequest, nextDemo } from './tourTicket'
+import { demoStage, receiveSample, sampleRequest, nextDemo } from './tourTicket'
 import { canCollect, trackStep } from './insights'
 import { useEffect, useLayoutEffect, useRef, useState, useReducer } from 'react'
 import {
@@ -49,8 +49,7 @@ export function Welcome({ close, photo, language, startAtInbox }: Props) {
     if (step !== 3) return
     if (ticket.status === 'assigned' || ticket.status === 'closed') trackStep(ticket.status, lang)
   }, [lang, step, ticket.status])
-  const stage =
-    step < 3 ? 0 : ticket.status === 'open' || (ticket.status === 'assigned' && !ticket.followUp) ? 1 : 2
+  const stage = step < 3 ? 0 : demoStage(ticket)
   const dialog = useRef<HTMLDialogElement>(null)
   const heading = useRef<HTMLHeadingElement>(null)
   const guide = guideFor(sample.kind, lang)

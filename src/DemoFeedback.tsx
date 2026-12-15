@@ -1,28 +1,25 @@
 import { useRef, useState } from 'react'
-import { Check, CircleCheck, MessageCircle } from 'lucide-react'
+import { CircleCheck } from 'lucide-react'
+import { choices, type Feedback } from './insightModel'
 import { canCollect, savedFeedback, submitFeedback } from './insights'
 import { useLocale } from './locale'
-
-type Answer = Parameters<typeof submitFeedback>[0]
-const needs = ['access', 'timing', 'spread', 'other'] as const
 
 // This question concerns the original request, before the simulated repair.
 export function DemoFeedback({ wet }: { wet: boolean }) {
   const { lang, t, retryLabel } = useLocale()
   const live = canCollect()
   const [saved, setSaved] = useState(() => (live ? savedFeedback() : undefined))
-  const [choice, setChoice] = useState<Answer | 'ask'>()
+  const [choice, setChoice] = useState<Feedback>()
   const [state, setState] = useState<'idle' | 'busy' | 'failed'>('idle')
   const locked = useRef(false)
   const sending = state === 'busy'
   const value = saved ?? choice
-  const asking = !!value && value !== 'ready'
   const labels = {
-    ready: t('보낼 수 있어요', 'Yes, I could', '手配できる', '可以派人', 'Sí, podría', 'Có thể'),
-    access: t('출입 방법', 'Unit access', '入室方法', '入户方式', 'Acceso', 'Cách vào nhà'),
-    timing: t('발생 시점', 'Start time', '発生時刻', '发生时间', 'Cuándo empezó', 'Thời điểm'),
-    spread: t('다른 공간 피해', 'Other rooms', '他の部屋', '其他房间', 'Otras áreas', 'Phòng khác'),
-    other: t('기타', 'Other', 'その他', '其他', 'Otro', 'Khác'),
+    ready: t('이대로 충분해요', 'Nothing else', 'このままで十分', '信息已足够', 'Nada más', 'Đã đủ thông tin'),
+    access: t('출입 방법', 'How to get in', '入室方法', '入户方式', 'Cómo entrar', 'Cách vào nhà'),
+    timing: t('발생 시점', 'When it started', '発生時期', '何时开始', 'Cuándo empezó', 'Lúc bắt đầu'),
+    spread: t('다른 공간 피해', 'Rooms affected', '他の部屋の被害', '受影响的房间', 'Áreas afectadas', 'Phòng bị ảnh hưởng'),
+    other: t('기타', 'Something else', 'その他', '其他信息', 'Otro dato', 'Thông tin khác'),
   }
   const draft = {
     ready: t(
@@ -75,7 +72,7 @@ export function DemoFeedback({ wet }: { wet: boolean }) {
       'Còn điều gì thợ cần biết trước khi đến không?',
     ),
   }
-  async function choose(answer: Answer) {
+  async function choose(answer: Feedback) {
     if (locked.current || saved) return
     setChoice(answer)
     if (!live) return
@@ -103,23 +100,23 @@ export function DemoFeedback({ wet }: { wet: boolean }) {
         <fieldset disabled={sending}>
           <legend>
             {t(
-              '처음 받은 요청만 보고 수리업체를 보낼 수 있나요?',
-              'Could you send a plumber based on the original request alone?',
-              '最初の依頼だけで業者を手配できますか？',
-              '只看最初的报修单，您能直接派水管工吗？',
-              '¿Podrías enviar a un plomero solo con la solicitud inicial?',
-              'Chỉ với yêu cầu ban đầu, bạn có thể cử thợ đến ngay không?',
+              '처음 신고를 받았을 때, 기사님을 보내기 전에 더 필요한 정보가 있었나요?',
+              'What else did you need from the resident before sending a plumber?',
+              '最初の依頼を受けた時、業者の手配前に他に何を確認したいですか？',
+              '收到报修后，派水管工上门前还需要向住户确认什么？',
+              '¿Qué más necesitabas saber del residente antes de enviar a un plomero?',
+              'Khi nhận yêu cầu, bạn cần hỏi thêm gì trước khi cử thợ sửa ống nước?',
             )}
           </legend>
           <small>
             {live
               ? t(
-                  '선택 사항 · 답변은 방로그 팀에 익명으로 전송됩니다.',
-                  'Optional. Your answer goes to Team Banglog Plus anonymously.',
-                  '任意回答です。回答は匿名で Banglog Plus に送信されます。',
-                  '自愿作答。答案将匿名发送给 Banglog Plus 团队。',
-                  'Opcional. Tu respuesta se envía de forma anónima a Banglog Plus.',
-                  'Không bắt buộc. Câu trả lời được gửi ẩn danh đến nhóm Banglog Plus.',
+                  '선택 사항입니다. 하나를 누르면 방로그 팀에 익명으로 전송돼요.',
+                  'Optional. Choose one to send it anonymously to Team Banglog Plus.',
+                  '回答は任意です。1つ選ぶと Banglog Plus チームに匿名で送信されます。',
+                  '自愿作答。选择一项即可匿名发送给 Banglog Plus 团队。',
+                  'Opcional. Elige una opción para enviarla de forma anónima a Banglog Plus.',
+                  'Không bắt buộc. Chọn một mục để gửi câu trả lời ẩn danh đến Banglog Plus.',
                 )
               : t(
                   '미리 보기 · 답변을 보내지 않아요.',
@@ -131,44 +128,18 @@ export function DemoFeedback({ wet }: { wet: boolean }) {
                 )}
           </small>
           <div className="feedbackOptions">
-            <button type="button" aria-pressed={value === 'ready'} onClick={() => void choose('ready')}>
-              <Check size={17} aria-hidden />
-              {labels.ready}
-            </button>
-            <button
-              type="button"
-              aria-expanded={asking}
-              aria-pressed={asking}
-              onClick={() => {
-                setChoice(asking ? undefined : 'ask')
-                setState('idle')
-              }}
-            >
-              <MessageCircle size={16} aria-hidden />
-              {t('더 물어볼래요', 'I’d ask first', '確認が必要', '需要先询问', 'Preguntaría', 'Cần hỏi thêm')}
-            </button>
+            {choices.map((id) => (
+              <button
+                key={id}
+                type="button"
+                value={id}
+                aria-pressed={value === id}
+                onClick={() => void choose(id)}
+              >
+                {labels[id]}
+              </button>
+            ))}
           </div>
-          {asking && (
-            <fieldset className="feedbackNeeds">
-              <legend>
-                {t(
-                  '무엇부터 확인하시겠어요?',
-                  'What would you ask about first?',
-                  'まず何を確認しますか？',
-                  '您会先询问什么？',
-                  '¿Qué preguntarías primero?',
-                  'Bạn sẽ hỏi điều gì trước?',
-                )}
-              </legend>
-              <div className="feedbackOptions">
-                {needs.map((id) => (
-                  <button key={id} type="button" aria-pressed={value === id} onClick={() => void choose(id)}>
-                    {labels[id]}
-                  </button>
-                ))}
-              </div>
-            </fieldset>
-          )}
         </fieldset>
       )}
       <div role="status" aria-live="polite" aria-atomic="true">
@@ -198,7 +169,7 @@ export function DemoFeedback({ wet }: { wet: boolean }) {
             · {labels[saved]}
           </div>
         )}
-        {state === 'failed' && value && value !== 'ask' && (
+        {state === 'failed' && value && (
           <div className="feedbackRetry">
             {t(
               '의견을 보내지 못했어요.',
@@ -213,7 +184,7 @@ export function DemoFeedback({ wet }: { wet: boolean }) {
             </button>
           </div>
         )}
-        {value && value !== 'ask' && (
+        {value && (
           <div className="feedbackPreview">
             <strong>
               {t(

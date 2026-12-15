@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import { createElement as h } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { ManagerTour } from '../src/ManagerTour'
+import { choices } from '../src/insightModel'
 import { makeLocale, langs, LocaleContext, type Lang } from '../src/locale'
 import { example } from '../src/state'
 import { receiveSample, nextDemo, type DemoTicket } from '../src/tourTicket'
@@ -33,12 +34,18 @@ test('optional manager feedback follows the outcome and is a local preview when 
     for (const state of [closed, escalation]) {
       const html = manager(state, lang)
       assert.match(html, /demoFeedback/)
-      assert.match(html, /feedbackOptions/)
-      assert.doesNotMatch(html, /feedbackThanks|feedbackRetry|undefined/)
+      const buttons = html.match(/<div class="feedbackOptions">([\s\S]*?)<\/div>/)?.[1]
+      assert.ok(buttons)
+      const answers = [...buttons.matchAll(/<button[^>]*value="([^"]+)"[^>]*>([^<]+)<\/button>/g)]
+      assert.deepEqual(answers.map(([, id]) => id), [...choices])
+      assert.equal(new Set(answers.map(([, , label]) => label.trim())).size, choices.length)
+      assert.doesNotMatch(html, /feedbackNeeds|feedbackThanks|feedbackRetry|undefined/)
       assert.ok(html.indexOf('demoFeedback') < html.indexOf('tourControls'))
       if (lang === 'en') {
         assert.match(html, /Feedback won’t be sent/)
-        assert.match(html, /Could you send a plumber/)
+        assert.match(html, /before sending a plumber/)
+        assert.match(buttons, /Nothing else/)
+        assert.match(buttons, /When it started/)
         assert.doesNotMatch(html, /[가-힣]/)
       }
     }

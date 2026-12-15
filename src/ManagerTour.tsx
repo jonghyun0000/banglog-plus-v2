@@ -4,6 +4,7 @@ import {
   Building2,
   CalendarCheck,
   Check,
+  ChevronDown,
   CircleCheck,
   ClipboardCheck,
   Inbox,
@@ -134,18 +135,63 @@ export function ManagerTour({ ticket, image, dispatch, resident, restart, close,
   const original = (
     <details className="deskOriginal">
       <summary>
-        {t(
-          '세입자 요청 원문과 사진',
-          'Request and photo',
-          '依頼原文',
-          '报修原文',
-          'Solicitud original',
-          'Yêu cầu gốc',
-        )}{' '}
-        · {names[ticket.language]}
+        {open ? (
+          <>
+            {image && <img src={image} alt="" className="deskThumbnail" />}
+            <span className="deskBrief">
+              <strong>
+                {wet
+                  ? t(
+                      '천장에서 계속 물이 떨어져요',
+                      'Ceiling still dripping',
+                      '天井から水滴が落ちています',
+                      '天花板仍在滴水',
+                      'El techo sigue goteando',
+                      'Trần vẫn nhỏ nước',
+                    )
+                  : issue}
+              </strong>
+              <span>
+                {wet
+                  ? t(
+                      '피해가 커지지 않도록 바로 점검하세요.',
+                      'Inspect now to limit water damage.',
+                      '被害を防ぐため、すぐに点検してください。',
+                      '请立即检查，避免水损扩大。',
+                      'Revisar ahora para evitar más daños.',
+                      'Kiểm tra ngay để hạn chế thiệt hại.',
+                    )
+                  : t(
+                      '지금은 물이 떨어지지 않아요. 점검 일정을 잡으세요.',
+                      'No dripping reported. Schedule an inspection.',
+                      '今は水滴が落ちていません。点検日時を調整してください。',
+                      '住户说目前没有滴水。请安排检查。',
+                      'No hay goteo. Programar una revisión.',
+                      'Hiện không nhỏ nước. Hẹn lịch kiểm tra.',
+                    )}
+              </span>
+              <span className="deskSource">
+                {t('신고 원문', 'Full request', '依頼原文', '报修原文', 'Ver solicitud', 'Xem yêu cầu')} ·{' '}
+                {names[ticket.language]} <ChevronDown size={15} aria-hidden />
+              </span>
+            </span>
+          </>
+        ) : (
+          <>
+            {t(
+              '세입자 요청 원문과 사진',
+              'Request and photo',
+              '依頼原文',
+              '报修原文',
+              'Solicitud original',
+              'Yêu cầu gốc',
+            )}{' '}
+            · {names[ticket.language]}
+          </>
+        )}
       </summary>
-      {image && <img src={image} alt={issue} />}
       <p lang={tag(ticket.language)}>{ticket.brief}</p>
+      {image && <img src={image} alt={issue} />}
     </details>
   )
   const visit = team(selected) + ' · ' + bid.date + ' PT'
@@ -253,8 +299,15 @@ export function ManagerTour({ ticket, image, dispatch, resident, restart, close,
             <div className="deskTop">
               <span>
                 <Inbox size={16} />
-                {t('신규 접수', 'New request', '新規受付', '新工单', 'Nueva solicitud', 'Yêu cầu mới')} · 9:00
-                AM PT
+                {t(
+                  '세입자 신고',
+                  'Resident report',
+                  '入居者の申告',
+                  '住户报修',
+                  'Aviso del residente',
+                  'Cư dân báo',
+                )}{' '}
+                · 9 AM PT
               </span>
               <strong className={wet ? 'deskAlert' : ''}>
                 {wet
@@ -262,10 +315,6 @@ export function ManagerTour({ ticket, image, dispatch, resident, restart, close,
                   : t('일반', 'Routine', '通常', '常规', 'Normal', 'Thường')}
               </strong>
             </div>
-            <h3>
-              {image && <img src={image} alt="" />}
-              {issue}
-            </h3>
             {original}
           </section>
           <fieldset className="deskBids">
@@ -419,7 +468,20 @@ export function ManagerTour({ ticket, image, dispatch, resident, restart, close,
                 'Lịch sử xử lý',
               )}
             </span>
-            <strong>{closed ? l.closed : l.assigned}</strong>
+            <strong className={escalation ? 'deskAlert' : ''}>
+              {escalation
+                ? t(
+                    '관리자 검토 필요',
+                    'Needs manager review',
+                    '管理者の確認が必要',
+                    '需管理员复核',
+                    'Requiere revisión del gestor',
+                    'Cần quản lý xem xét',
+                  )
+                : closed
+                  ? l.closed
+                  : l.assigned}
+            </strong>
           </div>
           {closed && (
             <div className="deskResolved">
