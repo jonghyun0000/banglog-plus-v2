@@ -542,6 +542,21 @@ button.replayTour:hover {
   border-radius: 13px;
   margin-top: 8px;
 }
+.deskNext {
+  margin: 10px 0;
+  font-size: 0.95rem;
+  line-height: 1.45;
+}
+.deskNext b {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin-top: 9px;
+  font-size: 1rem;
+}
+.deskNext + .deskHistory {
+  padding-top: 0;
+}
 .deskSummary ol {
   padding: 0;
   list-style: none;

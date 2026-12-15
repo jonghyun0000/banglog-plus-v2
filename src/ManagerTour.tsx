@@ -18,7 +18,13 @@ import { DemoFeedback } from './DemoFeedback'
 import { canCollect, trackStep } from './insights'
 import { names, tag, translator, useLocale } from './locale'
 import { labels } from './workText'
-import { accessQuestion, visitSlot, type DemoTicket, type TourAction } from './tourTicket'
+import {
+  accessQuestion,
+  returnVisitTime,
+  visitSlot,
+  type DemoTicket,
+  type TourAction,
+} from './tourTicket'
 
 type Props = {
   ticket: DemoTicket
@@ -32,6 +38,15 @@ type Props = {
 
 export function useDeskTitle(ticket: DemoTicket) {
   const { t } = useLocale()
+  if (ticket.followUp && ticket.repeat)
+    return t(
+      '두 번 방문했지만 해결되지 않았어요',
+      'Still unresolved after two visits',
+      '2回の訪問後も未解決です',
+      '两次上门后仍未解决',
+      'Sigue sin resolverse tras dos visitas',
+      'Vẫn chưa giải quyết sau hai lần đến',
+    )
   if (ticket.followUp)
     return t(
       '관리실에 재점검 요청이 왔어요',
@@ -80,9 +95,8 @@ export function useDeskTitle(ticket: DemoTicket) {
       )
   }
 }
-function History({ closed, children }: { closed: boolean; children: ReactNode }) {
+function History({ children }: { children: ReactNode }) {
   const { t } = useLocale()
-  if (!closed) return children
   return (
     <details className="deskHistory">
       <summary>
@@ -506,7 +520,7 @@ export function ManagerTour({ ticket, image, dispatch, resident, restart, close,
                       'Cảm ơn bạn đã đồng ý mở cửa. Giờ này bạn có tiện không?',
                     )
                   : message(
-                      '이 시간에 방문 가능한지 알려 주세요.',
+                      '이 시간에 방문해도 될까요?',
                       'Please let us know if this time works for you.',
                       'この時間でよいかお知らせください。',
                       '请确认这个时间是否方便。',
@@ -542,37 +556,72 @@ export function ManagerTour({ ticket, image, dispatch, resident, restart, close,
         <section className="deskSummary">
           <div className="deskTop">
             <span>
-              <Inbox size={17} />
-              {t(
-                '관리실 처리 기록',
-                'Manager history',
-                '管理履歴',
-                '物业处理记录',
-                'Historial de gestión',
-                'Lịch sử xử lý',
-              )}
-            </span>
-            <strong className={escalation ? 'deskAlert' : ''}>
-              {escalation
+              <Inbox size={17} aria-hidden />
+              {closed
                 ? t(
-                    '관리자 검토 필요',
-                    'Needs manager review',
-                    '管理者の確認が必要',
-                    '需管理员复核',
-                    'Requiere revisión del gestor',
-                    'Cần quản lý xem xét',
+                    '관리실 처리 기록',
+                    'Manager history',
+                    '管理履歴',
+                    '物业处理记录',
+                    'Historial de gestión',
+                    'Lịch sử xử lý',
                   )
-                : closed
-                  ? l.closed
-                  : l.assigned}
+                : issue}
+            </span>
+            <strong className={closed ? '' : 'deskAlert'}>
+              {closed
+                ? l.closed
+                : escalation
+                  ? t(
+                      '관리자 검토 필요',
+                      'Needs manager review',
+                      '管理者の確認が必要',
+                      '需管理员复核',
+                      'Requiere revisión del gestor',
+                      'Cần quản lý xem xét',
+                    )
+                  : t(
+                      '재방문 일정 미정',
+                      'Not scheduled',
+                      '再訪日時は未定',
+                      '复查待安排',
+                      'Sin programar',
+                      'Chưa hẹn lịch',
+                    )}
             </strong>
           </div>
-          {closed && (
+          {closed ? (
             <div className="deskResolved">
               {issue} · {team(selected)}
             </div>
+          ) : escalation ? (
+            <p className="deskNext">
+              {t(
+                '관리자가 검토할 때까지 접수를 유지합니다. 세입자에게 어떤 문제가 남았는지 묻고 두 방문 기록을 비교하세요.',
+                'This ticket stays open for manager review. Ask the resident what’s still wrong and compare both visit reports.',
+                '管理者が確認するまで受付を継続します。入居者に何が解決していないかを聞き、2回分の訪問記録を比較してください。',
+                '工单保持开启，等待管理员复核。请向住户了解还有哪些问题，并对比两次上门记录。',
+                'El caso sigue abierto para revisión del gestor. Pregunta qué problema persiste y compara los dos informes.',
+                'Yêu cầu vẫn mở để quản lý xem xét. Hãy hỏi cư dân còn vấn đề gì và đối chiếu hai báo cáo.',
+              )}
+            </p>
+          ) : (
+            <div className="deskNext">
+              {t(
+                '세입자가 재점검을 요청했어요. 오늘 같은 팀이 아래 시간에 다시 방문할 수 있어요.',
+                'The resident asked for another inspection. The same team can return today.',
+                '入居者から再点検の依頼です。同じ業者が本日再訪できる時間です。',
+                '住户申请复查。原团队今天可在以下时间再次上门。',
+                'El residente pidió otra revisión. El mismo equipo puede volver hoy a esta hora.',
+                'Cư dân yêu cầu kiểm tra lại. Hôm nay đội cũ có thể quay lại vào giờ sau.',
+              )}
+              <b>
+                <CalendarCheck size={17} aria-hidden />
+                {team(selected)} · {returnVisitTime(selected)} PT
+              </b>
+            </div>
           )}
-          <History closed={closed}>
+          <History>
             <ol>
               <li>
                 <Check />
@@ -596,51 +645,61 @@ export function ManagerTour({ ticket, image, dispatch, resident, restart, close,
                 {team(selected)} · {ticket.bids.find((b) => b.id === selected)?.date} PT ·{' '}
                 {t('견적', 'Bid', '見積', '报价', 'Oferta', 'Báo giá')} ${bid.price}
               </li>
+              <li>
+                <ClipboardCheck />
+                {firstReport}
+              </li>
+              {(followUp || repeat) && (
+                <li>
+                  <MessageSquareText />
+                  {t(
+                    '첫 방문 후 세입자가 재점검을 요청했습니다.',
+                    'The resident requested another inspection after the first visit.',
+                    '初回訪問後に入居者から再点検の依頼がありました。',
+                    '首次上门后，住户申请复查。',
+                    'El residente pidió otra revisión tras la primera visita.',
+                    'Cư dân yêu cầu kiểm tra lại sau lần đến đầu tiên.',
+                  )}
+                </li>
+              )}
               {repeat && (
                 <>
-                  <li>
-                    <ClipboardCheck />
-                    {firstReport}
-                  </li>
                   <li>
                     <Check />
                     {t('재방문', 'Return visit', '再訪', '复查', 'Segunda visita', 'Tái kiểm tra')} · {visit}
                   </li>
+                  <li>
+                    <ClipboardCheck />
+                    {secondReport}
+                  </li>
                 </>
               )}
-              <li>
-                <ClipboardCheck />
-                {outcome}
-              </li>
-              <li>
-                {closed ? <CircleCheck /> : <MessageSquareText />}
-                {escalation
-                  ? t(
-                      '재방문 후에도 문제가 남아 관리실의 추가 검토가 필요합니다. 접수는 열린 상태로 유지됩니다.',
-                      'Still unresolved after a second visit. The ticket stays open for manager review.',
-                      '再訪後も未解決です。受付を継続し管理会社が再確認します。',
-                      '复查后仍未解决。工单保持开启，等待物业复核。',
-                      'El problema continúa tras la segunda visita. El caso queda abierto para revisión.',
-                      'Sau lần thứ hai vẫn chưa xong. Yêu cầu vẫn mở để ban quản lý xem xét.',
-                    )
-                  : closed
-                    ? t(
-                        '세입자 확인 후 접수를 종료했습니다.',
-                        'Closed after resident confirmation.',
-                        '入居者の確認後に終了しました。',
-                        '住户确认后已关闭。',
-                        'Cerrada tras la confirmación del residente.',
-                        'Đã đóng sau khi cư dân xác nhận.',
-                      )
-                    : t(
-                        '세입자가 재점검을 요청해 같은 접수번호로 계속 진행합니다.',
-                        'The resident requested another visit. This ticket stays open with the same team.',
-                        '入居者の再点検依頼により同じ業者が引き続き担当します。',
-                        '住户要求复查，同一团队继续处理此工单。',
-                        'El residente pidió otra visita. El mismo equipo mantiene el caso abierto.',
-                        'Cư dân yêu cầu kiểm tra lại. Đội cũ tiếp tục xử lý cùng yêu cầu.',
-                      )}
-              </li>
+              {escalation && (
+                <li>
+                  <MessageSquareText />
+                  {t(
+                    '재방문 후에도 문제가 남아 세입자가 관리자 검토를 요청했습니다.',
+                    'The resident requested manager review after the second visit.',
+                    '再訪後も解決せず、入居者が管理者の確認を依頼しました。',
+                    '第二次上门后仍未解决，住户申请管理员复核。',
+                    'El residente pidió que el gestor revisara el caso tras la segunda visita.',
+                    'Cư dân yêu cầu quản lý xem xét sau lần đến thứ hai.',
+                  )}
+                </li>
+              )}
+              {closed && (
+                <li>
+                  <CircleCheck />
+                  {t(
+                    '세입자 확인 후 접수를 종료했습니다.',
+                    'Closed after resident confirmation.',
+                    '入居者の確認後に終了しました。',
+                    '住户确认后已关闭。',
+                    'Cerrada tras la confirmación del residente.',
+                    'Đã đóng sau khi cư dân xác nhận.',
+                  )}
+                </li>
+              )}
             </ol>
             {original}
           </History>
@@ -670,7 +729,16 @@ export function ManagerTour({ ticket, image, dispatch, resident, restart, close,
         </button>
         {finished && (
           <button type="button" className="deskReopen" onClick={() => dispatch({ type: 'reopen' })}>
-            {l.reopen}
+            {repeat
+              ? t(
+                  '관리자 검토 요청',
+                  'Request manager review',
+                  '管理者に確認を依頼',
+                  '申请管理员复核',
+                  'Pedir revisión al gestor',
+                  'Yêu cầu quản lý xem xét',
+                )
+              : l.reopen}
           </button>
         )}
         <div>

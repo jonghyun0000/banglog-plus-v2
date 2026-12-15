@@ -114,3 +114,48 @@ test('asking about entry is optional and stays with this sample, separate from t
     assert.equal(manager(revisit, lang), manager({ ...revisit, checkedAccess: false }, lang))
   }
 })
+
+test('a proposed return time precedes scheduling and a second unresolved visit goes to manager review', () => {
+  for (const lang of langs) {
+    for (const id of ['A', 'B'] as const) {
+      const base = receiveSample(example('leak'), lang)
+      const picked = nextDemo(base, { type: 'pick', id })
+      const first = nextDemo(nextDemo(picked, { type: 'assign' }), { type: 'report' })
+      const pending = nextDemo(first, { type: 'reopen' })
+      const proposal = manager(pending, lang)
+      const slot = id === 'A' ? 'A · 3:00 PM PT' : 'B · 4:00 PM PT'
+      const badge = (html: string) => html.match(/<strong class="deskAlert">([^<]+)<\/strong>/)?.[1]
+      assert.ok(badge(proposal))
+      assert.ok(proposal.split('<details class="deskHistory">')[0].includes(slot))
+      assert.doesNotMatch(proposal, /demoFeedback/)
+      const scheduled = nextDemo(pending, { type: 'returnVisit' })
+      assert.ok(manager(scheduled, lang).includes(slot))
+      const second = nextDemo(scheduled, { type: 'report' })
+      const action = (state: DemoTicket) =>
+        manager(state, lang).match(/class="deskReopen">([^<]+)<\/button>/)?.[1]
+      assert.ok(action(second))
+      assert.notEqual(action(first), action(second))
+      const review = nextDemo(second, { type: 'reopen' })
+      const summary = manager(review, lang)
+      assert.ok(badge(summary))
+      assert.notEqual(badge(summary), badge(proposal))
+      assert.doesNotMatch(summary, /deskReopen|deskResolved/)
+      assert.equal(nextDemo(review, { type: 'returnVisit' }), review)
+      const closed = manager(nextDemo(second, { type: 'confirm' }), lang)
+      for (const html of [summary, closed]) {
+        const log = html.match(/<ol>([\s\S]*?)<\/ol>/)?.[1]
+        assert.ok(log)
+        const request = proposal.match(/<li>.*?<\/li>/g)?.at(-1)
+        assert.ok(request && log.includes(request))
+        assert.ok(log.indexOf(slot) > log.indexOf(request))
+        assert.equal(log.match(/<li>/g)?.length, 7)
+      }
+      assert.doesNotMatch(closed, /deskAlert|deskNext/)
+      if (lang === 'en') {
+        assert.equal(badge(proposal), 'Not scheduled')
+        assert.equal(action(second), 'Request manager review')
+        assert.match(summary, /stays open for manager review/)
+      }
+    }
+  }
+})

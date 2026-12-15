@@ -94,7 +94,10 @@ export function nextDemo(ticket: DemoTicket, action: TourAction): DemoTicket {
       return ticket.followUp && !ticket.repeat ? { ...ticket, followUp: false, repeat: true } : ticket
   }
 }
+export function returnVisitTime(id: Provider) {
+  return id === 'A' ? '3:00 PM' : '4:00 PM'
+}
 export function visitSlot(ticket: DemoTicket) {
   const bid = ticket.bids.find((b) => b.id === ticket.selected)!
-  return { ...bid, date: ticket.repeat ? (bid.id === 'A' ? '3:00 PM' : '4:00 PM') : bid.date }
+  return { ...bid, date: ticket.repeat ? returnVisitTime(bid.id) : bid.date }
 }
