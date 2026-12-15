@@ -11,7 +11,7 @@ import { guessArea } from './journey'
 import { withCompletion } from './fieldReview'
 import { AdminPage, WorkRoom, RoomLinks } from './Work'
 import { createRoot } from 'react-dom/client'
-import { useState, useEffect, useLayoutEffect, useRef, type ChangeEvent } from 'react'
+import { useState, useEffect, useEffectEvent, useLayoutEffect, useRef, type ChangeEvent } from 'react'
 import {
   Menu,
   Globe2,
@@ -237,7 +237,7 @@ function App() {
   const [sample, setSample] = useState(false)
   const [configured, setConfigured] = useState<boolean | undefined>(standalone ? false : undefined)
   useEffect(() => {
-    if (standalone) return
+    if (standalone || showingTour || configured !== undefined) return
     const controller = new AbortController()
     fetch('/api/status', { signal: controller.signal })
       .then((r) => r.json())
@@ -248,7 +248,7 @@ function App() {
         if (!controller.signal.aborted) setConfigured(false)
       })
     return () => controller.abort()
-  }, [])
+  }, [showingTour, configured])
   const [zoom, setZoom] = useState('')
   const [consent, setConsent] = useState(false)
   const [busy, setBusy] = useState('')
@@ -260,13 +260,20 @@ function App() {
   const current = useRef<AbortController | null>(null)
   const previous = useRef<Page>('home')
   const activeHash = useRef(location.hash)
+  const showRecordError = useEffectEvent(() => setToast(recordError))
   useEffect(() => {
-    const storageError = () => setToast(recordError)
+    // The sample needs no saved repairs or photos. Read them when the visitor
+    // enters the app, including after a hash change or photo handoff.
+    if (showingTour) return
+    let active = true
+    const storageError = () => {
+      if (active) showRecordError()
+    }
     const refresh = () => {
       const id = connectedHome()?.id
       records('list')
         .then((items) => {
-          if (id === connectedHome()?.id) {
+          if (active && id === connectedHome()?.id) {
             setSaved(items)
             setReport((prev) => {
               const persisted = items.find((x) => x.id === prev?.id)
@@ -276,13 +283,20 @@ function App() {
         })
         .catch(storageError)
     }
+    refresh()
+    window.addEventListener('banglog-records', refresh)
+    window.addEventListener('banglog-store-error', storageError)
+    return () => {
+      active = false
+      window.removeEventListener('banglog-records', refresh)
+      window.removeEventListener('banglog-store-error', storageError)
+    }
+  }, [showingTour])
+  useEffect(() => {
     const switchHome = (ev: StorageEvent) => {
       if (ev.key === connectionStorageKey || ev.key === null) location.reload()
     }
-    refresh()
     window.addEventListener('storage', switchHome)
-    window.addEventListener('banglog-records', refresh)
-    window.addEventListener('banglog-store-error', storageError)
     // Query and fragment changes together can trigger only popstate. A tab switch
     // within the same report also fires popstate and must keep the current draft.
     const navigate = () => {
@@ -299,8 +313,6 @@ function App() {
       window.removeEventListener('popstate', navigate)
       window.removeEventListener('hashchange', navigate)
       window.removeEventListener('storage', switchHome)
-      window.removeEventListener('banglog-records', refresh)
-      window.removeEventListener('banglog-store-error', storageError)
     }
   }, [])
   useEffect(() => {
