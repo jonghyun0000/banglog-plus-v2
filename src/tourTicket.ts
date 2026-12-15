@@ -1,4 +1,4 @@
-import type { Lang } from './locale'
+import { translator, type Lang } from './locale'
 import type { Bid, Ticket } from './workModel'
 import { draft } from './draft'
 import type { Entry } from './state'
@@ -11,13 +11,24 @@ export type DemoTicket = Pick<Ticket, 'id' | 'brief' | 'status'> & {
   wet: boolean
   bids: DemoBid[]
   selected: Provider
+  checkedAccess: boolean
   followUp: boolean
   repeat: boolean
 }
 export type TourAction =
   | { type: 'receive'; ticket: DemoTicket }
   | { type: 'pick'; id: Provider }
-  | { type: 'assign' | 'report' | 'confirm' | 'reopen' | 'returnVisit' | 'edit' }
+  | { type: 'checkAccess' | 'assign' | 'report' | 'confirm' | 'reopen' | 'returnVisit' | 'edit' }
+export function accessQuestion(lang: Lang) {
+  return translator(lang)(
+    '방문 시 직접 문을 열어 주실 수 있을까요? 다른 출입 방법이 필요하면 알려 주세요.',
+    'Will someone be home to let the plumber in, or should we arrange access with you?',
+    '訪問時はご在宅ですか？ 入室方法のご相談が必要でしたらお知らせください。',
+    '您方便在家给水管工开门吗？还是需要另行商量入户方式？',
+    '¿Habrá alguien para abrirle al plomero o coordinamos el acceso contigo?',
+    'Sẽ có người ở nhà mở cửa cho thợ hay chúng tôi cần hẹn bạn cách vào nhà?',
+  )
+}
 export function sampleRequest(sample: Entry, language: Lang) {
   if (language !== 'en' || sample.kind !== 'leak' || sample.source !== 'example')
     return draft(sample, language, 'US', false, false, 'office')
@@ -33,6 +44,7 @@ export function receiveSample(sample: Entry, language: Lang): DemoTicket {
     wet,
     status: 'open',
     selected: 'A',
+    checkedAccess: false,
     followUp: false,
     repeat: false,
     brief: sampleRequest(sample, language),
@@ -52,16 +64,18 @@ export function nextDemo(ticket: DemoTicket, action: TourAction): DemoTicket {
     case 'receive': {
       const next = action.ticket
       // A resident preview can be opened without changing the request. Keep the
-      // manager's selection only when the same options and symptom still apply.
+      // selected team and simulated exchange only for the same sample.
       if (
         ticket.status === 'open' &&
         ticket.id === next.id &&
         ticket.wet === next.wet &&
         next.bids.some((b) => b.id === ticket.selected)
       )
-        return { ...next, selected: ticket.selected }
+        return { ...next, selected: ticket.selected, checkedAccess: ticket.checkedAccess }
       return next
     }
+    case 'checkAccess':
+      return ticket.status === 'open' && !ticket.checkedAccess ? { ...ticket, checkedAccess: true } : ticket
     case 'pick':
       return ticket.status === 'open' ? { ...ticket, selected: action.id } : ticket
     case 'assign':

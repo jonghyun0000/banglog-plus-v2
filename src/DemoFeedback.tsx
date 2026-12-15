@@ -3,6 +3,7 @@ import { CircleCheck } from 'lucide-react'
 import { choices, type Feedback } from './insightModel'
 import { canCollect, savedFeedback, submitFeedback } from './insights'
 import { useLocale } from './locale'
+import { accessQuestion } from './tourTicket'
 
 // This question concerns the original request, before the simulated repair.
 export function DemoFeedback({ wet }: { wet: boolean }) {
@@ -44,14 +45,7 @@ export function DemoFeedback({ wet }: { wet: boolean }) {
       'Gracias por avisarnos. Te avisaremos por aquí en cuanto sepamos a qué hora vendrá el plomero.',
       'Cảm ơn bạn đã báo. Chúng tôi sẽ báo tại đây ngay khi có giờ đến của thợ.',
     ),
-    access: t(
-      '방문 시 직접 문을 열어 주실 수 있을까요? 다른 출입 방법이 필요하면 알려 주세요.',
-      'Will someone be home to let the plumber in, or should we arrange access with you?',
-      '訪問時はご在宅ですか？ 入室方法のご相談が必要でしたらお知らせください。',
-      '您方便在家给水管工开门吗？还是需要另行商量入户方式？',
-      '¿Habrá alguien para abrirle al plomero o coordinamos el acceso contigo?',
-      'Sẽ có người ở nhà mở cửa cho thợ hay chúng tôi cần hẹn bạn cách vào nhà?',
-    ),
+    access: accessQuestion(lang),
     timing: wet
       ? t(
           '처음 물이 떨어지는 걸 보신 게 언제인가요?',

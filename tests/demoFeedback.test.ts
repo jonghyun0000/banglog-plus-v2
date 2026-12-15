@@ -6,7 +6,7 @@ import { ManagerTour } from '../src/ManagerTour'
 import { choices } from '../src/insightModel'
 import { makeLocale, langs, LocaleContext, tag, type Lang } from '../src/locale'
 import { example } from '../src/state'
-import { receiveSample, nextDemo, type DemoTicket } from '../src/tourTicket'
+import { accessQuestion, receiveSample, nextDemo, type DemoTicket } from '../src/tourTicket'
 
 const noop = () => {}
 function manager(ticket: DemoTicket, lang: Lang) {
@@ -75,5 +75,42 @@ test('the reply action names its target language and updates only the resident m
       assert.ok(html.indexOf(region) > html.indexOf(button))
       assert.ok(html.includes(`<p lang="${tag(original)}">`))
     }
+  }
+})
+
+test('asking about entry is optional and stays with this sample, separate from the survey', () => {
+  for (const lang of langs) {
+    const sample = { ...example('leak'), answer: 1 }
+    const request = receiveSample(sample, lang)
+    const picked = nextDemo(request, { type: 'pick', id: 'B' })
+    const skipped = nextDemo(picked, { type: 'assign' })
+    assert.equal(skipped.status, 'assigned')
+    assert.equal(skipped.checkedAccess, false)
+    assert.equal(nextDemo(skipped, { type: 'checkAccess' }), skipped)
+
+    const checked = nextDemo(picked, { type: 'checkAccess' })
+    assert.equal(checked.checkedAccess, true)
+    assert.equal(checked.brief, request.brief)
+    assert.equal(checked.selected, 'B')
+    assert.equal(nextDemo(checked, { type: 'checkAccess' }), checked)
+    assert.equal(nextDemo(checked, { type: 'receive', ticket: request }).checkedAccess, true)
+    const dry = receiveSample({ ...sample, answer: 0 }, lang)
+    assert.equal(nextDemo(checked, { type: 'receive', ticket: dry }), dry)
+    assert.equal(nextDemo(checked, { type: 'receive', ticket: { ...request, id: 'BL-2' } }).checkedAccess, false)
+    assert.ok(manager(checked, lang).includes(accessQuestion(lang)))
+    assert.doesNotMatch(manager(checked, lang), /demoFeedback|feedbackOptions/)
+
+    const assigned = nextDemo(checked, { type: 'assign' })
+    assert.deepEqual(nextDemo(assigned, { type: 'edit' }), checked)
+    assert.notEqual(manager(assigned, lang), manager(skipped, lang))
+    const finished = nextDemo(assigned, { type: 'report' })
+    const closed = nextDemo(finished, { type: 'confirm' })
+    assert.match(manager(closed, lang), /deskAccessNote/)
+    assert.doesNotMatch(manager(closed, lang), /aria-pressed="true"|feedbackThanks/)
+    assert.equal(nextDemo(closed, { type: 'receive', ticket: request }), request)
+    const follow = nextDemo(finished, { type: 'reopen' })
+    assert.match(manager(follow, lang), /deskAccessNote/)
+    const revisit = nextDemo(follow, { type: 'returnVisit' })
+    assert.equal(manager(revisit, lang), manager({ ...revisit, checkedAccess: false }, lang))
   }
 })

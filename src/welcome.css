@@ -427,6 +427,47 @@ button.replayTour:hover {
   font-size: 0.91rem;
   margin-top: 5px;
 }
+.deskAccess {
+  padding: 0;
+  margin: 9px 0 -6px;
+  border-top: 1px solid #d2dff0;
+}
+.deskAccess summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  min-height: 39px;
+  list-style: none;
+  cursor: pointer;
+  border-radius: 6px;
+  color: var(--dark);
+  font-size: 0.9rem;
+  font-weight: 620;
+}
+.deskAccess summary::-webkit-details-marker {
+  display: none;
+}
+.deskAccess[open] summary {
+  margin-bottom: 7px;
+}
+.deskAccess[open] svg {
+  transform: rotate(180deg);
+}
+.deskAccess[data-checked='true'] summary {
+  color: #156046;
+}
+.deskAccess p {
+  font-size: 0.91rem;
+  line-height: 1.4;
+  padding-bottom: 9px;
+}
+.deskAccess strong {
+  display: block;
+  color: #435570;
+  font-size: 0.85rem;
+  margin-bottom: 2px;
+}
 .deskBids {
   border: 0;
   padding: 0;
@@ -664,8 +705,12 @@ button.replayTour:hover {
     width: 38px;
     height: 28px;
   }
+  .deskAccess {
+    margin: 6px 0 -8px;
+  }
   .deskBids label {
-    padding: 5px 9px;
+    min-height: 44px;
+    padding: 2px 9px;
   }
   .deskMeta,
   .deskOriginal,
@@ -891,9 +936,11 @@ button.replayTour:hover {
   }
 }
 @media (max-height: 600px) {
+  .deskTour[data-state='open'] .deskMeta {
+    margin: 3px 0 5px;
+  }
   .deskTour[data-state='open'] .deskBids label {
     gap: 7px;
-    min-height: 44px;
   }
   .deskBids label > span {
     display: flex;

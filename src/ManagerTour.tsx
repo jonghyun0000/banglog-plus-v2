@@ -18,7 +18,7 @@ import { DemoFeedback } from './DemoFeedback'
 import { canCollect, trackStep } from './insights'
 import { names, tag, translator, useLocale } from './locale'
 import { labels } from './workText'
-import { visitSlot, type DemoTicket, type TourAction } from './tourTicket'
+import { accessQuestion, visitSlot, type DemoTicket, type TourAction } from './tourTicket'
 
 type Props = {
   ticket: DemoTicket
@@ -100,6 +100,64 @@ function History({ closed, children }: { closed: boolean; children: ReactNode })
   )
 }
 
+function AccessCheck({ ticket, dispatch }: Pick<Props, 'ticket' | 'dispatch'>) {
+  const { lang, t } = useLocale()
+  return (
+    <details
+      className="deskAccess"
+      data-checked={ticket.checkedAccess}
+      onToggle={(event) => {
+        if (event.currentTarget.open && !ticket.checkedAccess) dispatch({ type: 'checkAccess' })
+      }}
+    >
+      <summary>
+        {ticket.checkedAccess
+          ? t(
+              '세입자가 문을 열어 주기로 했어요',
+              'Resident will let the team in',
+              '入居者が立ち会います',
+              '住户会开门',
+              'El residente abrirá la puerta',
+              'Cư dân sẽ mở cửa',
+            )
+          : t(
+              '빠진 정보 확인하기',
+              'Check missing details',
+              '不足情報を確認',
+              '核对缺失信息',
+              'Ver qué falta',
+              'Xem còn thiếu gì',
+            )}
+        <ChevronDown size={16} aria-hidden />
+      </summary>
+      <p>
+        <strong>{t('관리실 질문', 'Manager', '管理会社', '物业', 'Administración', 'Ban quản lý')}</strong>
+        {accessQuestion(lang)}
+      </p>
+      <p>
+        <strong>
+          {t(
+            '세입자 답변 예시',
+            'Sample resident reply',
+            '入居者の回答例',
+            '住户回复示例',
+            'Respuesta de ejemplo',
+            'Câu trả lời mẫu',
+          )}
+        </strong>
+        {t(
+          '오늘 집에 있어요. 도착하면 노크해 주세요. 제가 문을 열어 드릴게요.',
+          'I’ll be home today. Please knock and I’ll let the team in.',
+          '今日は家にいます。着いたらノックしてください。ドアを開けます。',
+          '我今天在家，到了请敲门，我来开门。',
+          'Hoy estaré en casa. Que toquen y les abro.',
+          'Hôm nay tôi ở nhà. Khi đến cứ gõ cửa, tôi sẽ mở.',
+        )}
+      </p>
+    </details>
+  )
+}
+
 export function ManagerTour({ ticket, image, dispatch, resident, restart, close, photo }: Props) {
   const { t, lang } = useLocale()
   const l = labels(lang)
@@ -150,7 +208,7 @@ export function ManagerTour({ ticket, image, dispatch, resident, restart, close,
                   ? t(
                       '천장에서 계속 물이 떨어져요',
                       'Ceiling still dripping',
-                      '天井から水滴が落ちています',
+                      '天井から水が漏れています',
                       '天花板仍在滴水',
                       'El techo sigue goteando',
                       'Trần vẫn nhỏ nước',
@@ -162,7 +220,7 @@ export function ManagerTour({ ticket, image, dispatch, resident, restart, close,
                   ? t(
                       '피해가 커지지 않도록 바로 점검하세요.',
                       'Inspect now to limit water damage.',
-                      '被害を防ぐため、すぐに点検してください。',
+                      'すぐに点検してください。',
                       '请立即检查，避免水损扩大。',
                       'Revisar ahora para evitar más daños.',
                       'Kiểm tra ngay để hạn chế thiệt hại.',
@@ -170,7 +228,7 @@ export function ManagerTour({ ticket, image, dispatch, resident, restart, close,
                   : t(
                       '지금은 물이 떨어지지 않아요. 점검 일정을 잡으세요.',
                       'No dripping reported. Schedule an inspection.',
-                      '今は水滴が落ちていません。点検日時を調整してください。',
+                      '水滴はありません。点検日時を調整してください。',
                       '住户说目前没有滴水。请安排检查。',
                       'No hay goteo. Programar una revisión.',
                       'Hiện không nhỏ nước. Hẹn lịch kiểm tra.',
@@ -322,6 +380,7 @@ export function ManagerTour({ ticket, image, dispatch, resident, restart, close,
               </strong>
             </div>
             {original}
+            <AccessCheck ticket={ticket} dispatch={dispatch} />
           </section>
           <fieldset className="deskBids">
             <legend>
@@ -437,14 +496,23 @@ export function ManagerTour({ ticket, image, dispatch, resident, restart, close,
                 {bid.date} PT
               </b>
               <p>
-                {message(
-                  '이 시간에 방문 가능한지 알려 주세요.',
-                  'Please let us know if this time works for you.',
-                  'この時間でよいかお知らせください。',
-                  '请确认这个时间是否方便。',
-                  'Confirma si te va bien esta hora.',
-                  'Vui lòng xác nhận giờ này có phù hợp không.',
-                )}
+                {ticket.checkedAccess && !repeat
+                  ? message(
+                      '직접 문을 열어 주신다니 감사합니다. 이 시간에 방문해도 될까요?',
+                      'Thanks for offering to let us in. Does this time work for you?',
+                      'お立ち会いありがとうございます。この時間に伺ってもよろしいですか？',
+                      '谢谢您帮忙开门。这个时间上门方便吗？',
+                      'Gracias por abrirnos la puerta. ¿Te viene bien esta hora?',
+                      'Cảm ơn bạn đã đồng ý mở cửa. Giờ này bạn có tiện không?',
+                    )
+                  : message(
+                      '이 시간에 방문 가능한지 알려 주세요.',
+                      'Please let us know if this time works for you.',
+                      'この時間でよいかお知らせください。',
+                      '请确认这个时间是否方便。',
+                      'Confirma si te va bien esta hora.',
+                      'Vui lòng xác nhận giờ này có phù hợp không.',
+                    )}
               </p>
             </div>
           </div>
@@ -510,6 +578,19 @@ export function ManagerTour({ ticket, image, dispatch, resident, restart, close,
                 <Check />
                 {issue}
               </li>
+              {ticket.checkedAccess && (
+                <li className="deskAccessNote">
+                  <MessageSquareText aria-hidden />
+                  {t(
+                    '첫 방문 때 세입자가 직접 문을 열어 주기로 했습니다.',
+                    'The resident agreed to let the team in for the first visit.',
+                    '初回訪問時は入居者が立ち会うと回答しました。',
+                    '住户表示首次上门时会在家开门。',
+                    'El residente confirmó que abriría la puerta en la primera visita.',
+                    'Cư dân đồng ý mở cửa cho đội trong lần đến đầu tiên.',
+                  )}
+                </li>
+              )}
               <li>
                 <Check />
                 {team(selected)} · {ticket.bids.find((b) => b.id === selected)?.date} PT ·{' '}
