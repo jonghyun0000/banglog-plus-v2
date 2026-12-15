@@ -90,7 +90,7 @@ export function DemoFeedback({ wet }: { wet: boolean }) {
     const ok = await submitFeedback(answer, lang).catch(() => false)
     if (ok) setSaved(savedFeedback() ?? answer)
     else locked.current = false
-    setState(ok ? 'idle' : 'failed')
+    setState(ok || !canCollect() ? 'idle' : 'failed')
   }
 
   return (
@@ -178,7 +178,7 @@ export function DemoFeedback({ wet }: { wet: boolean }) {
             · {labels[saved]}
           </div>
         )}
-        {state === 'failed' && value && (
+        {live && state === 'failed' && value && (
           <div className="feedbackRetry">
             {t(
               '의견을 보내지 못했어요.',

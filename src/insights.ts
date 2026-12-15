@@ -7,11 +7,15 @@ const key = 'banglog.v3.pulse'
 const idle = 30 * 60 * 1000
 let timer: ReturnType<typeof setTimeout> | undefined
 let listening = false
+// Some browsers expose sessionStorage but reject or silently drop writes.
+// Fall back to preview for this page instead of offering an impossible retry.
+let storageBlocked = false
 
 export function canCollect() {
   try {
     return (
       !standalone &&
+      !storageBlocked &&
       typeof window !== 'undefined' &&
       !!window.crypto?.randomUUID &&
       (location.hash === '' || location.hash === '#home') &&
@@ -42,18 +46,23 @@ function read(): Session | undefined {
     )
       return current
     if (current) sessionStorage.removeItem(key)
-  } catch {
-    /* Analytics must never block the app. */
+  } catch (error) {
+    // Invalid JSON can be replaced on the next step if storage itself works.
+    if (!(error instanceof SyntaxError)) storageBlocked = true
   }
 }
 
 function save(value: Session) {
+  if (storageBlocked) return false
   try {
-    sessionStorage.setItem(key, JSON.stringify(value))
-    return true
+    const encoded = JSON.stringify(value)
+    sessionStorage.setItem(key, encoded)
+    if (sessionStorage.getItem(key) === encoded) return true
   } catch {
-    return false
+    // A disabled or full store should leave the demo usable.
   }
+  storageBlocked = true
+  return false
 }
 
 export function savedFeedback() {
@@ -61,6 +70,7 @@ export function savedFeedback() {
 }
 
 export function resetInsights() {
+  storageBlocked = false
   clearTimeout(timer)
   timer = undefined
   if (listening) {

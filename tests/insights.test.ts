@@ -84,9 +84,16 @@ test('home-only client batches visits, honors privacy controls and remembers one
     Object.defineProperty(globalThis, key, { configurable: true, value })
   }
   const data = new Map<string, string>()
+  let failure: 'read' | 'write' | 'silent' | undefined
   const storage = {
-    getItem: (key: string) => data.get(key) ?? null,
-    setItem: (key: string, value: string) => data.set(key, value),
+    getItem: (key: string) => {
+      if (key === 'banglog.v3.pulse' && failure === 'read') throw new Error('Storage denied')
+      return data.get(key) ?? null
+    },
+    setItem: (key: string, value: string) => {
+      if (key === 'banglog.v3.pulse' && failure === 'write') throw new Error('Quota exceeded')
+      if (failure !== 'silent') data.set(key, value)
+    },
     removeItem: (key: string) => data.delete(key),
   }
   const fakeWindow = Object.assign(new EventTarget(), { crypto })
@@ -104,12 +111,18 @@ test('home-only client batches visits, honors privacy controls and remembers one
   assign('fetch', async (url: string, opts: RequestInit) => {
     assert.equal(url, '/api/work')
     assert.equal(opts.referrerPolicy, 'origin')
+    assert.equal(opts.credentials, 'omit')
     const request = JSON.parse(String(opts.body))
     calls.push(request.payload)
     return Response.json(await processWork(request))
   })
   try {
     assert.ok(!canCollect())
+    route.search = '?demo=manager&qa=0&lang=en&qa=1'
+    trackStep('assigned', 'en')
+    assert.equal(await submitFeedback('access', 'en'), false)
+    assert.equal(data.size, 0)
+    assert.equal(calls.length, 0)
     route.search = ''
     route.hash = '#work/private'
     assert.ok(!canCollect())
@@ -152,6 +165,27 @@ test('home-only client batches visits, honors privacy controls and remembers one
     assert.equal(calls[2].step, 'visit')
     trackStep('start', 'en')
     flushInsights()
+    assert.equal(calls.length, 3)
+
+    // A browser may expose a Storage object yet refuse to persist the session.
+    route.hash = '#home'
+    for (const mode of ['write', 'read', 'silent'] as const) {
+      resetInsights()
+      failure = mode
+      trackStep('shown', 'en')
+      assert.equal(canCollect(), false, 'preview only when storage fails: ' + mode)
+      assert.equal(await submitFeedback('timing', 'en'), false)
+      flushInsights()
+      assert.equal(calls.length, 3)
+      assert.equal(data.size, 0)
+    }
+    failure = undefined
+    resetInsights()
+    assert.ok(canCollect())
+    trackStep('assigned', 'en')
+    storage.setItem('banglog.v3.noMetrics', '1')
+    flushInsights()
+    assert.equal(await submitFeedback('timing', 'en'), false)
     assert.equal(calls.length, 3)
   } finally {
     resetInsights()
