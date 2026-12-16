@@ -7,6 +7,7 @@ import { createElement as h } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import sharp from 'sharp'
 import { createDiagnosisHandler } from '../server/diagnosis'
+import { analyzeTextSignals } from '../src/triageSignals'
 import { intakeSchema } from '../server/intake'
 import { mac } from '../server/store'
 import { processWork } from '../server/work'
@@ -78,7 +79,9 @@ test('one bounded dispatch gap comes from the same consented photo or text reque
   }
   const jpeg = await sharp('public/images/wallpaper.webp').resize(120, 90).jpeg().toBuffer()
   const { diagnosis } = await call('diagnose', { image: 'data:image/jpeg;base64,' + jpeg.toString('base64') })
-  const { advice } = await call('advice', { note: 'The washing machine stopped in my laundry room.' })
+  const { advice } = await call('advice', {
+    note: 'The washing machine in the laundry room stops on the spin cycle every time. No leaking or burning smell.',
+  })
   assert.equal(intakeQuestion({ ...entry('fixture', 'advice'), advice }), 'model')
   assert.equal(intakeQuestion({ ...entry('wallpaper', 'photo'), diagnosis }), 'room')
   assert.equal(intakeQuestion({ ...entry('wallpaper', 'photo'), room: '주방', diagnosis }), undefined)
@@ -223,4 +226,20 @@ test('an unanswered intake question is offered in resident language once across 
   assert.doesNotMatch(replied, /<button/)
   const vendor = (await processWork({ action: 'read', auth: room.invites!.tech })) as Room
   assert.deepEqual(vendor.ticket.messages, [])
+})
+
+test('explicitly denied paired symptoms do not hide the appliance question or a new hazard', () => {
+  for (const text of ['No leaking or burning smell.', 'No leaks or smoke', 'No smoke or burning smell.'])
+    assert.equal(analyzeTextSignals(text).urgent, 'none', text)
+  for (const text of [
+    'No leaking but a burning smell.',
+    'No leaks or smoke, but I smell gas.',
+    'No leaking or burning smell. Now there is smoke.',
+    'No leaking or smoke was seen earlier but there is a burning smell now.',
+  ])
+    assert.equal(analyzeTextSignals(text).urgent, 'gas_smoke', text)
+  assert.equal(
+    analyzeTextSignals('No leaking or burning smell, but sparks at the outlet.').urgent,
+    'electrical',
+  )
 })

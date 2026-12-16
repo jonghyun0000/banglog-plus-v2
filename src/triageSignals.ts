@@ -39,6 +39,12 @@ function affirmed(note: string) {
       .replace(/(?:보일러|세탁기|가전)?\s*화재보험/g, ' ')
       .replace(/\b(?:fire|smoke) (?:insurance|damage claim|inspection)\b/g, ' ')
       // Suppress a clearly negated list, not any fresh assertion after it.
+      // A closed pair such as "no leaking or burning smell" shares the first negation.
+      // Stop before a contrasting clause. Keep ambiguous continuations for human review.
+      .replace(
+        /\b(?:no|without|neither) (?:leaks?|leaking|smoke|burning smell) (?:or|nor) (?:leaks?|leaking|smoke|burning smell)(?=[ \t]*(?:[.!?;]|$|,?\s+(?:but|yet|however)\b))/g,
+        ' ',
+      )
       .replace(
         /\b(?:no|without|neither) (?:smoke|gas smell|sparks?|fire|flames?|water|moisture)(?:\s*(?:,|or|nor|and)\s*(?:smoke|gas smell|sparks?|fire|flames?|water|moisture))+\b/g,
         ' ',
