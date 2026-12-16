@@ -428,3 +428,46 @@ test('allow only supported UI locales and return the original finite observation
   assert.equal(advice.pattern, '갑자기')
   assert.equal(advice.urgent, true)
 })
+
+test('text analysis retries a brief upstream outage once without changing model or trusting invalid output', async (t) => {
+  const api = await setup(t)
+  const body = { note: 'My washer stops during the spin cycle.', language: 'en', consent: true }
+  const unavailable = () => Response.json({ error: { message: 'private provider message' } }, { status: 502 })
+  api.mock(() =>
+    api.calls.length === 1
+      ? unavailable()
+      : providerResponse({
+          topic: 'washer',
+          hazard: 'none',
+          area: '미상',
+          pattern: '미상',
+          dispatchGap: 'model',
+        }),
+  )
+  const result = await api.textOnly(body)
+  assert.equal(result.status, 200)
+  assert.equal((await result.json()).advice.dispatchGap, 'model')
+  assert.equal(api.calls.length, 2)
+  assert.deepEqual(api.calls[0], api.calls[1])
+  api.mock(unavailable)
+  const failed = await api.textOnly(body)
+  assert.equal(failed.status, 502)
+  assert.doesNotMatch(await failed.text(), /private provider message/)
+  assert.equal(api.calls.length, 4)
+  api.mock(() =>
+    providerResponse({
+      topic: 'washer',
+      hazard: 'none',
+      area: '미상',
+      pattern: '미상',
+      dispatchGap: 'doorCode',
+    }),
+  )
+  assert.equal((await api.textOnly(body)).status, 502)
+  assert.equal(api.calls.length, 5)
+  api.mock(() =>
+    Response.json({ error: { message: 'quota' } }, { status: 429, headers: { 'x-should-retry': 'false' } }),
+  )
+  assert.equal((await api.textOnly(body)).status, 429)
+  assert.equal(api.calls.length, 6)
+})

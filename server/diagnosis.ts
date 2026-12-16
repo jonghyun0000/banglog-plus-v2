@@ -505,17 +505,21 @@ export function createDiagnosisHandler(options: { apiKey?: string; transport?: t
     try {
       const { images, note, language, jurisdiction } = await readRequest(req, textOnly)
       if (controller.signal.aborted) return
-      // Several uploads may have finished concurrently. Re-check just before
-      // consuming the shared budget, without an await between check and debit.
-      if (calls >= positiveLimit(process.env.MAX_DAILY_CALLS, 30) || recent.length >= 6)
-        throw new RequestError(429, 'AI 분석 한도에 도달했어요. 나중에 다시 시도해 주세요.')
-      if (!(await reserve('analysis')))
-        throw new RequestError(
-          429,
-          '분석 한도에 도달했거나 연결이 지연되고 있어요. 잠시 후 다시 시도해 주세요.',
-        )
-      calls++
-      recent.push(Date.now())
+      const reserveAttempt = async () => {
+        // Several uploads may have finished concurrently. Re-check just before
+        // consuming the shared budget, without an await between check and debit.
+        if (calls >= positiveLimit(process.env.MAX_DAILY_CALLS, 30) || recent.length >= 6)
+          throw new RequestError(429, 'AI 분석 한도에 도달했어요. 나중에 다시 시도해 주세요.')
+        if (!(await reserve('analysis')))
+          throw new RequestError(
+            429,
+            '분석 한도에 도달했거나 연결이 지연되고 있어요. 잠시 후 다시 시도해 주세요.',
+          )
+        calls++
+        recent.push(Date.now())
+      }
+      await reserveAttempt()
+      if (controller.signal.aborted) return
       const client = new OpenAI({
         apiKey,
         baseURL: 'https://api.openai.com/v1',
@@ -525,7 +529,22 @@ export function createDiagnosisHandler(options: { apiKey?: string; transport?: t
         fetch: options.transport,
       })
       if (textOnly) {
-        const advice = await requestAdvice(client, note, language, controller.signal)
+        const analyzeText = () => requestAdvice(client, note, language, controller.signal)
+        // Retry one fast upstream outage within the existing deadline and quota.
+        // Schema failures, refusals, credential errors and rate limits stay final.
+        const advice = await analyzeText().catch(async (err: unknown) => {
+          const temporary =
+            err instanceof OpenAI.APIError &&
+            ((err.status !== undefined && [500, 502, 503, 504].includes(err.status)) ||
+              (err instanceof OpenAI.APIConnectionError &&
+                !(err instanceof OpenAI.APIConnectionTimeoutError)))
+          if (!temporary || controller.signal.aborted || Date.now() - now > 12000) throw err
+          await new Promise((resolve) => setTimeout(resolve, 300))
+          if (controller.signal.aborted) throw err
+          await reserveAttempt()
+          if (controller.signal.aborted) throw err
+          return analyzeText()
+        })
         const prediction = advice.urgent ? undefined : issuePrediction(model, advice.kind)
         return reply(res, 200, {
           advice,
@@ -584,6 +603,17 @@ export function createDiagnosisHandler(options: { apiKey?: string; transport?: t
         return reply(res, 503, {
           error: 'Astra 이용 권한을 확인할 수 없어요. 서버 설정을 확인해 주세요.',
         })
+      // Record a bounded failure category only. Never log request bodies or provider messages.
+      if (process.env.VERCEL)
+        console.warn(
+          'analysis_unavailable',
+          textOnly ? 'text' : 'photo',
+          err instanceof OpenAI.APIError
+            ? (err.status ?? 'transport')
+            : err instanceof z.ZodError
+              ? 'schema'
+              : 'response',
+        )
       // Do not pass through provider error text, request contents or parser details.
       return reply(res, 502, {
         error: 'Astra 판독 결과를 확인할 수 없어요. 잠시 후 다시 시도해 주세요.',
