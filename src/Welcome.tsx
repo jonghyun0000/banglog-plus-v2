@@ -1,3 +1,4 @@
+import { TourPreferences } from './TourReview'
 import { ManagerTour, useDeskTitle } from './ManagerTour'
 import { demoStage, receiveSample, sampleRequest, nextDemo } from './tourTicket'
 import { canCollect, trackStep } from './insights'
@@ -23,6 +24,7 @@ import { example } from './state'
 import { localizeDiagnosis } from './triageLocale'
 import { usCosts } from './usCosts'
 import './welcome.css'
+import './tourReview.css'
 
 type Props = { startAtInbox: boolean; close: () => void; photo: () => void; language: (lang: Lang) => void }
 
@@ -47,9 +49,15 @@ export function Welcome({ close, photo, language, startAtInbox }: Props) {
   }, [lang])
   useEffect(() => {
     if (step !== 3) return
-    if (ticket.status === 'assigned' || ticket.status === 'closed') trackStep(ticket.status, lang)
-  }, [lang, step, ticket.status])
+    if (ticket.status === 'assigned' || ticket.invoice === 'approved')
+      trackStep(ticket.status === 'assigned' ? 'assigned' : 'closed', lang)
+  }, [lang, step, ticket.status, ticket.invoice])
   const stage = step < 3 ? 0 : demoStage(ticket)
+  const residentTurn =
+    step < 3 || (!ticket.followUp && (ticket.status === 'assigned' || ticket.status === 'finished'))
+  const role = residentTurn
+    ? t('세입자', 'Resident', '入居者', '住户', 'Residente', 'Cư dân')
+    : t('관리자', 'Manager', '管理者', '物业', 'Gestor', 'Quản lý')
   const dialog = useRef<HTMLDialogElement>(null)
   const heading = useRef<HTMLHeadingElement>(null)
   const guide = guideFor(sample.kind, lang)
@@ -63,14 +71,14 @@ export function Welcome({ close, photo, language, startAtInbox }: Props) {
     rate: 104.08,
   })
   const stages = [
-    t('세입자', 'Resident', '入居者', '住户', 'Residente', 'Cư dân'),
-    t('관리실', 'Manager', '管理会社', '物业', 'Gestor', 'Quản lý'),
-    t('처리 결과', 'Outcome', '結果', '结果', 'Resultado', 'Kết quả'),
+    t('신고', 'Report', '申告', '报修', 'Aviso', 'Báo lỗi'),
+    t('배정', 'Dispatch', '手配', '派单', 'Asignación', 'Phân công'),
+    t('확인', 'Review', '確認', '审核', 'Revisión', 'Kiểm tra'),
   ]
   const title = [
     t(
-      '세입자의 사진 한 장이 수리 요청서가 됩니다',
-      'Turn a resident’s photo into a repair request',
+      '사진 한 장으로 수리 접수부터 결과 확인까지',
+      'One photo starts a repair request',
       '入居者の写真1枚から修理依頼を作成',
       '用住户的一张照片生成报修单',
       'De la foto del inquilino a la solicitud de reparación',
@@ -85,9 +93,9 @@ export function Welcome({ close, photo, language, startAtInbox }: Props) {
       'Trần nhà có thể bị rò nước',
     ),
     t(
-      '관리실에 보낼 요청문이 완성됐어요',
+      '관리실에 보낼 요청문',
       'Message to management',
-      '管理会社への依頼文ができました',
+      '管理会社への依頼文',
       '给物业的报修消息已生成',
       'Mensaje para la administración',
       'Tin nhắn gửi ban quản lý',
@@ -107,7 +115,7 @@ export function Welcome({ close, photo, language, startAtInbox }: Props) {
   useLayoutEffect(() => {
     heading.current?.focus({ preventScroll: true })
     dialog.current?.scrollTo(0, 0)
-  }, [step, ticket.status, ticket.followUp])
+  }, [step, ticket.status, ticket.followUp, ticket.approval, ticket.invoice])
   return (
     <dialog
       className="introTour"
@@ -151,6 +159,33 @@ export function Welcome({ close, photo, language, startAtInbox }: Props) {
             </li>
           ))}
         </ol>
+        {step > 0 && (
+          <div className="tourRole" data-resident={residentTurn}>
+            {role}{' '}
+            <span>
+              ·{' '}
+              {step === 1
+                ? t(
+                    'AI 사진 분석 예시',
+                    'Sample AI photo check',
+                    'AI写真分析例',
+                    'AI 照片分析示例',
+                    'Ejemplo de análisis con IA',
+                    'Ví dụ phân tích ảnh AI',
+                  )
+                : step === 2
+                  ? t(
+                      '체험용 · 실제 발송 안 함',
+                      'Demo · Nothing is sent',
+                      'デモ・送信なし',
+                      '模拟 · 不会发送',
+                      'Demo · Sin envío',
+                      'Mô phỏng · Không gửi thật',
+                    )
+                  : t('모의 체험', 'Demo', 'デモ', '模拟', 'Demo', 'Mô phỏng')}
+            </span>
+          </div>
+        )}
         <h2 id="tourTitle" ref={heading} tabIndex={-1}>
           {title}
         </h2>
@@ -158,8 +193,8 @@ export function Welcome({ close, photo, language, startAtInbox }: Props) {
           <>
             <p>
               {t(
-                '세입자가 사진으로 누수를 신고하면 관리실에서 어떻게 업체를 배정하고 수리 결과를 확인하는지 체험해 보세요.',
-                'Report a leak, then switch to the manager’s inbox to schedule a repair and confirm it’s fixed.',
+                '세입자로 누수를 신고해 보세요. 관리자로 전환해 업체를 배정하고 수리 전후와 청구서를 확인할 수 있어요.',
+                'Report a leak as a resident. Then switch to the manager’s inbox to assign a team, check the work and review the bill.',
                 '入居者として漏水を報告し、管理会社の画面で業者を手配して結果を確認できます。',
                 '以住户身份报告漏水，再切换到物业收件箱，指派维修团队并跟进结果。',
                 'Reporta una fuga como residente. Luego pasa al buzón de gestión, asigna un equipo y revisa el resultado.',
@@ -198,12 +233,12 @@ export function Welcome({ close, photo, language, startAtInbox }: Props) {
             <fieldset className="tourChoice">
               <legend>
                 {t(
-                  '상태를 바꿔 안내를 비교해 보세요',
+                  '지금도 물이 떨어지나요?',
                   'Is water still dripping?',
-                  '状態を変えて対応を比較',
-                  '切换症状以比较建议',
-                  'Cambia el síntoma y compara',
-                  'Đổi tình trạng để so sánh hướng dẫn',
+                  '今も水が滴っていますか？',
+                  '现在还在滴水吗？',
+                  '¿Sigue goteando?',
+                  'Nước còn nhỏ giọt không?',
                 )}
               </legend>
               <div>
@@ -212,7 +247,13 @@ export function Welcome({ close, photo, language, startAtInbox }: Props) {
                     key={answer}
                     type="button"
                     aria-pressed={sample.answer === answer}
-                    onClick={() => setSample({ ...sample, answer })}
+                    onClick={() => {
+                      if (sample.answer !== answer) {
+                        const updated = { ...sample, answer }
+                        setSample(updated)
+                        dispatch({ type: 'reset', ticket: receiveSample(updated, lang) })
+                      }
+                    }}
                   >
                     {answer
                       ? t(
@@ -295,16 +336,6 @@ export function Welcome({ close, photo, language, startAtInbox }: Props) {
         )}
         {step === 2 && (
           <>
-            <p>
-              {t(
-                '체험용 초안입니다. 실제로 전송되지 않아요.',
-                'Preview only. No repair request will be sent.',
-                'デモ用の下書きです。送信されません。',
-                '仅供预览，不会发送。',
-                'Vista previa. No se enviará el mensaje.',
-                'Chỉ xem trước. Tin nhắn sẽ không được gửi.',
-              )}
-            </p>
             <section className="tourDraft">
               <div>
                 <img src={sample.image} alt="" />
@@ -315,6 +346,7 @@ export function Welcome({ close, photo, language, startAtInbox }: Props) {
               </div>
               <p>{sampleRequest(sample, lang)}</p>
             </section>
+            <TourPreferences ticket={ticket} dispatch={dispatch} />
           </>
         )}
         {step === 3 ? (
@@ -325,7 +357,9 @@ export function Welcome({ close, photo, language, startAtInbox }: Props) {
             dispatch={dispatch}
             resident={() => setStep(2)}
             restart={() => {
-              setSample({ ...sample, answer: 1 })
+              const fresh = { ...sample, answer: 1 }
+              setSample(fresh)
+              dispatch({ type: 'reset', ticket: receiveSample(fresh, lang) })
               setStep(0)
             }}
             close={close}
@@ -345,12 +379,12 @@ export function Welcome({ close, photo, language, startAtInbox }: Props) {
               {step === 2 ? <Inbox size={19} /> : step === 1 ? <MessageSquareText size={19} /> : null}
               {step === 0
                 ? t(
-                    '대응 방법 보기',
-                    'See the repair plan',
-                    '対応案を見る',
-                    '查看处理方案',
-                    'Ver el plan de reparación',
-                    'Xem hướng xử lý',
+                    '세입자로 시작하기',
+                    'Start as a resident',
+                    '入居者として開始',
+                    '以住户身份开始',
+                    'Empezar como residente',
+                    'Bắt đầu với vai trò cư dân',
                   )
                 : step === 1
                   ? t(

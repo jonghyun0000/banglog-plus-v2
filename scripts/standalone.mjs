@@ -14,6 +14,8 @@ const assets = Object.fromEntries(
   [
     '/logo.svg',
     '/room.webp',
+    '/images/demo-before.svg',
+    '/images/demo-after.svg',
     ...readdirSync('dist/images')
       .filter((s) => s.endsWith('.webp') && s !== 'home.webp')
       .map((s) => '/images/' + s),

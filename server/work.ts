@@ -1,9 +1,11 @@
+import { prepareProof, saveProof } from './repairProof.js'
+import { intakeSchema } from './intake.js'
 import { processInsights } from './insights.js'
 import { verifiedPrediction } from './prediction.js'
 import { workspace, type Workspace } from './workspace.js'
 import { processConnection } from './connection.js'
 import { fieldAction } from '../src/fieldReview.js'
-import { restorationSteps, nextStage, translationSource } from '../src/workModel.js'
+import { staleApproval, restorationSteps, nextStage, translationSource } from '../src/workModel.js'
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import { randomUUID, randomBytes } from 'node:crypto'
 import OpenAI from 'openai'
@@ -44,6 +46,7 @@ const zone = z.object({
 const create = zone
   .extend({
     brief: str(1000),
+    intake: intakeSchema.optional(),
     language: z.enum(['ko', 'en', 'es', 'ja', 'zh', 'vi']).optional(),
     predicted: kind.optional(),
     model: str(80).optional(),
@@ -55,6 +58,17 @@ const create = zone
   .strict()
 const access = z.object({ id: z.uuid(), role: z.enum(['admin', 'owner', 'manager', 'tech']), key: str(110) })
 const money = z.number().nonnegative().max(99999999999)
+const landlord = z.discriminatedUnion('state', [
+  z.object({ state: z.literal('pending'), text: str(1500), bid: str(110).optional() }).strict(),
+  z.object({ state: z.enum(['approved', 'declined', 'waived']) }).strict(),
+])
+const invoice = z
+  .object({
+    state: z.enum(['returned', 'accepted']),
+    total: money,
+    note: str(300).optional(),
+  })
+  .strict()
 const visit = z.object({ trade: kind, cause: str(160), fix: str(240), total: money }).strict()
 const bid = z.object({ name: str(48), scope: str(220), date: z.iso.date(), price: money.positive() }).strict()
 type Store = { tickets: Ticket[]; api?: string; receipts?: { ticketId: string; unit?: string }[] }
@@ -102,17 +116,31 @@ function roomView(space: Workspace, w: Ticket, a: Access) {
   const invite = invitation.bind(null, space)
   const t = structuredClone(w),
     role = a.role
+  if (w.status === 'open') {
+    const approval = w.landlord
+    if (approval && approval.state !== 'waived') {
+      if (approval.state !== 'approved' || staleApproval(w)) t.dispatchHold = true
+      else t.dispatchBid = approval.bid?.id
+    }
+  }
   if (role === 'owner') delete t.unit
   if (role !== 'manager' && role !== 'admin') {
+    delete t.officeLog
+    delete t.landlord
+    delete t.invoice
     delete t.handlingMinutes
     delete t.firstReplyAt
     delete t.clarificationCount
   }
   if (role === 'tech') {
+    delete t.intake
+    delete t.repairPhotos
+    delete t.dispatchHold
+    delete t.dispatchBid
     delete t.photo
     delete t.unit
     delete t.language
-    delete t.appointment
+    if (w.status !== 'assigned' || w.appointment?.response !== 'accepted') delete t.appointment
     delete t.initialPriority
     delete t.priorityReviewed
     const id = techId(a)
@@ -136,7 +164,11 @@ function roomView(space: Workspace, w: Ticket, a: Access) {
     ticket: t,
     invites:
       role === 'owner' || role === 'admin'
-        ? { manager: invite(w, 'manager'), tech: w.status === 'open' ? invite(w, 'tech') : undefined }
+        ? {
+            // Office inbox credentials, not a resident QR code, grant manager access.
+            manager: role === 'admin' || !w.officeId ? invite(w, 'manager') : undefined,
+            tech: w.status === 'open' ? invite(w, 'tech') : undefined,
+          }
         : role === 'manager'
           ? { tech: w.status === 'open' ? invite(w, 'tech') : undefined }
           : undefined,
@@ -145,9 +177,16 @@ function roomView(space: Workspace, w: Ticket, a: Access) {
 function authorize(can: boolean) {
   if (!can) throw new Limit(403)
 }
+function checkDispatch(w: Ticket, id: unknown) {
+  const approval = w.landlord
+  if (!approval || approval.state === 'waived') return
+  authorize(approval.state === 'approved' && approval.bid?.id === id && !staleApproval(w))
+}
 function listing(d: Store) {
   return active(d).map((w) => {
     const copy = { ...w }
+    delete copy.officeLog
+    delete copy.repairPhotos
     delete copy.photo
     return copy
   })
@@ -247,6 +286,20 @@ export async function processWork(input: unknown) {
     if (!response.output_text) throw new Limit(503)
     return { text: response.output_text.slice(0, 2400) }
   }
+  const proof =
+    action === 'repairProof'
+      ? await prepareProof(
+          payload,
+          await space.store(empty, false, (d) => {
+            const w = active(d).find((t) => t.id === a.id)
+            if (!w) throw new Limit(403)
+            verify(space, w, a)
+            if (body.rev !== w.rev) throw new Limit(409)
+            return w
+          }),
+          a.role,
+        )
+      : undefined
   return space.store(empty, action !== 'read', (d) => {
     const w = active(d).find((t) => t.id === a.id)
     if (!w) throw new Limit(403)
@@ -257,6 +310,57 @@ export async function processWork(input: unknown) {
       lead = admin || a.role === 'owner',
       manager = lead || a.role === 'manager'
     switch (action) {
+      case 'landlord': {
+        if ((a.role !== 'manager' && !admin) || w.status !== 'open') throw new Limit(403)
+        if ((w.officeLog?.length ?? 0) >= 160) throw new Limit(429)
+        const change = landlord.parse(payload)
+        const previous = w.landlord
+        const decision = { at: Date.now(), stage: w.stage ?? 0, by: a.role as 'manager' | 'admin' }
+        if (change.state === 'pending') {
+          const bid = w.bids.find((b) => b.id === change.bid)
+          if (!bid && (change.bid || w.bids.length)) throw new Limit(409)
+          w.landlord = { ...decision, state: 'pending', text: change.text, bid }
+        } else if (change.state === 'waived') {
+          if (previous) throw new Limit(409)
+          w.landlord = { ...decision, state: 'waived' }
+        } else {
+          if (previous?.state !== 'pending' || staleApproval(w)) throw new Limit(409)
+          w.landlord = { ...previous, ...decision, state: change.state }
+        }
+        ;(w.officeLog ??= []).push(w.landlord)
+        break
+      }
+      case 'invoice': {
+        if (
+          (a.role !== 'manager' && !admin) ||
+          !w.visit ||
+          (w.status !== 'finished' && w.status !== 'closed')
+        )
+          throw new Limit(403)
+        if ((w.officeLog?.length ?? 0) >= 160) throw new Limit(429)
+        const change = invoice.parse(payload)
+        const quote = (w.visitProvider ?? w.bids.find((b) => b.id === w.selected))?.price
+        const reported = w.visit.total
+        if (
+          (change.state === 'returned' || change.total !== reported || change.total !== quote) &&
+          !change.note
+        )
+          throw new Limit(400)
+        // This record documents an external review only. Visit costs and proof of payment are independent.
+        w.invoice = {
+          ...change,
+          quote,
+          reported,
+          at: Date.now(),
+          stage: w.stage ?? 0,
+          by: a.role as 'manager' | 'admin',
+        }
+        ;(w.officeLog ??= []).push(w.invoice)
+        break
+      }
+      case 'repairProof':
+        saveProof(w, a.role, proof)
+        break
       case 'evidence':
       case 'followUp':
         if (!fieldAction(w, a.role, action, payload)) throw new Limit(400)
@@ -309,6 +413,7 @@ export async function processWork(input: unknown) {
             text: str(400),
             clarify: z.boolean(),
             bid: str(110).optional(),
+            date: z.iso.date().optional(),
             time: z
               .string()
               .regex(/^([01][0-9]|2[0-3]):[0-5][0-9]$/)
@@ -320,10 +425,11 @@ export async function processWork(input: unknown) {
           const offer = w.bids.find((b) => b.id === reply.bid)
           if (!offer || (w.status !== 'open' && !(w.status === 'assigned' && w.selected === offer.id)))
             throw new Limit(409)
+          checkDispatch(w, offer.id)
           w.selected = offer.id
           w.status = 'assigned'
-          w.appointment = { date: offer.date, time: reply.time, response: 'pending' }
-        } else if (reply.time) throw new Limit(400)
+          w.appointment = { date: reply.date ?? offer.date, time: reply.time, response: 'pending' }
+        } else if (reply.time || reply.date) throw new Limit(400)
         w.messages.push({
           role: a.role,
           stage: w.stage,
@@ -369,7 +475,13 @@ export async function processWork(input: unknown) {
         break
       }
       case 'assign':
-        authorize(manager && w.status === 'open' && w.bids.some((b) => b.id === payload))
+        authorize(
+          manager &&
+            (!w.officeId || a.role !== 'owner') &&
+            w.status === 'open' &&
+            w.bids.some((b) => b.id === payload),
+        )
+        checkDispatch(w, payload)
         w.selected = String(payload)
         w.status = 'assigned'
         break
@@ -400,6 +512,7 @@ export async function processWork(input: unknown) {
           at: w.submittedAt ?? w.updated,
           confirmed: w.confirmed,
         })
+        delete w.invoice
         delete w.visit
         delete w.submittedAt
         delete w.visitProvider
@@ -407,6 +520,7 @@ export async function processWork(input: unknown) {
         delete w.reviewed
         delete w.appointment
         if (w.confirmed) {
+          delete w.landlord
           w.stage = (w.stage ?? 0) + 1
           w.status = 'open'
           w.bids = []
@@ -454,7 +568,7 @@ export async function handleWork(req: IncomingMessage, res: ServerResponse) {
       chunks.push(c)
     }
     const input = JSON.parse(Buffer.concat(chunks).toString('utf8'))
-    if (bytes > 13000 && input?.action !== 'homeSend') throw new Limit(413)
+    if (bytes > 13000 && input?.action !== 'homeSend' && input?.action !== 'repairProof') throw new Limit(413)
     reply(200, await processWork(input))
   } catch (err) {
     const status =

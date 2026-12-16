@@ -1,10 +1,11 @@
+import { intakeSchema } from './intake.js'
 import { verifiedPrediction } from './prediction.js'
 import { randomUUID } from 'node:crypto'
 import { z } from 'zod'
 import sharp from 'sharp'
 import { currencyFor } from '../src/countries.js'
 import type { Office, Profile, Inbox, OfficeListing } from '../src/connection.js'
-import type { Access, Role, Ticket } from '../src/workModel.js'
+import { officeTask, type Access, type Role, type Ticket } from '../src/workModel.js'
 import type { Workspace } from './workspace.js'
 import { equals, mac, Limit, reserve } from './store.js'
 
@@ -61,6 +62,7 @@ const issue = z
 const report = z
   .object({
     request: z.uuid(),
+    intake: intakeSchema.optional(),
     consent: z.literal(true),
     brief: z
       .string()
@@ -85,7 +87,7 @@ const report = z
   })
   .strict()
 // Only persist a freshly encoded preview. Drop EXIF, embedded thumbnails and appended bytes.
-async function cleanPhoto(src: string) {
+export async function cleanPhoto(src: string) {
   try {
     const bytes = Buffer.from(src.slice('data:image/jpeg;base64,'.length), 'base64')
     if (bytes[0] !== 255 || bytes[1] !== 216 || bytes[2] !== 255) throw new Limit(400)
@@ -221,12 +223,21 @@ export async function processConnection(action: string, auth: unknown, payload: 
           kind: w.kind,
           status: w.status,
           priority: w.priority ?? 'check',
-          hasPhoto: !!w.photo,
+          task: officeTask(w),
+          hasPhoto: !!w.photo || !!w.repairPhotos?.length,
           access: hooks.invite(w, 'manager'),
         })
       }
       const rank = (r: Inbox['requests'][number]) =>
-        r.status === 'closed' ? 3 : r.priority === 'urgent' ? 0 : r.priority === 'routine' ? 2 : 1
+        r.status === 'closed'
+          ? r.task
+            ? 3
+            : 4
+          : r.priority === 'urgent'
+            ? 0
+            : r.priority === 'routine'
+              ? 2
+              : 1
       requests.sort((a, b) => rank(a) - rank(b) || b.created - a.created)
       return { office: info(office), requests }
     })

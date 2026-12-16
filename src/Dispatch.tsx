@@ -127,11 +127,17 @@ export function DispatchReply({ ticket: w, bid, busy, save }: Controls & { ticke
   const { lang, t } = useLocale()
   const [prompt, setPrompt] = useState<Prompt>('received')
   const [target, setTarget] = useState<Lang>(w.language ?? lang)
+  const [date, setDate] = useState(w.appointment?.date ?? bid?.date ?? '')
   const [time, setTime] = useState(w.appointment?.time ?? '')
   const [edits, setEdits] = useState<Record<string, string>>({})
   const [posted, setPosted] = useState(false)
-  const key = JSON.stringify([target, prompt, time, w.priority, bid?.date, bid?.name])
-  const auto = draftReply(target, prompt, w.priority === 'urgent', bid && { ...bid, time })
+  const key = JSON.stringify([target, prompt, date, time, w.priority, bid?.date, bid?.name])
+  const auto = draftReply(
+    target,
+    prompt,
+    w.priority === 'urgent',
+    bid && { ...bid, date: date || bid.date, time },
+  )
   const text = edits[key] ?? auto
   const l = labels(lang)
   const assigned = bid && w.status === 'assigned'
@@ -181,6 +187,7 @@ export function DispatchReply({ ticket: w, bid, busy, save }: Controls & { ticke
                 text,
                 clarify: !bid && prompt !== 'received',
                 bid: bid?.id,
+                date: bid && date ? date : undefined,
                 time: bid && time ? time : undefined,
               },
               () => {
@@ -192,7 +199,20 @@ export function DispatchReply({ ticket: w, bid, busy, save }: Controls & { ticke
           }}
         >
           {bid ? (
-            <VisitTime time={time} setTime={setTime} />
+            <>
+              <label>
+                {t(
+                  '현지 방문 날짜',
+                  'Local visit date',
+                  '現地の訪問日',
+                  '当地上门日期',
+                  'Fecha local de visita',
+                  'Ngày đến theo giờ địa phương',
+                )}
+                <input type="date" required value={date} onChange={(ev) => setDate(ev.target.value)} />
+              </label>
+              <VisitTime time={time} setTime={setTime} />
+            </>
           ) : (
             <div className="dispatchChoices">
               {(Object.keys(prompts) as Prompt[]).map((p) => (

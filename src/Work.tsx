@@ -1,3 +1,9 @@
+import { taskText } from './officeTaskText'
+import { officeTask } from './workModel'
+import { OfficeReview } from './OfficeReview'
+import { RepairProof } from './RepairProof'
+import { IntakeForm, IntakeSummary } from './IntakeUI'
+import { type Intake, selectedIntake } from './intake'
 import { Receipt, PriorityBadge } from './Receipt'
 import { Appointment, DispatchReply, Priority } from './Dispatch'
 import { Insights } from './InsightsPanel'
@@ -163,7 +169,10 @@ export function WorkStart({
   const [saved, keep] = useState(true)
   const [ready, setReady] = useState<Access>()
   const [approved, setApproved] = useState('')
-  const agreed = agree && approved === (copy ?? text)
+  const [answers, changeAnswers] = useState<Intake>({})
+  const intake = selectedIntake(e, answers)
+  const disclosure = JSON.stringify([copy ?? text, intake])
+  const agreed = agree && approved === disclosure
   if (standalone) return null
   return (
     <details className="workCard panel noPrint">
@@ -199,6 +208,7 @@ export function WorkStart({
                 model: stats ? (e.initialPrediction?.model ?? e.run?.model) : undefined,
                 prediction: stats && !trial ? (e.initialPrediction?.proof ?? e.run?.prediction) : undefined,
                 brief: copy ?? text,
+                intake,
                 language: lang,
                 consent: true,
                 trial,
@@ -271,6 +281,15 @@ export function WorkStart({
                   }}
                 />
               </label>
+              <IntakeForm
+                e={e}
+                value={answers}
+                busy={busy}
+                change={(next) => {
+                  changeAnswers(next)
+                  consent(false)
+                }}
+              />
               <small>
                 {l.shareHint}{' '}
                 {t(
@@ -312,7 +331,7 @@ export function WorkStart({
                   required
                   checked={agreed}
                   onChange={(ev) => {
-                    setApproved(copy ?? text)
+                    setApproved(disclosure)
                     consent(ev.target.checked)
                   }}
                 />
@@ -496,7 +515,9 @@ export function WorkRoom({ admin, exit }: { admin?: Access; exit?: () => void })
   const w = room.ticket,
     role = auth.role
   const managing = role === 'manager' || role === 'admin'
-  const canAssign = role !== 'tech',
+  const task = managing && taskText(officeTask(w), lang)
+  const canAssign = (id: string) =>
+      role !== 'tech' && !w.dispatchHold && (!w.dispatchBid || w.dispatchBid === id),
     lead = role === 'owner' || role === 'admin',
     myBid = role === 'tech' ? w.bids[0] : undefined
   const fields = room.invites
@@ -522,6 +543,7 @@ export function WorkRoom({ admin, exit }: { admin?: Access; exit?: () => void })
       <p>
         {l[role]} · {w.city}, {w.country} · {stamp(w.created, lang)} {w.trial ? ' · ' + l.demo : ''}
       </p>
+      {task && <span className="officeTask">{task}</span>}
       {notice}
       {offline && (
         <p role="alert">
@@ -535,7 +557,7 @@ export function WorkRoom({ admin, exit }: { admin?: Access; exit?: () => void })
           )}
         </p>
       )}
-      {role !== 'tech' && <Appointment room={room} busy={busy} save={save} />}
+      <Appointment room={room} busy={busy} save={save} />
       <Stages key={w.id + '-' + (w.stage ?? 0)} room={room} save={save} busy={busy} />
       <div className="workGrid">
         <div className="wStack">
@@ -545,6 +567,10 @@ export function WorkRoom({ admin, exit }: { admin?: Access; exit?: () => void })
             </h2>
             {role !== 'tech' && <Receipt ticket={w} />}
             <RoomText room={room} text={w.brief} index={-1} key={lang} />
+            <IntakeSummary
+              intake={w.intake}
+              followUp={managing && w.status === 'open' ? { ticket: w, busy, save } : undefined}
+            />
             {managing && w.status !== 'closed' && (
               <>
                 <Priority ticket={w} busy={busy} save={save} />
@@ -555,6 +581,8 @@ export function WorkRoom({ admin, exit }: { admin?: Access; exit?: () => void })
               <HandlingTime ticket={w} busy={busy} save={save} />
             )}
           </section>
+          <OfficeReview room={room} busy={busy} save={save} />
+          <RepairProof room={room} busy={busy} save={save} />
           {fields && (role === 'owner' || fields.manager || fields.tech) && (
             <details className="panel workCard" open={w.status === 'open'}>
               <summary>{l.invites}</summary>
@@ -607,16 +635,18 @@ export function WorkRoom({ admin, exit }: { admin?: Access; exit?: () => void })
                   <small>
                     {b.date} {b.id === w.selected ? ' · ' + l.picked : ''}
                   </small>
-                  {managing && (w.status === 'open' || (w.status === 'assigned' && w.selected === b.id)) && (
-                    <DispatchReply
-                      ticket={w}
-                      bid={b}
-                      key={b.id + '-' + b.date + '-' + w.status}
-                      save={save}
-                      busy={busy}
-                    />
-                  )}
-                  {canAssign && w.status === 'open' && !managing && (
+                  {managing &&
+                    canAssign(b.id) &&
+                    (w.status === 'open' || (w.status === 'assigned' && w.selected === b.id)) && (
+                      <DispatchReply
+                        ticket={w}
+                        bid={b}
+                        key={b.id + '-' + b.date + '-' + w.status}
+                        save={save}
+                        busy={busy}
+                      />
+                    )}
+                  {canAssign(b.id) && !w.officeId && w.status === 'open' && !managing && (
                     <button
                       disabled={busy}
                       className="link blue"
@@ -901,6 +931,7 @@ function deskMetric(label: string, n: string | number) {
   )
 }
 function Results({ w, l, lang }: { w: Ticket; l: Words; lang: Lang }) {
+  const task = taskText(officeTask(w), lang)
   return (
     <>
       <div className="wCaseIcon">
@@ -915,6 +946,7 @@ function Results({ w, l, lang }: { w: Ticket; l: Words; lang: Lang }) {
           {w.plan && stageTitle(w.plan[w.stage ?? 0], lang) + ' · '}
           {w.city} · {stamp(w.created, lang)} · {w.id.slice(0, 6)} {w.building ? ' · ' + w.building : ''}
           {w.unit ? ' · ' + w.unit : ''}
+          {task && <span className="officeTask">{task}</span>}
         </small>
       </span>
       <span className="wState">{l[w.status]}</span>
@@ -1057,7 +1089,15 @@ function AdminDesk({ beta, switchMode }: { beta: boolean; switchMode: () => void
       />
     )
   const rank = (w: Ticket) =>
-    w.status === 'closed' ? 4 : w.priority === 'urgent' ? 0 : w.priority === 'routine' ? 2 : 1
+    w.status === 'closed'
+      ? officeTask(w)
+        ? 3
+        : 4
+      : w.priority === 'urgent'
+        ? 0
+        : w.priority === 'routine'
+          ? 2
+          : 1
   const cases = [...desk.tickets].sort((a, b) => rank(a) - rank(b) || b.created - a.created),
     alerts = groupAlerts(cases)
   const metrics = fieldMetrics(cases)

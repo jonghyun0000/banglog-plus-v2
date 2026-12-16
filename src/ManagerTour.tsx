@@ -1,3 +1,4 @@
+import { ReviewScreen, TourProof, useReviewTitle } from './TourReview'
 import {
   ArrowLeft,
   ArrowRight,
@@ -18,13 +19,7 @@ import { DemoFeedback } from './DemoFeedback'
 import { canCollect, trackStep } from './insights'
 import { names, tag, translator, useLocale } from './locale'
 import { labels } from './workText'
-import {
-  accessQuestion,
-  returnVisitTime,
-  visitSlot,
-  type DemoTicket,
-  type TourAction,
-} from './tourTicket'
+import { accessQuestion, returnVisitTime, visitSlot, type DemoTicket, type TourAction } from './tourTicket'
 
 type Props = {
   ticket: DemoTicket
@@ -38,6 +33,8 @@ type Props = {
 
 export function useDeskTitle(ticket: DemoTicket) {
   const { t } = useLocale()
+  const reviewTitle = useReviewTitle(ticket)
+  if (reviewTitle) return reviewTitle
   if (ticket.followUp && ticket.repeat)
     return t(
       '두 번 방문했지만 해결되지 않았어요',
@@ -117,13 +114,7 @@ function History({ children }: { children: ReactNode }) {
 function AccessCheck({ ticket, dispatch }: Pick<Props, 'ticket' | 'dispatch'>) {
   const { lang, t } = useLocale()
   return (
-    <details
-      className="deskAccess"
-      data-checked={ticket.checkedAccess}
-      onToggle={(event) => {
-        if (event.currentTarget.open && !ticket.checkedAccess) dispatch({ type: 'checkAccess' })
-      }}
-    >
+    <details className="deskAccess" data-checked={ticket.checkedAccess}>
       <summary>
         {ticket.checkedAccess
           ? t(
@@ -135,12 +126,12 @@ function AccessCheck({ ticket, dispatch }: Pick<Props, 'ticket' | 'dispatch'>) {
               'Cư dân sẽ mở cửa',
             )
           : t(
-              '빠진 정보 확인하기',
-              'Check missing details',
-              '不足情報を確認',
-              '核对缺失信息',
-              'Ver qué falta',
-              'Xem còn thiếu gì',
+              '출입 방법이 빠졌어요',
+              'Missing detail · Who will let us in?',
+              '入室方法が未確認です',
+              '待确认入户方式',
+              'Falta confirmar el acceso',
+              'Chưa rõ cách vào nhà',
             )}
         <ChevronDown size={16} aria-hidden />
       </summary>
@@ -148,26 +139,39 @@ function AccessCheck({ ticket, dispatch }: Pick<Props, 'ticket' | 'dispatch'>) {
         <strong>{t('관리실 질문', 'Manager', '管理会社', '物业', 'Administración', 'Ban quản lý')}</strong>
         {accessQuestion(lang)}
       </p>
-      <p>
-        <strong>
+      {!ticket.checkedAccess ? (
+        <button type="button" className="askSample" onClick={() => dispatch({ type: 'checkAccess' })}>
           {t(
-            '세입자 답변 예시',
-            'Sample resident reply',
-            '入居者の回答例',
-            '住户回复示例',
-            'Respuesta de ejemplo',
-            'Câu trả lời mẫu',
+            '세입자에게 묻고 답변 보기',
+            'Ask and see the resident’s reply',
+            '入居者に聞いて回答を見る',
+            '询问并查看住户回复',
+            'Preguntar y ver respuesta',
+            'Hỏi và xem câu trả lời',
           )}
-        </strong>
-        {t(
-          '오늘 집에 있어요. 도착하면 노크해 주세요. 제가 문을 열어 드릴게요.',
-          'I’ll be home today. Please knock and I’ll let the team in.',
-          '今日は家にいます。着いたらノックしてください。ドアを開けます。',
-          '我今天在家，到了请敲门，我来开门。',
-          'Hoy estaré en casa. Que toquen y les abro.',
-          'Hôm nay tôi ở nhà. Khi đến cứ gõ cửa, tôi sẽ mở.',
-        )}
-      </p>
+        </button>
+      ) : (
+        <p>
+          <strong>
+            {t(
+              '세입자 답변 예시',
+              'Sample resident reply',
+              '入居者の回答例',
+              '住户回复示例',
+              'Respuesta de ejemplo',
+              'Câu trả lời mẫu',
+            )}
+          </strong>
+          {t(
+            '오늘 집에 있어요. 도착하면 노크해 주세요. 제가 문을 열어 드릴게요.',
+            'I’ll be home today. Please knock and I’ll let the team in.',
+            '今日は家にいます。着いたらノックしてください。ドアを開けます。',
+            '我今天在家，到了请敲门，我来开门。',
+            'Hoy estaré en casa. Que toquen y les abro.',
+            'Hôm nay tôi ở nhà. Khi đến cứ gõ cửa, tôi sẽ mở.',
+          )}
+        </p>
+      )}
     </details>
   )
 }
@@ -188,7 +192,7 @@ export function ManagerTour({ ticket, image, dispatch, resident, restart, close,
     finished = status === 'finished',
     closed = status === 'closed'
   const targetName = assigned
-    ? new Intl.DisplayNames([tag(lang)], { type: 'language' }).of(tag(replyTarget)) ?? names[replyTarget]
+    ? (new Intl.DisplayNames([tag(lang)], { type: 'language' }).of(tag(replyTarget)) ?? names[replyTarget])
     : ''
   const team = (id: string) =>
     t('설비팀', 'Plumbing team', '設備班', '管道组', 'Equipo', 'Đội sửa ống') + ' ' + id
@@ -316,14 +320,25 @@ export function ManagerTour({ ticket, image, dispatch, resident, restart, close,
     'Contamos los pasos de forma anónima.',
     'Các bước được thống kê ẩn danh.',
   )
+  if ((open && ticket.approval) || (closed && ticket.invoice && ticket.invoice !== 'approved'))
+    return (
+      <ReviewScreen
+        ticket={ticket}
+        dispatch={dispatch}
+        team={team(selected)}
+        issue={issue}
+        restart={restart}
+        close={close}
+      />
+    )
   const action = open
     ? t(
-        '업체 배정하고 세입자에게 알리기',
-        'Assign team & notify resident',
-        '業者を決めて入居者に通知',
-        '指派并通知住户',
-        'Asignar y avisar al residente',
-        'Phân công và báo cư dân',
+        '집주인 승인 여부 확인',
+        'Check owner approval',
+        'オーナーの承認を確認',
+        '检查业主审批',
+        'Revisar aprobación',
+        'Kiểm tra phê duyệt',
       )
     : assigned
       ? t(
@@ -335,7 +350,14 @@ export function ManagerTour({ ticket, image, dispatch, resident, restart, close,
           'Xác nhận giờ và xem báo cáo',
         )
       : finished
-        ? l.confirm
+        ? t(
+            '해결 확인 후 청구서 검토',
+            'Confirm fix & review invoice',
+            '解決を確認して請求書へ',
+            '确认解决并核对账单',
+            'Confirmar y revisar factura',
+            'Xác nhận và xem hóa đơn',
+          )
         : escalation
           ? t('다시 체험', 'Restart demo', '最初から', '重新体验', 'Reiniciar', 'Thử lại')
           : followUp
@@ -436,7 +458,15 @@ export function ManagerTour({ ticket, image, dispatch, resident, restart, close,
                 />
                 <span>
                   {team(b.id)}
-                  <small>{b.date} PT</small>
+                  <small>
+                    {b.date} PT
+                    {ticket.preferred === b.id && (
+                      <span className="prefTag">
+                        {' '}
+                        · {t('희망 시간', 'Preferred', '希望時間', '首选', 'Preferida', 'Ưu tiên')}
+                      </span>
+                    )}
+                  </small>
                 </span>
                 <b>${b.price}</b>
               </label>
@@ -540,6 +570,7 @@ export function ManagerTour({ ticket, image, dispatch, resident, restart, close,
             {visit}
           </span>
           <p>{outcome}</p>
+          <TourProof wet={wet} />
           <b>
             {t(
               '세입자 입장에서 문제가 해결됐나요?',
@@ -593,6 +624,18 @@ export function ManagerTour({ ticket, image, dispatch, resident, restart, close,
           {closed ? (
             <div className="deskResolved">
               {issue} · {team(selected)}
+              <div className="tourDone">
+                <CircleCheck size={16} />
+                {t(
+                  '청구서 승인',
+                  'Invoice approved',
+                  '請求書を承認',
+                  '已批准账单',
+                  'Factura aprobada',
+                  'Đã duyệt hóa đơn',
+                )}{' '}
+                · ${bid.price}
+              </div>
             </div>
           ) : escalation ? (
             <p className="deskNext">
@@ -622,6 +665,28 @@ export function ManagerTour({ ticket, image, dispatch, resident, restart, close,
             </div>
           )}
           <History>
+            {ticket.approval && (
+              <p className="tourRecord">
+                {ticket.approval === 'approved'
+                  ? t(
+                      '집주인 승인',
+                      'Owner approved',
+                      'オーナー承認',
+                      '业主已批准',
+                      'Propietario aprobó',
+                      'Chủ nhà đã duyệt',
+                    )
+                  : t(
+                      '승인 불필요',
+                      'Approval not required',
+                      '承認不要',
+                      '无需批准',
+                      'No requiere aprobación',
+                      'Không cần duyệt',
+                    )}{' '}
+                · ${bid.price}
+              </p>
+            )}
             <ol>
               <li>
                 <Check />
@@ -642,7 +707,7 @@ export function ManagerTour({ ticket, image, dispatch, resident, restart, close,
               )}
               <li>
                 <Check />
-                {team(selected)} · {ticket.bids.find((b) => b.id === selected)?.date} PT ·{' '}
+                {team(selected)} · {repeat ? ticket.bids.find((b) => b.id === selected)?.date : bid.date} PT ·{' '}
                 {t('견적', 'Bid', '見積', '报价', 'Oferta', 'Báo giá')} ${bid.price}
               </li>
               <li>
@@ -688,6 +753,20 @@ export function ManagerTour({ ticket, image, dispatch, resident, restart, close,
                 </li>
               )}
               {closed && (
+                <li className="invoiceLog">
+                  <ClipboardCheck />
+                  {t(
+                    '청구서 수정 후 승인',
+                    'Corrected invoice approved',
+                    '修正後に承認',
+                    '更正后批准',
+                    'Factura corregida y aprobada',
+                    'Đã sửa và duyệt hóa đơn',
+                  )}{' '}
+                  · ${bid.price + 45} → ${bid.price}
+                </li>
+              )}
+              {closed && (
                 <li>
                   <CircleCheck />
                   {t(
@@ -701,6 +780,7 @@ export function ManagerTour({ ticket, image, dispatch, resident, restart, close,
                 </li>
               )}
             </ol>
+            <TourProof wet={wet} />
             {original}
           </History>
         </section>
@@ -720,13 +800,34 @@ export function ManagerTour({ ticket, image, dispatch, resident, restart, close,
               : closed
                 ? photo()
                 : dispatch({
-                    type: open ? 'assign' : assigned ? 'report' : finished ? 'confirm' : 'returnVisit',
+                    type: open ? 'review' : assigned ? 'report' : finished ? 'confirm' : 'returnVisit',
                   })
           }
         >
           {action}
           <ArrowRight size={18} />
         </button>
+        {assigned && (
+          <button type="button" className="deskShortcut" onClick={() => dispatch({ type: 'reschedule' })}>
+            {ticket.rescheduled
+              ? t(
+                  '원래 시간으로 돌아가기',
+                  'Use original time',
+                  '元の時間に戻す',
+                  '恢复原时间',
+                  'Volver a la hora inicial',
+                  'Dùng giờ ban đầu',
+                )
+              : t(
+                  '다른 시간 요청',
+                  'Request another time',
+                  '変更を希望',
+                  '申请改期',
+                  'Pedir otra hora',
+                  'Đề nghị đổi giờ',
+                )}
+          </button>
+        )}
         {finished && (
           <button type="button" className="deskReopen" onClick={() => dispatch({ type: 'reopen' })}>
             {repeat

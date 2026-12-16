@@ -1,0 +1,296 @@
+.tourRole {
+  color: #174fc6;
+  font-size: 0.85rem;
+  font-weight: 710;
+  margin: 0 0 5px;
+}
+.tourRole[data-resident='true'],
+.prefTag,
+.tourDone {
+  color: #117259;
+}
+.tourRole span {
+  color: #52637d;
+  font-weight: 550;
+}
+.tourPref label,
+.tourPref legend,
+.tourDone,
+.tourBill > div {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.tourPref label {
+  min-height: 44px;
+  font-size: 0.92rem;
+  font-weight: 550;
+  cursor: pointer;
+}
+.tourPref label input[type='checkbox'] {
+  appearance: auto;
+  accent-color: var(--blue);
+  width: 18px;
+  height: 18px;
+  flex: none;
+  margin: 0;
+}
+.tourPref + .tourControls {
+  margin-top: 6px;
+}
+.tourBill {
+  border: 1px solid #d9e3f1;
+  border-radius: 16px;
+  padding: 16px;
+}
+.tourBill > div {
+  font-size: 0.93rem;
+  color: var(--dark);
+  font-weight: 670;
+}
+.tourBill > div svg {
+  flex: none;
+}
+.tourBill p {
+  margin-top: 12px;
+  line-height: 1.56;
+}
+.tourBill > div b {
+  margin-left: auto;
+}
+.tourBill dl {
+  margin: 14px 0 0;
+}
+.tourBill dl div {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  padding: 9px 0;
+  border-top: 1px solid #e6ebf2;
+}
+.tourBill dt {
+  font-size: 0.94rem;
+  color: #435570;
+}
+.tourBill dd {
+  font-variant-numeric: tabular-nums;
+  font-weight: 640;
+  margin: 0;
+}
+.tourBill dl div:last-child dd {
+  font-size: 1.23rem;
+}
+.tourBill > div[role='status'] {
+  padding: 12px;
+  border-radius: 10px;
+  margin-top: 12px;
+  line-height: 1.4;
+}
+.tourBill .tourGood {
+  background: #e5f7ef;
+  color: #116447;
+}
+.tourBill .tourWarn {
+  background: #fff2df;
+  color: #8c4004;
+}
+.tourBill .tourWaiting {
+  background: #edf4ff;
+}
+.tourProof {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  margin: 12px 0 0;
+}
+.tourProof div {
+  position: relative;
+}
+.tourProof img {
+  display: block;
+  border-radius: 11px;
+  width: 100%;
+  object-fit: cover;
+  aspect-ratio: 1.55;
+  max-height: 19vh;
+}
+.tourProof div b {
+  display: block;
+  position: absolute;
+  left: 6px;
+  bottom: 6px;
+  background: #0f203cd9;
+  font-size: 0.78rem;
+  color: white;
+  border-radius: 6px;
+  padding: 3px 7px;
+}
+.tourProof figcaption {
+  grid-column: span 2;
+  font-size: 0.8rem;
+  color: #52637d;
+}
+.tourDone {
+  margin: 6px 0;
+  font-size: 0.94rem;
+}
+.tourRecord {
+  margin: 10px 0 0;
+}
+.askSample {
+  padding: 10px 12px;
+  margin-bottom: 10px;
+  border: 1px solid #bcd1ed;
+  border-radius: 11px;
+  color: var(--dark);
+  font-weight: 650;
+  background: white;
+}
+.introTour .tourControls button {
+  text-wrap: balance;
+  line-height: 1.25;
+}
+.introTour .tourControls svg {
+  flex: none;
+}
+.introTour .deskBids label {
+  padding-block: 8px;
+}
+.introTour .deskBids label > span {
+  display: flex;
+  align-items: baseline;
+  gap: 0 9px;
+  flex-wrap: wrap;
+}
+.introTour .deskBids label small {
+  margin: 0;
+}
+.introTour .tourStages {
+  margin: 8px 0 12px;
+}
+.introTour .tourStages li {
+  font-weight: 580;
+}
+.introTour .tourStages li[aria-current] {
+  font-weight: 720;
+}
+@media (min-width: 530px) {
+  dialog.introTour {
+    width: 492px;
+  }
+  .tourBox {
+    padding: 18px 28px 22px;
+  }
+}
+@media (max-height: 745px) {
+  .introTour .tourStages {
+    margin: 4px 0 9px;
+  }
+  .tourBox {
+    padding-block: 10px 14px;
+  }
+  .deskMeta {
+    margin: 7px 0;
+  }
+  .deskNew,
+  .deskMessage {
+    padding: 12px;
+  }
+  .introTour .deskBids small {
+    margin-top: 2px;
+  }
+  .deskTour .deskDisclaimer {
+    margin-top: 7px;
+  }
+  .deskTour .deskBids {
+    margin-top: 10px;
+  }
+}
+@media (max-width: 359px), (max-height: 620px) {
+  .tourBox {
+    padding: 5px 12px 10px;
+  }
+  .tourRole {
+    margin: 2px 0;
+  }
+  .introTour .tourStages {
+    margin: 4px 0;
+  }
+  .introTour .deskBids label {
+    padding-block: 4px;
+  }
+  .tourBill {
+    padding: 12px;
+  }
+  .deskTour .tourControls {
+    margin-top: 6px;
+  }
+  .introTour .tourControls > .btn {
+    padding: 9px;
+    min-height: 44px;
+  }
+  .tourProof img {
+    max-height: 15vh;
+  }
+  .introTour .deskBids label small {
+    font-size: 0.78rem;
+  }
+  .tourBox .deskTour .deskDisclaimer {
+    font-size: 0.79rem;
+  }
+}
+.introTour .deskBids label b,
+.introTour .deskBids label input {
+  white-space: nowrap;
+  flex: none;
+}
+.introTour .deskBids label > span {
+  min-width: 0;
+}
+.introTour .deskBids label small {
+  white-space: normal;
+}
+.introTour .deskBids label {
+  min-height: 44px;
+}
+.tourBill b {
+  white-space: nowrap;
+}
+.tourPref .tourChoice legend {
+  font-weight: 600;
+}
+.tourPref .tourChoice button[aria-pressed='true'] {
+  border-color: var(--blue);
+  background: #eaf2ff;
+  color: #1048b8;
+}
+@media (max-height: 620px) {
+  .introTour .tourDraft {
+    padding: 9px 12px;
+  }
+  .introTour .tourDraft p {
+    line-height: 1.34;
+  }
+  .introTour .tourBill p {
+    line-height: 1.4;
+  }
+  .introTour .tourBill dl div {
+    padding-block: 5px;
+  }
+  .introTour .tourBill dl {
+    margin-top: 8px;
+  }
+  .introTour .tourBill > div[role='status'] {
+    margin-top: 6px;
+    padding: 8px;
+  }
+  .tourPref .tourChoice {
+    margin-top: 8px;
+  }
+  .introTour .tourPref label {
+    min-height: 40px;
+  }
+  .introTour .tourPref .tourChoice div {
+    margin-top: 5px;
+  }
+}

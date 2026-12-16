@@ -67,6 +67,8 @@ import './Capture.css'
 import './EstimateTools.css'
 import './follow.css'
 import './work.css'
+import './intake.css'
+import './repairProof.css'
 import './insights.css'
 import './stages.css'
 import './connection.css'
@@ -123,6 +125,8 @@ function syncLanguageUrl(lang: Lang, force = false) {
 }
 function App() {
   const [page, setPage] = useState<Page>(path)
+  // Changing a private link can change the authenticated role without changing the page.
+  const [roomHash, setRoomHash] = useState(() => location.hash)
   const [modal, setModal] = useState<
     | 'welcome'
     | 'managerWelcome'
@@ -304,6 +308,7 @@ function App() {
       activeHash.current = location.hash
       close()
       setReport(linkedExample())
+      setRoomHash(location.hash)
       setPage(path())
       window.scrollTo(0, 0)
     }
@@ -349,6 +354,7 @@ function App() {
     if (next !== 'report') setReport(undefined)
     if (location.hash !== '#' + slug) history.pushState(null, '', '#' + slug)
     activeHash.current = location.hash
+    setRoomHash(location.hash)
     setPage(next)
     window.scrollTo(0, 0)
   }
@@ -732,9 +738,9 @@ function App() {
             status={<HomeStatus history={saved} onOpen={open} house={() => navigate('house')} />}
           />
         )}
-        {!standalone && page === 'connect' && <ConnectionPage key={location.hash} onConnected={connect} />}
+        {!standalone && page === 'connect' && <ConnectionPage key={roomHash} onConnected={connect} />}
         {!standalone && page === 'admin' && <AdminPage />}
-        {!standalone && page === 'work' && <WorkRoom key={location.hash} />}
+        {!standalone && page === 'work' && <WorkRoom key={roomHash} />}
         {page === 'house' && <HouseView history={saved} onClose={() => navigate('home')} onOpen={open} />}
         {page === 'gallery' && <Gallery onReport={open} />}
         {page === 'nearby' && <Places key={country} region={region} setRegion={updateRegion} />}

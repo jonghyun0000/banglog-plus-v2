@@ -1,0 +1,67 @@
+.intakeCheck,
+.intakePrefs,
+.intakeSummary {
+  min-width: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+  overflow-wrap: anywhere;
+  line-height: 1.5;
+}
+.intakeCheck,
+.intakeSummary {
+  background: #f3f7ff;
+  color: #18375d;
+  padding: 12px;
+  border-radius: 12px;
+  font-size: 0.93rem;
+  margin-block: 5px;
+}
+.intakeTitle,
+.intakeCheck details > summary {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: #2254ad;
+  font-size: 0.92rem;
+  font-weight: 670;
+}
+.intakeCheck svg {
+  flex: none;
+}
+.intakeCheck details > summary {
+  min-height: 42px;
+}
+.intakeCheck details[open] > summary::after {
+  content: '−';
+}
+.homeConnect .intakeCheck details[open] > summary::after {
+  content: '';
+}
+.intakeCheck label {
+  min-width: 0;
+}
+.intakeCheck label :is(input, select) {
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  margin: 0;
+  padding: 9px;
+  box-sizing: border-box;
+  background: #fff;
+  color: #1b385c;
+  border: 1px solid #c7d6eb;
+  border-radius: 10px;
+  font: inherit;
+  font-size: 1rem;
+}
+.intakeSummary > div {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 8px;
+  justify-content: space-between;
+}
+.intakeSummary span {
+  color: #2254ad;
+}

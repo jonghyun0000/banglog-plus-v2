@@ -121,12 +121,14 @@ async function previewPhoto(source: string) {
   throw Error('preview')
 }
 
-function PhotoReview({
+export function PhotoReview({
+  disclosure,
   source,
   beta,
   close,
   apply,
 }: {
+  disclosure?: string
   source: string
   beta: boolean
   close: () => void
@@ -188,7 +190,7 @@ function PhotoReview({
               />
             </div>
             <small>
-              {t(
+              {disclosure ?? t(
                 '개인정보를 가려 주세요. 접수할 때 이 축소본을 관리실·운영 관리자와 공유해요. 수리업체는 볼 수 없어요.',
                 'Hide private details. On submission, the property manager and administrators can view this reduced copy. Contractors cannot see the photo.',
                 '個人情報を隠してください。送信後、管理会社と運営管理者が縮小画像を閲覧できます。修理業者には共有しません。',

@@ -1,3 +1,6 @@
+import { taskText } from './officeTaskText'
+import { IntakeForm } from './IntakeUI'
+import { type Intake, selectedIntake } from './intake'
 import { useState, useEffect, useRef, type FormEvent } from 'react'
 import {
   ArrowRight,
@@ -662,6 +665,7 @@ export function ConnectionPage({ onConnected }: Linked) {
                 <small>
                   {new Date(r.created).toLocaleString(lang, { dateStyle: 'short', timeStyle: 'short' })} ·{' '}
                   {words[r.status]}
+                  {r.task && <span className="officeTask">{taskText(r.task,lang)}</span>}
                 </small>
               </span>
               {r.hasPhoto && (
@@ -761,6 +765,7 @@ function Request({ e, current, onSent }: OfficeProps & { current: Connection }) 
   const { recordError } = useLocale()
   const [ready, setReady] = useState<Access | undefined>(() => connectedRoom(e))
   const [stats, agree] = useState(false)
+  const [answers, changeAnswers] = useState<Intake>({})
   const [priority, setPriority] = useState<Priority>(() => suggestedPriority(e))
   const [attachment, setAttachment] = useState<{ source: string; photo: string }>()
   const source = e.image?.startsWith('data:image/jpeg;base64,') ? e.image : ''
@@ -775,6 +780,7 @@ function Request({ e, current, onSent }: OfficeProps & { current: Connection }) 
     if (!brief.trim() || connection()?.key !== key) throw Error('403')
     const room = await api<Room>('homeSend', key, {
       request: e.id,
+      intake: selectedIntake(e, answers, true),
       priority,
       language: lang,
       ...(photo ? { photoConsent: true, photo } : {}),
@@ -855,6 +861,7 @@ function Request({ e, current, onSent }: OfficeProps & { current: Connection }) 
               )}
             </label>
           </details>
+          <IntakeForm e={e} value={answers} busy={busy} change={changeAnswers} office />
           <PriorityChoice value={priority} change={setPriority} disabled={busy} />
           {source && (
             <AttachPhoto

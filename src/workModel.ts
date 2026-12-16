@@ -13,7 +13,27 @@ export type StageRecord = {
   at: number
   confirmed: boolean
 }
+type OfficeDecision = { at: number; by: 'manager' | 'admin'; stage: number }
+export type LandlordDecision = OfficeDecision & {
+  state: 'pending' | 'approved' | 'declined' | 'waived'
+  bid?: Bid
+  text?: string
+}
+export type InvoiceDecision = OfficeDecision & {
+  state: 'returned' | 'accepted'
+  total: number
+  reported: number
+  quote?: number
+  note?: string
+}
 export type Ticket = {
+  intake?: import('./intake').Intake
+  repairPhotos?: import('./repairProofModel').ProofPhoto[]
+  landlord?: LandlordDecision
+  invoice?: InvoiceDecision
+  officeLog?: (LandlordDecision | InvoiceDecision)[]
+  dispatchHold?: boolean
+  dispatchBid?: string
   unit?: string
   photo?: string
   language?: import('./locale').Lang
@@ -59,6 +79,21 @@ export type Ticket = {
   confirmed?: boolean
   reviewed?: boolean
   messages: { residentOnly?: boolean; stage?: number; role: Role; from?: string; text: string; at: number }[]
+}
+// A price, scope, provider or date change invalidates a quote-specific decision.
+export function staleApproval(w: Ticket) {
+  const approval = w.landlord
+  if (!approval || approval.state === 'waived') return false
+  const prior = approval.bid
+  if (!prior) return w.bids.length > 0
+  const current = w.bids.find((b) => b.id === prior.id)
+  return (
+    !current ||
+    current.date !== prior.date ||
+    current.name !== prior.name ||
+    current.scope !== prior.scope ||
+    current.price !== prior.price
+  )
 }
 export type Desk = { tickets: Ticket[]; today: number; limit: number; partner: boolean; estimates: number }
 export type Room = { ticket: Ticket; access: Access; invites?: Partial<Record<'tech' | 'manager', Access>> }
@@ -139,3 +174,26 @@ export function translationSource(w: Ticket, index: number) {
   if (index <= -3) return w.bids[-index - 3]?.scope
   return w.messages[index]?.text
 }
+
+// Keep the resident's resolution independent of the manager's remaining work.
+// The office inbox only needs a label, not approval messages or invoice amounts.
+export function officeTask(w: Ticket) {
+  if (w.status === 'open') {
+    if (staleApproval(w)) return 'requote'
+    if (w.landlord?.state === 'pending') return 'owner'
+    if (w.landlord?.state === 'declined') return 'hold'
+    if (w.bids.length) return 'bids'
+    if (w.intake?.question && !w.intake.answer && !w.messages.length) return 'missing'
+  }
+  if (w.status === 'assigned') {
+    if (w.appointment?.response === 'change') return 'change'
+    if (w.appointment?.response === 'pending') return 'waiting'
+    if (w.appointment?.response === 'accepted') return 'booked'
+  }
+  if (w.visit) {
+    if (!w.invoice) return 'invoice'
+    if (w.invoice.state === 'returned') return 'correction'
+    if (w.status === 'finished') return 'resident'
+  }
+}
+export type OfficeTask = ReturnType<typeof officeTask>

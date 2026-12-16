@@ -117,7 +117,11 @@ export const topicIds = [
 
 export type Emergency = (typeof emergencyIds)[number]
 export type Topic = (typeof topicIds)[number]
+export const intakeGapIds = ['room', 'model', 'frequency', 'extent', 'none'] as const
+export type IntakeGap = (typeof intakeGapIds)[number]
+
 export type Diagnosis = {
+  dispatchGap?: IntakeGap
   /** Original bounded observations. emergency is the effective safety override. */
   sign?: (typeof signIds)[number]
   quality?: (typeof qualityIds)[number]
@@ -151,6 +155,7 @@ export type Diagnosis = {
 }
 
 export type Advice = {
+  dispatchGap?: IntakeGap
   topic?: Topic | 'unrelated' | 'out_of_scope'
   hazard?: Emergency
   emergency?: Emergency

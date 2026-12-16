@@ -12,11 +12,28 @@ export type DemoTicket = Pick<Ticket, 'id' | 'brief' | 'status'> & {
   bids: DemoBid[]
   selected: Provider
   checkedAccess: boolean
+  preferred?: Provider
+  approval?: 'draft' | 'pending' | 'approved' | 'declined' | 'exempt'
+  invoice?: 'flagged' | 'returned' | 'corrected' | 'approved'
+  rescheduled?: boolean
   followUp: boolean
   repeat: boolean
 }
 export type TourAction =
-  | { type: 'receive'; ticket: DemoTicket }
+  | { type: 'reset' | 'receive'; ticket: DemoTicket }
+  | { type: 'prefer'; id?: Provider }
+  | {
+      type:
+        | 'toggleAccess'
+        | 'review'
+        | 'requestApproval'
+        | 'approve'
+        | 'decline'
+        | 'exempt'
+        | 'back'
+        | 'reschedule'
+    }
+  | { type: 'returnInvoice' | 'correctInvoice' | 'approveInvoice' }
   | { type: 'pick'; id: Provider }
   | { type: 'checkAccess' | 'assign' | 'report' | 'confirm' | 'reopen' | 'returnVisit' | 'edit' }
 export function accessQuestion(lang: Lang) {
@@ -61,6 +78,8 @@ export function demoStage(ticket: DemoTicket): 1 | 2 {
 }
 export function nextDemo(ticket: DemoTicket, action: TourAction): DemoTicket {
   switch (action.type) {
+    case 'reset':
+      return action.ticket
     case 'receive': {
       const next = action.ticket
       // A resident preview can be opened without changing the request. Keep the
@@ -71,27 +90,90 @@ export function nextDemo(ticket: DemoTicket, action: TourAction): DemoTicket {
         ticket.wet === next.wet &&
         next.bids.some((b) => b.id === ticket.selected)
       )
-        return { ...next, selected: ticket.selected, checkedAccess: ticket.checkedAccess }
+        return {
+          ...next,
+          preferred: ticket.preferred,
+          selected: ticket.selected,
+          checkedAccess: ticket.checkedAccess,
+        }
       return next
     }
+    case 'prefer':
+      return ticket.status === 'open' && !ticket.approval
+        ? { ...ticket, preferred: action.id, selected: action.id ?? ticket.selected }
+        : ticket
+    case 'review':
+      return ticket.status === 'open' && !ticket.approval ? { ...ticket, approval: 'draft' } : ticket
+    case 'back': {
+      if (ticket.status !== 'open' || !ticket.approval || ticket.approval === 'declined') return ticket
+      const next = { ...ticket }
+      delete next.approval
+      return next
+    }
+    case 'requestApproval':
+      return ticket.status === 'open' && ticket.approval === 'draft'
+        ? { ...ticket, approval: 'pending' }
+        : ticket
+    case 'approve':
+    case 'decline':
+      return ticket.status === 'open' && ticket.approval === 'pending'
+        ? { ...ticket, approval: action.type === 'approve' ? 'approved' : 'declined' }
+        : ticket
+    case 'exempt':
+      return ticket.status === 'open' && ticket.approval === 'draft'
+        ? { ...ticket, approval: 'exempt', status: 'assigned' }
+        : ticket
+    case 'reschedule':
+      return ticket.status === 'assigned' && !ticket.followUp
+        ? { ...ticket, rescheduled: !ticket.rescheduled }
+        : ticket
+    case 'returnInvoice':
+      return ticket.status === 'closed' && ticket.invoice === 'flagged'
+        ? { ...ticket, invoice: 'returned' }
+        : ticket
+    case 'correctInvoice':
+      return ticket.status === 'closed' && ticket.invoice === 'returned'
+        ? { ...ticket, invoice: 'corrected' }
+        : ticket
+    case 'approveInvoice':
+      return ticket.status === 'closed' && ticket.invoice === 'corrected'
+        ? { ...ticket, invoice: 'approved' }
+        : ticket
+    case 'toggleAccess':
+      return ticket.status === 'open' && !ticket.approval
+        ? { ...ticket, checkedAccess: !ticket.checkedAccess }
+        : ticket
     case 'checkAccess':
       return ticket.status === 'open' && !ticket.checkedAccess ? { ...ticket, checkedAccess: true } : ticket
     case 'pick':
-      return ticket.status === 'open' ? { ...ticket, selected: action.id } : ticket
+      return ticket.status === 'open' && !ticket.approval ? { ...ticket, selected: action.id } : ticket
     case 'assign':
-      return ticket.status === 'open' ? { ...ticket, status: 'assigned' } : ticket
-    case 'edit':
-      return ticket.status === 'assigned' && !ticket.followUp && !ticket.repeat
-        ? { ...ticket, status: 'open' }
+      return ticket.status === 'open' && (!ticket.approval || ticket.approval === 'approved')
+        ? { ...ticket, status: 'assigned' }
         : ticket
+    case 'edit': {
+      if (ticket.status !== 'assigned' || ticket.followUp || ticket.repeat) return ticket
+      const next: DemoTicket = { ...ticket, status: 'open' }
+      delete next.approval
+      delete next.rescheduled
+      return next
+    }
     case 'report':
       return ticket.status === 'assigned' && !ticket.followUp ? { ...ticket, status: 'finished' } : ticket
     case 'confirm':
-      return ticket.status === 'finished' ? { ...ticket, status: 'closed' } : ticket
+      return ticket.status === 'finished' ? { ...ticket, status: 'closed', invoice: 'flagged' } : ticket
     case 'reopen':
       return ticket.status === 'finished' ? { ...ticket, status: 'assigned', followUp: true } : ticket
     case 'returnVisit':
-      return ticket.followUp && !ticket.repeat ? { ...ticket, followUp: false, repeat: true } : ticket
+      return ticket.followUp && !ticket.repeat
+        ? {
+            ...ticket,
+            followUp: false,
+            repeat: true,
+            bids: ticket.bids.map((b) => (b.id === ticket.selected ? visitSlot(ticket) : b)),
+            rescheduled: false,
+          }
+        : ticket
   }
 }
 export function returnVisitTime(id: Provider) {
@@ -99,5 +181,12 @@ export function returnVisitTime(id: Provider) {
 }
 export function visitSlot(ticket: DemoTicket) {
   const bid = ticket.bids.find((b) => b.id === ticket.selected)!
-  return { ...bid, date: ticket.repeat ? returnVisitTime(bid.id) : bid.date }
+  const date = ticket.repeat ? returnVisitTime(bid.id) : bid.date
+  return { ...bid, date: ticket.rescheduled ? (ticket.repeat ? '5:00 PM' : '2:00 PM') : date }
+}
+
+export function demoAmounts(ticket: DemoTicket) {
+  const quote = visitSlot(ticket).price
+  const extra = ticket.invoice === 'flagged' || ticket.invoice === 'returned' ? 45 : 0
+  return { quote, extra, total: quote + extra }
 }

@@ -210,6 +210,12 @@
   font-weight: 500;
   font-size: 17px;
 }
+.workCard textarea[rows='7'] {
+  field-sizing: content;
+  min-height: 9rem;
+  max-height: 22rem;
+}
+.workCard details[open] > summary:after,
 .workCard[open] > summary:after {
   content: '−';
 }
@@ -608,4 +614,14 @@
   display: block;
   line-height: 1.5;
   color: #465c78;
+}
+
+.desk .officeTask,
+.qrRequest .officeTask {
+  display: block;
+  color: var(--dark);
+  font-weight: 640;
+  margin-top: 4px;
+  font-size: 0.9rem;
+  line-height: 1.38;
 }

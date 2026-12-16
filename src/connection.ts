@@ -26,6 +26,7 @@ export type Inbox = {
     created: number
     status: Ticket['status']
     priority?: Ticket['priority']
+    task?: import('./workModel').OfficeTask
     hasPhoto?: boolean
   }[]
 }
